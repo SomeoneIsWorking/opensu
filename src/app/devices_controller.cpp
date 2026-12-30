@@ -37,7 +37,12 @@ constexpr const char* followId = "audio.follow";
 constexpr const char* screenPrefix = "screen:";
 constexpr const char* joyConSplitPrefix = "joycons.split:";
 constexpr const char* joyConJoinPrefix = "joycons.join:";
-constexpr const char* padUpPrefix = "pads.up:";
+constexpr const char* padPlayerPrefix = "pads.player:";
+constexpr const char* padVibrationPrefix = "pads.vibration:";
+constexpr const char* padDisconnectPrefix = "pads.disconnect:";
+/// A pad's page; its row on Controllers opens it.
+constexpr std::string_view padPagePrefix = "controller:";
+constexpr int vibrationStep = 10;
 constexpr const char* disconnectId = "pads.disconnect";
 constexpr const char* noPadId = "pads.none";
 constexpr const char* pairPrefix = "xbox.pair:";
@@ -194,8 +199,10 @@ std::pair<std::string, std::string> dongleWords(const device::XboxDongle& dongle
             "Start pairing"};
 }
 
-/// Each Xbox wireless adapter's row, then its controllers' rows.
-void addXboxRows(std::vector<SettingsRow>& rows, const std::vector<device::XboxDongle>& dongles) {
+/// Each Xbox wireless adapter's row, then the rows of its controllers that are not among `pads`,
+/// which have a page of their own.
+void addXboxRows(std::vector<SettingsRow>& rows, const std::vector<device::XboxDongle>& dongles,
+                 std::span<const ControllerStatus> pads) {
     for (const device::XboxDongle& dongle : dongles) {
         const auto [note, verb] = dongleWords(dongle);
         const bool acts = dongle.health == device::DongleHealth::Working && dongle.controllable;
@@ -205,6 +212,9 @@ void addXboxRows(std::vector<SettingsRow>& rows, const std::vector<device::XboxD
             continue;
         }
         for (const device::XboxController& pad : dongle.controllers) {
+            if (std::ranges::find(pads, pad.name, &ControllerStatus::name) != pads.end()) {
+                continue;
+            }
             rows.push_back(ui::makeRow(poweroffId(dongle, pad), RowKind::Action, pad.name,
                                        "On the Xbox wireless adapter", "Disconnect"));
         }
@@ -250,15 +260,16 @@ std::optional<SettingsRow> joyConRow(const ControllerStatus& pad,
                        "A left and a right Joy-Con together. L and R together do it too", "Join");
 }
 
-/// The row under every pad but the first that puts it one player number earlier.
-std::optional<SettingsRow> padUpRow(const ControllerStatus& pad) {
-    if (pad.player == 1) {
-        return std::nullopt;
+/// The choice of `pad`'s player number among `count` pads.
+SettingsRow playerRow(const ControllerStatus& pad, std::size_t count) {
+    ui::Options options;
+    for (std::size_t player = 1; player <= count; ++player) {
+        options.labels.push_back("Player " + std::to_string(player));
     }
-    const std::string earlier = "player " + std::to_string(pad.player - 1);
-    return ui::makeRow(padUpPrefix + pad.id, RowKind::Action, "Make it " + earlier,
-                       "Kept for the next time it connects. A running game takes it at once",
-                       "Move up");
+    options.chosen = pad.player - 1;
+    return ui::makeChoice(padPlayerPrefix + pad.id, "Player number",
+                          "Kept for the next time it connects. A running game takes it at once",
+                          std::move(options));
 }
 
 } // namespace
@@ -320,12 +331,12 @@ std::optional<std::vector<SettingsRow>> DevicesController::rows(std::string_view
 }
 
 bool DevicesController::owns(const std::string& id) {
-    constexpr std::array prefixes{networkPrefix,    "wifi.",           bluetoothRowPrefix,
-                                  devicePrefix,     padPrefix,         joyConSplitPrefix,
-                                  joyConJoinPrefix, padUpPrefix,       pairPrefix,
-                                  poweroffPrefix,   sinkPrefix,        screenSinkPrefix,
-                                  sourcePrefix,     sinkLevelPrefix,   sourceLevelPrefix,
-                                  screenPrefix,     installGamesPrefix};
+    constexpr std::array prefixes{
+        networkPrefix,       "wifi.",           bluetoothRowPrefix, devicePrefix,
+        padPrefix,           joyConSplitPrefix, padPlayerPrefix,    padVibrationPrefix,
+        padDisconnectPrefix, joyConJoinPrefix,  pairPrefix,         poweroffPrefix,
+        sinkPrefix,          screenSinkPrefix,  sourcePrefix,       sinkLevelPrefix,
+        sourceLevelPrefix,   screenPrefix,      installGamesPrefix};
     return id == disconnectId || id == followId || PadCalibrationFlow::owns(id) ||
            GyroCalibration::owns(id) || std::ranges::any_of(prefixes, [&id](const char* prefix) {
                return id.starts_with(prefix);
@@ -481,21 +492,92 @@ std::vector<SettingsRow> DevicesController::controllersPage() const {
         rows = padRows();
     }
     for (const ControllerStatus& pad : pads) {
-        rows.push_back(padRow(pad, backButtons_));
-        if (std::optional<SettingsRow> joyCons = joyConRow(pad, pads)) {
-            rows.push_back(std::move(*joyCons));
+        std::vector<std::string> parts{linkOf(pad)};
+        if (pad.battery) {
+            parts.push_back("Battery " + percentOf(pad.battery->percent) +
+                            (pad.battery->charging ? ", charging" : ""));
         }
-        if (std::optional<SettingsRow> up = padUpRow(pad); up && hooks_.movePadUp) {
-            rows.push_back(std::move(*up));
+        rows.push_back(
+            ui::withIcon(ui::makePage(std::string{padPagePrefix} + pad.id,
+                                      "Player " + std::to_string(pad.player) + ": " + pad.name,
+                                      joined(parts, " · "), heldText(pad.held, backButtons_)),
+                         ui::Icon::QuickGamepad));
+    }
+    std::vector<SettingsRow> others;
+    addWiiRemoteRows(others, wiiRemotes_);
+    addXboxRows(others, dongles_, pads);
+    if (!others.empty()) {
+        rows.push_back(ui::makeHeading("Adapters and Wii Remotes"));
+        std::ranges::move(others, std::back_inserter(rows));
+    }
+    return rows;
+}
+
+bool DevicesController::isPadPage(std::string_view id) {
+    return id.starts_with(padPagePrefix);
+}
+
+ui::SettingsCategory DevicesController::padPage(const std::string& id) const {
+    const std::vector<ControllerStatus> pads = controllers_.controllers(Clock::now());
+    const auto found =
+        std::ranges::find(pads, id.substr(padPagePrefix.size()), &ControllerStatus::id);
+    if (found == pads.end()) {
+        return {id, "", {ui::makeRow(noPadId, RowKind::Info, "Not connected", "", "")}};
+    }
+    const ControllerStatus& pad = *found;
+    ui::SettingsCategory page{id, pad.name, {padRow(pad, backButtons_)}};
+    if (hooks_.padChoices) {
+        if (pads.size() > 1) {
+            page.rows.push_back(playerRow(pad, pads.size()));
         }
-        std::ranges::move(calibration_.rows(pad), std::back_inserter(rows));
-        if (std::optional<SettingsRow> gyro = gyro_.row(pad)) {
-            rows.push_back(std::move(*gyro));
+        page.rows.push_back(
+            ui::makeSlider(padVibrationPrefix + pad.id, "Vibration strength",
+                           "Of this controller, in every game. 0% turns it off",
+                           ui::SliderRange{hooks_.padChoices->vibration(pad.calibration), 0, 100,
+                                           vibrationStep, "%"}));
+    }
+    if (std::optional<SettingsRow> joyCons = joyConRow(pad, pads)) {
+        page.rows.push_back(std::move(*joyCons));
+    }
+    std::ranges::move(calibration_.rows(pad), std::back_inserter(page.rows));
+    if (std::optional<SettingsRow> gyro = gyro_.row(pad)) {
+        page.rows.push_back(std::move(*gyro));
+    }
+    if (const Wireless link = wirelessOf(pad, dongles_);
+        link.bluetooth != nullptr || link.xbox != nullptr) {
+        page.rows.push_back(ui::makeRow(padDisconnectPrefix + pad.id, RowKind::Action, "Disconnect",
+                                        linkOf(pad), "Disconnect"));
+    }
+    for (SettingsRow& row : page.rows) {
+        row.pinnable = false;
+    }
+    return page;
+}
+
+DevicesController::Wireless
+DevicesController::wirelessOf(const ControllerStatus& pad,
+                              std::span<const device::XboxDongle> dongles) const {
+    for (const device::XboxDongle& dongle : dongles) {
+        const auto linked =
+            std::ranges::find(dongle.controllers, pad.name, &device::XboxController::name);
+        if (linked != dongle.controllers.end()) {
+            return {.xbox = &*linked};
         }
     }
-    addWiiRemoteRows(rows, wiiRemotes_);
-    addXboxRows(rows, dongles_);
-    return rows;
+    if (bluetooth_ != nullptr && !pad.uniq.empty()) {
+        return {.bluetooth = bluetooth_->deviceOf(pad.uniq)};
+    }
+    return {};
+}
+
+std::string DevicesController::linkOf(const ControllerStatus& pad) const {
+    if (pad.builtIn) {
+        return "Built in";
+    }
+    const Wireless link = wirelessOf(pad, dongles_);
+    return link.xbox != nullptr        ? "Xbox wireless adapter"
+           : link.bluetooth != nullptr ? "Bluetooth"
+                                       : "USB";
 }
 
 std::vector<SettingsRow> DevicesController::audioPage() const {
@@ -670,17 +752,13 @@ std::string DevicesController::disconnectPad(const std::string& source) {
     if (pad == pads.end()) {
         return "That controller isn't connected.";
     }
-    for (const device::XboxDongle& dongle : hooks_.xboxDongles()) {
-        for (const device::XboxController& linked : dongle.controllers) {
-            if (linked.name == pad->name) {
-                return disconnect(linked);
-            }
-        }
+    const std::vector<device::XboxDongle> dongles = hooks_.xboxDongles();
+    const Wireless link = wirelessOf(*pad, dongles);
+    if (link.xbox != nullptr) {
+        return disconnect(*link.xbox);
     }
-    if (bluetooth_ != nullptr && !pad->uniq.empty()) {
-        if (const host::BluetoothDevice* device = bluetooth_->deviceOf(pad->uniq)) {
-            return disconnect(*device);
-        }
+    if (link.bluetooth != nullptr) {
+        return disconnect(*link.bluetooth);
     }
     return pad->name + " is connected by cable, so it can't be disconnected from here.";
 }
@@ -711,8 +789,10 @@ void DevicesController::run(const std::string& id, int step) {
         hooks_.joinJoyCons(id.substr(std::string_view{joyConSplitPrefix}.size()), false);
     } else if (id.starts_with(joyConJoinPrefix)) {
         hooks_.joinJoyCons(id.substr(std::string_view{joyConJoinPrefix}.size()), true);
-    } else if (id.starts_with(padUpPrefix)) {
-        hooks_.movePadUp(id.substr(std::string_view{padUpPrefix}.size()));
+    } else if (id.starts_with(padPlayerPrefix)) {
+        setPlayer(id.substr(std::string_view{padPlayerPrefix}.size()), step);
+    } else if (id.starts_with(padDisconnectPrefix)) {
+        refuse(disconnectPad(id.substr(std::string_view{padDisconnectPrefix}.size())));
     } else if (id == disconnectId) {
         refuse(disconnectPad(controllers_.lastPressed()));
     } else if (id.starts_with("wifi")) {
@@ -733,8 +813,28 @@ void DevicesController::run(const std::string& id, int step) {
     }
 }
 
+void DevicesController::setPlayer(const std::string& id, int step) {
+    const std::vector<ControllerStatus> pads = controllers_.controllers(Clock::now());
+    const auto pad = std::ranges::find(pads, id, &ControllerStatus::id);
+    if (pad == pads.end() || !hooks_.padChoices) {
+        return;
+    }
+    std::vector<std::size_t> players;
+    for (const ControllerStatus& each : pads) {
+        players.push_back(each.player);
+    }
+    hooks_.padChoices->setPlayer(id, ui::stepped(players, pad->player, step));
+}
+
 void DevicesController::setLevel(const std::string& id, int level) {
-    if (id.starts_with(sinkLevelPrefix)) {
+    if (id.starts_with(padVibrationPrefix)) {
+        const std::vector<ControllerStatus> pads = controllers_.controllers(Clock::now());
+        const auto pad = std::ranges::find(
+            pads, id.substr(std::string_view{padVibrationPrefix}.size()), &ControllerStatus::id);
+        if (pad != pads.end() && hooks_.padChoices) {
+            hooks_.padChoices->setVibration(pad->calibration, level);
+        }
+    } else if (id.starts_with(sinkLevelPrefix)) {
         refuse(outputs_.setSinkPercent(id.substr(std::string_view{sinkLevelPrefix}.size()), level));
     } else if (id.starts_with(sourceLevelPrefix)) {
         refuse(outputs_.setSourcePercent(id.substr(std::string_view{sourceLevelPrefix}.size()),

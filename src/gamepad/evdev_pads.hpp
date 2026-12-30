@@ -145,6 +145,7 @@ class EvdevPads final : public PadSource {
     bool takeSeat(std::shared_ptr<VirtualPad> seat) override;
     void setCalibrations(PadCalibrations calibrations) override;
     void setRumbleStrength(int percent) override;
+    void setPadStrengths(const PadStrengths& strengths) override;
     /// Under the service: only `user`, the seat's, may borrow the controllers. Any thread.
     void setSessionUser(uid_t user) noexcept;
     void rumble(const std::string& source, const Rumble& rumble) override;
@@ -283,6 +284,8 @@ class EvdevPads final : public PadSource {
         KeptPads kept{KeptPads::Unseen};
         /// How strongly the pads rumble, in percent, once told.
         std::optional<int> rumble;
+        /// Each pad's own share of it.
+        PadStrengths strengths;
         /// How many virtual pads are kept.
         std::size_t keep{0};
         /// The first pad's virtual pad is lent to a remote player.
@@ -326,6 +329,8 @@ class EvdevPads final : public PadSource {
     /// is always `percent`, which the service applies. Under the service, the gain of the pad's
     /// service pad.
     void setRumble(const Pad& pad, int percent) const;
+    /// `percent` as `pad` plays it, by its own strength in `strengths`.
+    [[nodiscard]] static int strengthOf(const Pad& pad, int percent, const PadStrengths& strengths);
     void playAsked(const AskedRumble& asked);
     /// Answers what the game asked of `output`'s motors and plays it on the pad that drives it.
     void forwardRumble(VirtualPad& output);

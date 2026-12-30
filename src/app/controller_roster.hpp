@@ -29,6 +29,8 @@ struct ControllerStatus {
     /// Its saved calibration's key (`gamepad::PadInfo::calibration`).
     std::string calibration;
     gamepad::JoyCons joyCons{gamepad::JoyCons::None};
+    /// A handheld's own controls.
+    bool builtIn{false};
     /// 1 for the first pad connected.
     std::size_t player{1};
     std::optional<device::BatteryStatus> battery;

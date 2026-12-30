@@ -40,4 +40,9 @@ using PadOrder = std::vector<PadPlace>;
 [[nodiscard]] PadOrder movedUp(const PadOrder& order, std::span<const PadInfo> connected,
                                const std::string& id);
 
+/// `order` with the pad `id` made player `player` (from 1) among `connected`, which stand in the
+/// order in force; the others keep their sequence.
+[[nodiscard]] PadOrder placedAt(PadOrder order, std::vector<PadInfo> connected,
+                                const std::string& id, std::size_t player);
+
 } // namespace opensu::gamepad

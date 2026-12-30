@@ -368,6 +368,7 @@ void padCalibrations(const fs::path& root) {
     Settings saved;
     saved.padOrder = {{.key = "Pro Controller 98:b6", .id = "/dev/input/event9"},
                       {.key = "Microsoft X-Box 360 pad", .id = "/dev/input/event4"}};
+    saved.padVibration = {{"Pro Controller 98:b6", 40}};
     saved.padCalibrations["Microsoft X-Box 360 pad"].axes[3] = {-25220, 2700, 31862};
     saved.padCalibrations["Microsoft X-Box 360 pad"].axes[5] = {0, 0, 221};
     saved.padCalibrations["Microsoft X-Box 360 pad"].triggerPullX = -0.28f;
@@ -378,6 +379,7 @@ void padCalibrations(const fs::path& root) {
     std::string error;
     expect(store.save(saved, error), "the calibrations are saved");
     expect(store.load().padCalibrations == saved.padCalibrations, "and read back");
+    expect(store.load().padVibration == saved.padVibration, "a pad's vibration too");
     expect(store.load().padOrder == saved.padOrder, "the pads' order is kept too");
     write(
         store.file(),

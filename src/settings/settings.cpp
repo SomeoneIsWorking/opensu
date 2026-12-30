@@ -121,6 +121,7 @@ constexpr const char* standaloneEmulatorsKey = "emulators";
 constexpr const char* luaPluginsKey = "plugins";
 constexpr const char* lanKey = "lan";
 constexpr const char* padOrderKey = "padOrder";
+constexpr const char* padVibrationKey = "padVibration";
 constexpr const char* heroPagesKey = "heroPages";
 constexpr const char* wifiPercentKey = "wifiPercent";
 
@@ -206,6 +207,24 @@ class Reader {
             out.push_back(gamepad::PadPlace{.key = place["pad"].get<std::string>(),
                                             .id = place["at"].get<std::string>()});
         }
+    }
+
+    /// Percentages by name.
+    void percentages(const char* name, std::map<std::string, int>& out,
+                     const char* fallback) const {
+        const auto found = document_.find(name);
+        if (found == document_.end()) {
+            return;
+        }
+        const bool percent =
+            found->is_object() && std::ranges::all_of(*found, [](const json& each) {
+                return each.is_number_integer() && each >= 0 && each <= 100;
+            });
+        if (!percent) {
+            reject(name, *found, fallback);
+            return;
+        }
+        found->get_to(out);
     }
 
     void integer(const char* name, int low, int high, int& out, const char* fallback) const {
@@ -798,6 +817,7 @@ Settings readDocument(const json& document, const std::string& file,
     read.pointerRange(wiiPointerKey, settings.wiiPointer, "the camera's whole view is the screen");
     read.padCalibrations(settings.padCalibrations, "that pad reads as it reports");
     read.padOrder(padOrderKey, settings.padOrder, "the pads stand as they connect");
+    read.percentages(padVibrationKey, settings.padVibration, "every controller vibrates fully");
     read.text(ringLightColourKey, settings.ringLightColour, "the ring lights are left alone");
     read.integer(ringLightBrightnessKey, 0, 100, settings.ringLightBrightness,
                  "at full brightness");
@@ -1156,6 +1176,9 @@ json documentOf(const Settings& settings) {
             places.push_back(json{{"pad", place.key}, {"at", place.id}});
         }
         document[padOrderKey] = std::move(places);
+    }
+    if (!settings.padVibration.empty()) {
+        document[padVibrationKey] = settings.padVibration;
     }
     if (settings.interfaceSounds) {
         document[interfaceSoundsKey] = std::string{key(*settings.interfaceSounds)};

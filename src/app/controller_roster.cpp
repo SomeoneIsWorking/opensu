@@ -35,6 +35,7 @@ std::vector<ControllerStatus> ControllerRoster::controllers(Clock::time_point no
         status.uniq = pad.uniq;
         status.calibration = pad.calibration;
         status.joyCons = pad.joyCons;
+        status.builtIn = pad.ownControls;
         status.player = list.size() + 1;
         if (const auto held = held_.get().find(pad.id); held != held_.get().end()) {
             status.held = held->second;

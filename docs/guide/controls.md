@@ -281,7 +281,12 @@ on Settings › Display.
 
 ## Calibrating a controller
 
-Settings › Devices › Controllers has one Calibrate row under each controller. It opens a screen that shows
+Settings › Devices › Controllers lists each controller once, by player number, with how it is connected, its battery
+and the buttons held on it now, so pressing one shows which it is. A opens its page: player number (a running game
+takes a change at once), vibration strength (on top of a game's own), a Joy-Con's Split or Join, calibration, and
+Disconnect for a wireless one.
+
+A controller's page has its Calibrate row. It opens a screen that shows
 both sticks as circles with a dot each and both triggers as bars, live, as games get them, with a
 faint mark where the controller reads by itself. Its Calibrate button measures in three steps, the
 same on every controller, on that screen. Next moves on from each step; nothing is timed.

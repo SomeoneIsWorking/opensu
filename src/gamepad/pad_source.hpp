@@ -51,6 +51,9 @@ struct PadInfo {
     bool operator==(const PadInfo&) const = default;
 };
 
+/// How strongly each pad rumbles, in percent, by `calibrationKey`.
+using PadStrengths = std::map<std::string, int>;
+
 /// Who else sees the pads.
 enum class Claim : std::uint8_t {
     /// Everyone reads them.
@@ -191,6 +194,11 @@ class PadSource {
     /// until told, each keeps the strength it has.
     /// Any thread.
     virtual void setRumbleStrength(int percent) = 0;
+    /// Each pad's own strength, in percent of what `setRumbleStrength` gives it, by
+    /// `calibrationKey`; a pad without one plays all of it. Nothing where openSU does not carry the
+    /// rumble (`grabs`). Any thread.
+    virtual void setPadStrengths(const PadStrengths& /*strengths*/) {
+    }
     /// The pad `id` starts a game: it is player 1 until the game is over or the player sets an
     /// order.
     virtual void setLead(const std::string& /*id*/) {

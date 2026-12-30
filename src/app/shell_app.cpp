@@ -229,6 +229,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     padOwner_.syncChords();
     applyRumble(nullptr);
     pads_->setOrder(preferences_.values().padOrder);
+    pads_->setPadStrengths(preferences_.values().padVibration);
     machine_.service(std::chrono::steady_clock::now());
     applyLayout();
     if (!profiles_.moveProblem().empty()) {
@@ -2105,11 +2106,22 @@ void ShellApp::openPlayingSettings() {
                      EditorLook::Panel);
 }
 
-void ShellApp::movePadUp(const std::string& id) {
+void ShellApp::setPadPlayer(const std::string& id, std::size_t player) {
     gamepad::PadOrder& order = preferences_.values().padOrder;
-    order = gamepad::movedUp(order, pads_->connected(), id);
+    order = gamepad::placedAt(order, pads_->connected(), id, player);
     preferences_.save();
     pads_->setOrder(order);
+}
+
+void ShellApp::setPadVibration(const std::string& key, int percent) {
+    std::map<std::string, int>& kept = preferences_.values().padVibration;
+    if (percent == 100) {
+        kept.erase(key);
+    } else {
+        kept[key] = percent;
+    }
+    preferences_.save();
+    pads_->setPadStrengths(kept);
 }
 
 void ShellApp::turnScreenOff() {

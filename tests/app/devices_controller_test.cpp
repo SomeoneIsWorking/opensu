@@ -63,9 +63,11 @@ void joyConsSplitAndJoin() {
         rig.page = "controllers";
         rig.later();
         std::vector<std::string> ids;
-        for (const ui::SettingsRow& row : rig.rows()) {
-            if (row.id.starts_with("joycons.")) {
-                ids.push_back(row.id);
+        for (const gamepad::PadInfo& pad : rig.pads) {
+            for (const ui::SettingsRow& row : rig.padRows(pad.id)) {
+                if (row.id.starts_with("joycons.")) {
+                    ids.push_back(row.id);
+                }
             }
         }
         return ids;
@@ -77,11 +79,35 @@ void joyConsSplitAndJoin() {
     rig.pads.push_back(gamepad::PadInfo{
         .id = "r", .name = "Right", .uniq = {}, .calibration = {}, .joyCons = JoyCons::Half});
     expect(rowIds() == std::vector<std::string>{"joycons.join:l"}, "two halves can be joined");
-    rig.controller.run("pads.up:r", 0);
-    expect(rig.movedUp == std::vector<std::string>{"r"}, "the second pad can be made player 1");
     rig.pads = {gamepad::PadInfo{
         .id = "l", .name = "Left", .uniq = {}, .calibration = {}, .joyCons = JoyCons::Joined}};
     expect(rowIds() == std::vector<std::string>{"joycons.split:l"}, "a pair can be split");
+}
+
+void eachPadHasAPageOfItsOwn() {
+    Rig rig;
+    rig.show("controllers");
+    rig.pads = {{"a", "Xbox Pad", "", "Xbox Pad"}, {"b", "Xbox Pad", "", "Xbox Pad 2"}};
+    expect(rig.row("controller:a").label == "Player 1: Xbox Pad" &&
+               rig.row("controller:b").label == "Player 2: Xbox Pad",
+           "two of one make are told apart by their player number");
+    gamepad::Event event;
+    event.kind = gamepad::Event::Kind::Button;
+    event.button = gamepad::Button::A;
+    event.pressed = true;
+    event.source = "b";
+    rig.roster.note(event);
+    expect(rig.row("controller:b").value != rig.row("controller:a").value,
+           "the one being pressed shows it in the list");
+    rig.controller.run("pads.player:b", 1);
+    rig.controller.run("pads.player:a", 1);
+    expect(rig.calls == std::vector<std::string>{"b is player 1", "a is player 2"},
+           "its page changes its player number");
+    rig.controller.setLevel("pads.vibration:b", 40);
+    expect(rig.row("pads.vibration:b").level == 40 && rig.row("pads.vibration:a").level == 100,
+           "its vibration is its own");
+    rig.pads.pop_back();
+    expect(rig.padRows("b").front().label == "Not connected", "its page says when it left");
 }
 
 void wifiListsTheNetworksConnectedFirst() {
@@ -275,7 +301,7 @@ void aRefusalIsSaid() {
 void controllersShowTheLiveButtonTest() {
     Rig rig;
     rig.show("controllers");
-    const std::string id = "pad:/dev/input/event5";
+    const std::string id = "controller:/dev/input/event5";
     expect(rig.row(id).value == "Press a button" &&
                rig.row(id).note.find("90%") != std::string::npos,
            "name, player and battery");
@@ -609,6 +635,7 @@ int main() try {
     aCheckLogsEveryReading();
     pagesFollowTheMachine();
     joyConsSplitAndJoin();
+    eachPadHasAPageOfItsOwn();
     bluetoothActionsGoThroughTheSession();
     bluetoothScansWhileItsPageShows();
     aScanThatCannotStartSaysWhyOnItsRow();

@@ -416,6 +416,8 @@ class SettingsController final : public ui::RowActions {
     /// What each of the machine's pages reads, and how often it changed.
     std::map<std::string, observe::Follows, std::less<>> machineFollows_;
     std::map<std::string, std::uint64_t, std::less<>> machineRevisions_;
+    /// Moves whenever something about the connected pads may have, for the pages of one pad.
+    std::uint64_t padPagesRevision_{0};
     std::vector<observe::Subscription> followed_;
     std::chrono::steady_clock::time_point readingsRead_;
 };

@@ -683,7 +683,9 @@ class ShellApp final {
     /// Opens the settings of the game the player plays, as a panel over it.
     void openPlayingSettings();
     /// Makes the pad `id` one player number earlier, and keeps it.
-    void movePadUp(const std::string& id);
+    void setPadPlayer(const std::string& id, std::size_t player);
+    /// Keeps how strongly the pads of `key` (`PadInfo::calibration`) vibrate, in percent.
+    void setPadVibration(const std::string& key, int percent);
     /// Turns the screen off until the next touch, or says why it can't.
     void turnScreenOff();
     /// The screen openSU's own session can move to; nothing with one screen, or on a desktop.
@@ -3069,10 +3071,22 @@ class ShellApp final {
             [this](const std::string& page) {
                 settingsScreen_.mark(page);
             },
-            pads_->grabs() ? std::function<void(const std::string&)>{[this](const std::string& id) {
-                movePadUp(id);
-            }}
-                           : nullptr,
+            pads_->grabs() ? std::optional{DevicesController::PadChoices{
+                                 .setPlayer =
+                                     [this](const std::string& id, std::size_t player) {
+                                         setPadPlayer(id, player);
+                                     },
+                                 .vibration =
+                                     [this](const std::string& key) {
+                                         const auto& kept = preferences_.values().padVibration;
+                                         const auto own = kept.find(key);
+                                         return own == kept.end() ? 100 : own->second;
+                                     },
+                                 .setVibration =
+                                     [this](const std::string& key, int percent) {
+                                         setPadVibration(key, percent);
+                                     }}}
+                           : std::nullopt,
             [this] {
                 if (rootHelperInstall_) {
                     rootHelperInstall_->begin();

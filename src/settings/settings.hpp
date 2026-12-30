@@ -223,6 +223,9 @@ struct Settings {
     gamepad::PadCalibrations padCalibrations;
     /// The pads the player put in order, player 1 first.
     gamepad::PadOrder padOrder;
+    /// How strongly a controller vibrates, in percent of what the game's setting gives, by
+    /// `gamepad::calibrationKey`; one without vibrates fully.
+    std::map<std::string, int> padVibration;
     /// The games pinned to a runner of their own, by game id: its Wine binary.
     std::map<std::string, std::filesystem::path> wineRunnerPins;
     /// The sink chosen for a screen, by `display::DrmScreen::identity`; a screen without one plays

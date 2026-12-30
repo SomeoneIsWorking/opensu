@@ -167,6 +167,9 @@ void SettingsController::freshen(const std::string& page) {
     }
     std::optional<ui::SettingsCategory> now = machinePage(page);
     follows->second.built();
+    if (page == devicesControllersPage) {
+        ++padPagesRevision_;
+    }
     const auto shown = std::ranges::find(*every_, page, &ui::SettingsCategory::id);
     if (now.has_value() != (shown != every_->end())) {
         refresh();
@@ -198,6 +201,10 @@ const ui::SettingsCategory& SettingsController::page(const std::string& id) {
         if (found != pages->end()) {
             return *found;
         }
+    }
+    if (const DevicesController* connected = devices();
+        connected != nullptr && DevicesController::isPadPage(id)) {
+        return pages_.insert_or_assign(id, connected->padPage(id)).first->second;
     }
     if (const auto kept = pages_.find(id); kept != pages_.end()) {
         return kept->second;
@@ -797,6 +804,10 @@ std::uint64_t SettingsController::revision(const std::string& page) {
     for (const char* other : comeAndGo) {
         freshen(other);
     }
+    if (DevicesController::isPadPage(page)) {
+        freshen(devicesControllersPage);
+        return revision_ + padPagesRevision_;
+    }
     const auto own = machineRevisions_.find(page);
     return revision_ + (own != machineRevisions_.end() ? own->second : 0);
 }
@@ -833,6 +844,7 @@ void SettingsController::secondary(const ui::SettingsRow& row) {
     const auto act = [this, id = row.id] {
         if (DevicesController* devices = devicesOf(id)) {
             devices->resetOrForget(id);
+            mark(devicesControllersPage);
         } else if (EmulatorSettings::owns(id)) {
             emulators_.remove(id);
             refresh();
@@ -972,6 +984,7 @@ void SettingsController::setLevel(const std::string& id, int level) {
     if (DevicesController* devices = devicesOf(id)) {
         devices->setLevel(id, level);
         markHolding(id);
+        mark(devicesControllersPage);
         return;
     }
     if (shelf_.setLevel(id, level)) {
@@ -1025,6 +1038,7 @@ void SettingsController::run(const std::string& id, int step) {
     if (DevicesController* devices = devicesOf(id)) {
         devices->run(id, step);
         markHolding(id);
+        mark(devicesControllersPage);
         return;
     }
     if (id == updatesRowId) {

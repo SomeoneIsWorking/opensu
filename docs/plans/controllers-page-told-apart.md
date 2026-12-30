@@ -22,3 +22,9 @@ the rows of every pad are stacked on one another.
 - Vibration strength for each controller (asked 2026-12-30), kept with the pad across reconnects, on
   its own page; the strength set for a game still applies on top of it.
 - The rows about every pad (chords, the Guide button, Wii Remotes) stand apart from the list.
+
+## Progress
+
+- 2026-12-30: written. `DevicesController::controllersPage` lists one row per pad (`controller:<id>`), `padPage` is the
+  pad's own page; the strength is `Settings::padVibration` by `calibrationKey`, applied in `EvdevPads::strengthOf`.
+  Left: seen on a screen with two controllers, and felt on a real one.

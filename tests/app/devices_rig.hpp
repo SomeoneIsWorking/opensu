@@ -6,6 +6,7 @@
 #include <chrono>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -95,9 +96,19 @@ struct DevicesRig {
                               changed(changedPage);
                           }
                       },
-                      [this](const std::string& id) {
-                          movedUp.push_back(id);
-                      }}} {
+                      app::DevicesController::PadChoices{
+                          .setPlayer =
+                              [this](const std::string& id, std::size_t player) {
+                                  calls.push_back(id + " is player " + std::to_string(player));
+                              },
+                          .vibration =
+                              [this](const std::string& key) {
+                                  return vibration.contains(key) ? vibration.at(key) : 100;
+                              },
+                          .setVibration =
+                              [this](const std::string& key, int percent) {
+                                  vibration[key] = percent;
+                              }}}} {
         std::filesystem::remove_all(usb.devices);
         std::filesystem::create_directories(usb.devices);
         std::filesystem::remove_all(usb.drivers);
@@ -139,8 +150,17 @@ struct DevicesRig {
     [[nodiscard]] std::vector<ui::SettingsRow> rows() {
         return test::need(controller.rows(page), "the page shown");
     }
+    /// The rows of the pad `id`'s own page.
+    [[nodiscard]] std::vector<ui::SettingsRow> padRows(const std::string& id) {
+        return controller.padPage("controller:" + id).rows;
+    }
+    /// The row `id` of the page shown, or of a connected pad's.
     [[nodiscard]] ui::SettingsRow row(const std::string& id) {
-        for (const ui::SettingsRow& candidate : rows()) {
+        std::vector<ui::SettingsRow> all = rows();
+        for (const gamepad::PadInfo& pad : pads) {
+            std::ranges::move(padRows(pad.id), std::back_inserter(all));
+        }
+        for (const ui::SettingsRow& candidate : all) {
             if (candidate.id == id) {
                 return candidate;
             }
@@ -165,7 +185,7 @@ struct DevicesRig {
     app::ControllerRoster roster;
     std::vector<std::string> calls;
     std::vector<app::DevicesController::PairedDevice> paired;
-    std::vector<std::string> movedUp;
+    std::map<std::string, int> vibration;
     std::vector<std::string> said;
     app::Preferences preferences;
     std::unique_ptr<gamepad::PadSource> padSource{

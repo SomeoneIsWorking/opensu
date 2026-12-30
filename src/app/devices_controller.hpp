@@ -65,6 +65,15 @@ class DevicesController final : public ui::RowActions {
         bool operator==(const PairedDevice&) const = default;
     };
 
+    /// What the player sets for one pad, where openSU orders the pads and carries their rumble.
+    struct PadChoices {
+        /// Makes the pad `id` player `player`, from 1.
+        std::function<void(const std::string& id, std::size_t player)> setPlayer;
+        /// How strongly the pads of `key` (`ControllerStatus::calibration`) vibrate, in percent.
+        std::function<int(const std::string& key)> vibration;
+        std::function<void(const std::string& key, int percent)> setVibration;
+    };
+
     /// What the screen asks of the shell app.
     struct Hooks {
         /// Tells the player something; `error` marks a refusal.
@@ -87,8 +96,7 @@ class DevicesController final : public ui::RowActions {
         std::function<std::string()> shown;
         /// The rows of `page` changed for a reason no owner tells of.
         std::function<void(const std::string& page)> changed;
-        /// Makes the pad `id` one player number earlier; none where openSU does not order them.
-        std::function<void(const std::string& id)> movePadUp{};
+        std::optional<PadChoices> padChoices{};
         /// Asks to install the root helper, with which Wi-Fi keeps to its channel in remote play.
         std::function<void()> installRootHelper{};
     };
@@ -146,6 +154,10 @@ class DevicesController final : public ui::RowActions {
     /// The rows of Settings' page `page` (`device_pages.hpp`) about what is connected; nothing when
     /// this machine has none of it.
     [[nodiscard]] std::optional<std::vector<ui::SettingsRow>> rows(std::string_view page) const;
+    /// Whether `id` is the page of one pad.
+    [[nodiscard]] static bool isPadPage(std::string_view id);
+    /// The page `id` of one pad: its player number, vibration, calibration and Disconnect.
+    [[nodiscard]] ui::SettingsCategory padPage(const std::string& id) const;
     /// Each connected pad (its name, player and battery, the buttons it holds), or one row saying
     /// none is; Quick settings' rows.
     [[nodiscard]] std::vector<ui::SettingsRow> padRows() const;
@@ -178,6 +190,16 @@ class DevicesController final : public ui::RowActions {
     [[nodiscard]] std::vector<ui::SettingsRow> wifiPage() const;
     [[nodiscard]] std::vector<ui::SettingsRow> bluetoothPage() const;
     [[nodiscard]] std::vector<ui::SettingsRow> controllersPage() const;
+    /// How `pad` is connected, as its row says it.
+    [[nodiscard]] std::string linkOf(const ControllerStatus& pad) const;
+    /// The Bluetooth device or the Xbox adapter's controller `pad` is; both null for another.
+    struct Wireless {
+        const host::BluetoothDevice* bluetooth{nullptr};
+        const device::XboxController* xbox{nullptr};
+    };
+    [[nodiscard]] Wireless wirelessOf(const ControllerStatus& pad,
+                                      std::span<const device::XboxDongle> dongles) const;
+    void setPlayer(const std::string& id, int step);
     [[nodiscard]] std::vector<ui::SettingsRow> audioPage() const;
     /// The inputs to choose between, and the volume of each device that is not the default output.
     void addInputsAndLevels(std::vector<ui::SettingsRow>& rows) const;

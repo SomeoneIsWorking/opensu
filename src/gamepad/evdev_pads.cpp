@@ -516,6 +516,21 @@ void EvdevPads::setRumbleStrength(int percent) {
     wake();
 }
 
+void EvdevPads::setPadStrengths(const PadStrengths& strengths) {
+    const std::lock_guard lock{mutex_};
+    wanted_.strengths = strengths;
+    ++wanted_.serial;
+    wake();
+}
+
+int EvdevPads::strengthOf(const Pad& pad, int percent, const PadStrengths& strengths) {
+    if (!pad.device) {
+        return percent;
+    }
+    const auto own = strengths.find(calibrationKey(pad.device->name(), pad.device->uniq()));
+    return own == strengths.end() ? percent : percent * own->second / 100;
+}
+
 void EvdevPads::setRumble(const Pad& pad, int percent) const {
     if (!pad.device) {
         return;
@@ -552,12 +567,15 @@ void EvdevPads::rumble(const std::string& source, const Rumble& rumble) {
 }
 
 void EvdevPads::playAsked(const AskedRumble& asked) {
-    // A pad driving no virtual pad already has the player's strength as its gain (`setRumble`).
     for (const auto& pad : pads_) {
         if (!pad->device || (!asked.source.empty() && pad->id() != asked.source)) {
             continue;
         }
-        const std::string refused = openMotors(*pad).play(asked.rumble);
+        // A pad driving no virtual pad already has the player's strength as its gain (`setRumble`).
+        const bool gained = pad->output == nullptr && !pad->lent;
+        const int strength =
+            gained ? 100 : strengthOf(*pad, applied_.rumble.value_or(100), applied_.strengths);
+        const std::string refused = openMotors(*pad).play(atStrength(asked.rumble, strength));
         if (!refused.empty() && !pad->motorsRefused) {
             lucent::info("gamepad", "{} plays no game's rumble: {}", pad->name(), refused);
             pad->motorsRefused = true;
@@ -578,8 +596,9 @@ void EvdevPads::forwardRumble(VirtualPad& output) {
     }
     Pad& pad = **driver;
     // The service plays a program's rumble at the gain it set on the service pad.
-    const int strength =
-        reader_ == PadReader::Service ? output.strength() : applied_.rumble.value_or(100);
+    const int strength = reader_ == PadReader::Service
+                             ? output.strength()
+                             : strengthOf(pad, applied_.rumble.value_or(100), applied_.strengths);
     const std::string refused = openMotors(pad).play(atStrength(*rumble, strength));
     if (!refused.empty() && !pad.motorsRefused) {
         lucent::info("gamepad", "{} plays no game's rumble: {}", pad.name(), refused);
@@ -846,7 +865,7 @@ void EvdevPads::connect(std::unique_ptr<Pad> pad) {
     pad->calibrate(applied_.calibrations);
     pad->pointer.setRange(applied_.pointer);
     if (applied_.rumble) {
-        setRumble(*pad, *applied_.rumble);
+        setRumble(*pad, strengthOf(*pad, *applied_.rumble, applied_.strengths));
     }
     lucent::info("gamepad", "controller connected: {} ({})", pad->name(), pad->id());
     findMotion(*pad);
@@ -1690,7 +1709,7 @@ bool EvdevPads::apply(Pad& pad, const Wanted& wanted) {
         lucent::info("gamepad", "{} plays a guest's seat", pad.name());
     }
     if ((pad.output != nullptr) != drove) {
-        setRumble(pad, wanted.rumble.value_or(100));
+        setRumble(pad, strengthOf(pad, wanted.rumble.value_or(100), wanted.strengths));
     }
     const bool lent = wanted.lent && first;
     if (lent && pad.output != nullptr) {
@@ -1949,9 +1968,10 @@ void EvdevPads::run(const std::stop_token& stop) {
                 pad->pointer.setRange(wanted.pointer);
             }
         }
-        if (wanted.rumble && wanted.rumble != applied_.rumble) {
+        if (wanted.rumble &&
+            (wanted.rumble != applied_.rumble || wanted.strengths != applied_.strengths)) {
             for (const auto& pad : pads_) {
-                setRumble(*pad, *wanted.rumble);
+                setRumble(*pad, strengthOf(*pad, *wanted.rumble, wanted.strengths));
             }
         }
         const bool keepChanged = wanted.keep != applied_.keep;

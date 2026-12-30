@@ -55,6 +55,12 @@ void aMoveIsKept() {
     expect(movedUp(order, shown, "1") == order, "player 1 has nowhere to go");
 }
 
+void aPadTakesAnyNumber() {
+    const std::vector<PadInfo> shown{pad("A", "1"), pad("B", "2"), pad("C", "3")};
+    expect(ids(placedAt({}, shown, "1", 3), shown) == Ids{"2", "3", "1"}, "the first goes last");
+    expect(ids(placedAt({}, shown, "3", 1), shown) == Ids{"3", "1", "2"}, "the last goes first");
+}
+
 void twoOfAMakeMove() {
     const std::vector<PadInfo> shown{pad("Xbox", "3"), pad("Xbox", "5")};
     expect(ids(movedUp({}, shown, "5"), shown) == Ids{"5", "3"},
@@ -95,6 +101,7 @@ void theOneThatStartsTheGameLeads() {
 int main() try {
     aHandheldsOwnComeLast();
     aMoveIsKept();
+    aPadTakesAnyNumber();
     twoOfAMakeMove();
     anAbsentPadKeepsItsPlace();
     theOneThatStartsTheGameLeads();

@@ -71,4 +71,22 @@ PadOrder movedUp(const PadOrder& order, std::span<const PadInfo> connected, cons
     return moved;
 }
 
+PadOrder placedAt(PadOrder order, std::vector<PadInfo> connected, const std::string& id,
+                  std::size_t player) {
+    const auto found = std::ranges::find(connected, id, &PadInfo::id);
+    if (found == connected.end()) {
+        return order;
+    }
+    auto at = static_cast<std::size_t>(std::distance(connected.begin(), found));
+    const std::size_t target = std::clamp<std::size_t>(player, 1, connected.size()) - 1;
+    while (at != target) {
+        // Later is reached by the next pad passing it.
+        const std::size_t passing = at < target ? at + 1 : at;
+        order = movedUp(order, connected, connected[passing].id);
+        std::swap(connected[passing], connected[passing - 1]);
+        at = at < target ? at + 1 : at - 1;
+    }
+    return order;
+}
+
 } // namespace opensu::gamepad
