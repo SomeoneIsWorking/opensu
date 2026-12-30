@@ -37,10 +37,26 @@ std::unique_ptr<host::Screens> sessionScreens(const std::string& waylandDisplay)
             display::GameDisplaySource::fixed(
                 {.x11Display = {}, .waylandDisplay = waylandDisplay, .eiSocket = {}}),
             "move between the screens");
-        return host::makeSessionScreens("/sys/class/drm", [root](bool builtIn) {
-            root->setCardinal("GAMESCOPE_DISPLAY_FORCE_INTERNAL", builtIn ? 1 : 0);
-            root->flush();
-        });
+        return host::makeSessionScreens(
+            "/sys/class/drm",
+            {.forceBuiltIn =
+                 [root](bool builtIn) {
+                     root->setCardinal("GAMESCOPE_DISPLAY_FORCE_INTERNAL", builtIn ? 1 : 0);
+                     root->flush();
+                 },
+             .setMode =
+                 [root](const std::optional<host::ScreenMode>& mode) {
+                     const host::ScreenMode asked = mode.value_or(host::ScreenMode{});
+                     root->setCardinals("GAMESCOPE_OUTPUT_MODE",
+                                        std::array{static_cast<std::uint32_t>(asked.width),
+                                                   static_cast<std::uint32_t>(asked.height),
+                                                   static_cast<std::uint32_t>(asked.hz)});
+                     root->flush();
+                 },
+             .modes =
+                 [](const std::filesystem::path& connector) {
+                     return host::modesOf(connector);
+                 }});
     } catch (const std::runtime_error& refused) {
         lucent::warn("screens", "{}", refused.what());
         return nullptr;

@@ -24,5 +24,8 @@ their own. Today one size (`Settings::uiScale`) goes for both, so what suits the
 
 - 2026-12-30: interface size (`Settings::screenUiScales`, `app::interfaceSize`), kept for the screen it is set on and
   taken as soon as another screen shows.
-- Left: the resolution. The TV offers 3840x2160 and Gamescope picks 1920x1080; it has no request for another mode of a
-  real output, so the Gamescope fork gets one, and the stage follows the output's size.
+- 2026-12-30: resolution (`app::ScreenResolution`, `Settings::screenModes`), in openSU's own session: Settings › Display
+  has the shown screen's modes with their rates (`host::modesOf`, from the DRM card), and one picked is taken back after 15
+  seconds without an answer. The Gamescope fork gives a real output another mode on `GAMESCOPE_OUTPUT_MODE`, or its own
+  for 0 x 0. The Ally's dock offers its TV 3840 x 2160 at 30 Hz and less only, which is why Gamescope picks 1920 x 1080 at 60.
+- Left: seen on the Ally with its TV.

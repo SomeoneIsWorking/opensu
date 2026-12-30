@@ -245,6 +245,9 @@ struct Settings {
     /// The interface size set on a screen, by `display::DrmScreen::identity`; one without its own
     /// takes `uiScale`.
     std::map<std::string, int> screenUiScales;
+    /// The resolution set on a screen in openSU's own session (`host::spelling`), by the same; one
+    /// without its own is driven at the mode it starts with (`app::ScreenResolution`).
+    std::map<std::string, std::string> screenModes;
 
     /// The on-screen keyboard openSU's fields open.
     input::KeyboardChoice keyboard;

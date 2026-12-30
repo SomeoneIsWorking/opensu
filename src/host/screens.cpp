@@ -114,10 +114,16 @@ std::string firstLine(const std::filesystem::path& file) {
     return line;
 }
 
+/// What the screen on `connector` can show, which is not always what it shows now.
+std::string largestOf(const std::filesystem::path& connector) {
+    const std::string size = firstLine(connector / "modes");
+    return size.empty() ? size : "Up to " + size;
+}
+
 class SessionScreens final : public Screens {
   public:
-    SessionScreens(std::filesystem::path drm, std::function<void(bool builtIn)> forceBuiltIn)
-        : drm_{std::move(drm)}, forceBuiltIn_{std::move(forceBuiltIn)} {
+    SessionScreens(std::filesystem::path drm, SessionOutput output)
+        : drm_{std::move(drm)}, output_{std::move(output)} {
     }
 
     std::optional<std::vector<Screen>> read() override {
@@ -133,7 +139,7 @@ class SessionScreens final : public Screens {
             const std::string connector = folder.substr(dash + 1);
             screens.push_back(Screen{.id = connector,
                                      .name = nameOf(builtInConnector(connector), connector),
-                                     .mode = firstLine(entry.path() / "modes"),
+                                     .mode = largestOf(entry.path()),
                                      .builtIn = builtInConnector(connector)});
         }
         if (error) {
@@ -155,12 +161,49 @@ class SessionScreens final : public Screens {
             return id + " is not connected";
         }
         forced_ = builtInConnector(id);
-        forceBuiltIn_(forced_);
+        output_.forceBuiltIn(forced_);
         lucent::info("screens", "openSU moves to {}", id);
         return {};
     }
 
+    std::vector<ScreenMode> modes() override {
+        const std::filesystem::path connector = shownConnector();
+        return connector.empty() ? std::vector<ScreenMode>{} : output_.modes(connector);
+    }
+
+    std::string setMode(const std::optional<ScreenMode>& mode) override {
+        if (mode) {
+            const std::vector<ScreenMode> offered = modes();
+            if (std::ranges::find(offered, *mode) == offered.end()) {
+                return "this screen has no " + label(*mode);
+            }
+        }
+        output_.setMode(mode);
+        lucent::info("screens", "the screen goes to {}", mode ? label(*mode) : "its own mode");
+        return {};
+    }
+
   private:
+    /// The folder of the connector whose screen Gamescope shows; empty for none.
+    [[nodiscard]] std::filesystem::path shownConnector() {
+        const std::optional<std::vector<Screen>> screens = read();
+        if (!screens) {
+            return {};
+        }
+        const auto shown = std::ranges::find(*screens, true, &Screen::inUse);
+        if (shown == screens->end()) {
+            return {};
+        }
+        std::error_code error;
+        for (const auto& entry : std::filesystem::directory_iterator{drm_, error}) {
+            const std::string folder = entry.path().filename().string();
+            if (folder.starts_with("card") && folder.substr(folder.find('-') + 1) == shown->id) {
+                return entry.path();
+            }
+        }
+        return {};
+    }
+
     /// The one Gamescope shows: a TV before the built-in one, unless that is forced.
     [[nodiscard]] std::vector<Screen>::iterator shownOf(std::vector<Screen>& screens) const {
         const auto wanted = std::ranges::find_if(screens, [this](const Screen& screen) {
@@ -170,7 +213,7 @@ class SessionScreens final : public Screens {
     }
 
     std::filesystem::path drm_;
-    std::function<void(bool builtIn)> forceBuiltIn_;
+    SessionOutput output_;
     bool forced_{false};
 };
 
@@ -183,6 +226,12 @@ class ReadOnlyScreens final : public Screens {
         return inner_->read();
     }
     std::string use(const std::string& /*id*/) override {
+        return reason_;
+    }
+    std::vector<ScreenMode> modes() override {
+        return inner_->modes();
+    }
+    std::string setMode(const std::optional<ScreenMode>& /*mode*/) override {
         return reason_;
     }
 
@@ -229,9 +278,8 @@ std::unique_ptr<Screens> makeKScreenScreens(Runner run, std::string desktopWayla
     return std::make_unique<KScreenScreens>(std::move(run), std::move(desktopWayland));
 }
 
-std::unique_ptr<Screens> makeSessionScreens(std::filesystem::path drm,
-                                            std::function<void(bool builtIn)> forceBuiltIn) {
-    return std::make_unique<SessionScreens>(std::move(drm), std::move(forceBuiltIn));
+std::unique_ptr<Screens> makeSessionScreens(std::filesystem::path drm, SessionOutput output) {
+    return std::make_unique<SessionScreens>(std::move(drm), std::move(output));
 }
 
 std::unique_ptr<Screens> makeReadOnlyScreens(std::unique_ptr<Screens> inner, std::string reason) {

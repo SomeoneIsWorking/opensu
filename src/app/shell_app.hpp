@@ -193,6 +193,7 @@
 #include "save_copy_controller.hpp"
 #include "save_sharing.hpp"
 #include "screen_off.hpp"
+#include "screen_resolution.hpp"
 #include "screen_sound.hpp"
 #include "screenshots.hpp"
 #include "search_controller.hpp"
@@ -485,7 +486,8 @@ class ShellApp final {
     ControlAnswer pickFromMenu(const std::string& argument);
     /// Gives the screen the style, layout, pin and icon size the preferences hold.
     void applyLayout();
-    /// Takes the interface size of the screen openSU shows on now, once it is another one.
+    /// Takes the interface size and the resolution of the screen openSU shows on now, once it is
+    /// another one.
     void sizeFor(SizedScreen shown);
     /// The tiles the grid shows, as lines of the search results.
     [[nodiscard]] std::vector<SearchResult> searchResults() const;
@@ -1640,9 +1642,14 @@ class ShellApp final {
     std::unique_ptr<WifiSession> wifi_{host_.wifi ? std::make_unique<WifiSession>(*host_.wifi)
                                                   : nullptr};
     AudioDevices outputs_{volume_.system()};
-    /// Where the shown screen's sound plays, which openSU's sound and the games it starts follow.
     /// The screen the interface is sized for.
     SizedScreen sizedScreen_;
+    /// The shown screen's resolution, in openSU's own session.
+    ScreenResolution resolution_{host_.screens.get(), preferences_, shell_.screens().navigator(),
+                                 [this](const std::string& why) {
+                                     shell_.setToast(ui::sentence(why), true);
+                                 }};
+    /// Where the shown screen's sound plays, which openSU's sound and the games it starts follow.
     ScreenSound screenSound_{VolumeControl::mixerRunner(), preferences_};
     HiddenGameSound hiddenSound_{settings_.silencesGames};
     /// The games behind the one in front, and each game's volume.
@@ -3040,9 +3047,10 @@ class ShellApp final {
     /// What is connected, whose rows are on pages of Settings.
     DevicesController devices_{
         shell_.screens().navigator(),
-        DevicesController::Services{
-            bluetooth_.get(), roster_, outputs_, screenSound_, padCalibration_, gyroCalibration_,
-            host_.screens.get(), backButtons_, wifi_.get(), &keyboardPad_, host_.rootHelper.get()},
+        DevicesController::Services{bluetooth_.get(), roster_, outputs_, screenSound_,
+                                    padCalibration_, gyroCalibration_, host_.screens.get(),
+                                    backButtons_, wifi_.get(), &keyboardPad_,
+                                    host_.rootHelper.get(), &resolution_},
         sounds_,
         DevicesController::Hooks{
             [this](const std::string& text, bool isError) {

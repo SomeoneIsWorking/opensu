@@ -85,13 +85,30 @@ void sessionShowsOneScreen(const fs::path& drm) {
     connect("card1-DP-2", "connected", "1920x1080\n1280x720\n");
     connect("card1-eDP-1", "connected", "1920x1080\n");
     std::vector<bool> forced;
-    const auto screens = opensu::host::makeSessionScreens(drm, [&forced](bool builtIn) {
-        forced.push_back(builtIn);
-    });
+    using opensu::host::ScreenMode;
+    std::vector<std::optional<ScreenMode>> asked;
+    const auto screens = opensu::host::makeSessionScreens(
+        drm, {.forceBuiltIn =
+                  [&forced](bool builtIn) {
+                      forced.push_back(builtIn);
+                  },
+              .setMode =
+                  [&asked](const std::optional<ScreenMode>& mode) {
+                      asked.push_back(mode);
+                  },
+              .modes =
+                  [](const fs::path& connector) {
+                      return connector.filename() == "card1-DP-2"
+                                 ? std::vector{ScreenMode{3840, 2160, 30}}
+                                 : std::vector{ScreenMode{1920, 1080, 120}};
+                  }});
     expect(screens->read() ==
-               std::vector{Screen{"eDP-1", "Built-in screen", "1920x1080", false, true},
-                           Screen{"DP-2", "DisplayPort (DP-2)", "1920x1080", true}},
+               std::vector{Screen{"eDP-1", "Built-in screen", "Up to 1920x1080", false, true},
+                           Screen{"DP-2", "DisplayPort (DP-2)", "Up to 1920x1080", true}},
            "a TV is the one Gamescope shows");
+    expect(screens->setMode(ScreenMode{3840, 2160, 30}).empty() &&
+               !screens->setMode(ScreenMode{1920, 1080, 120}).empty() && asked.size() == 1,
+           "the TV takes a mode of its own and none of the built-in screen's");
     expect(screens->use("eDP-1").empty() && forced == std::vector{true} &&
                screens->read().value()[0].inUse && !screens->read().value()[1].inUse,
            "the built-in one is picked over it");

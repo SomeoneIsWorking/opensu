@@ -278,7 +278,8 @@ Settings has a page each for Wi-Fi, Bluetooth, Controllers, Display and Audio, t
 Settings › Devices › Controllers has the connected controllers first, then what their buttons do, the
 shortcuts, Wii Remotes and the on-screen keyboard. Interface size, brightness and the night light are
 on Settings › Display. The interface size is kept for the screen it is set on, so a TV and a handheld's own screen
-each have theirs.
+each have theirs. In openSU's own session the page has the screen's Resolution too, with the rate each size runs at, kept
+for each screen as well; a new one goes back by itself after 15 seconds unless Keep is pressed.
 
 ## Calibrating a controller
 

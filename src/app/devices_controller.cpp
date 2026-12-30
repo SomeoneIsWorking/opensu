@@ -35,6 +35,7 @@ constexpr const char* sinkLevelPrefix = "level.sink:";
 constexpr const char* sourceLevelPrefix = "level.source:";
 constexpr const char* followId = "audio.follow";
 constexpr const char* screenPrefix = "screen:";
+constexpr const char* resolutionId = "resolution";
 constexpr const char* joyConSplitPrefix = "joycons.split:";
 constexpr const char* joyConJoinPrefix = "joycons.join:";
 constexpr const char* padPlayerPrefix = "pads.player:";
@@ -662,6 +663,11 @@ std::vector<SettingsRow> DevicesController::displayPage() const {
                                        screen.mode, screen.inUse ? "In use" : "Use"));
         }
     }
+    if (resolution_ != nullptr) {
+        if (std::optional<SettingsRow> row = resolution_->row(resolutionId)) {
+            rows.push_back(std::move(*row));
+        }
+    }
     return rows;
 }
 
@@ -810,6 +816,9 @@ void DevicesController::run(const std::string& id, int step) {
     } else if (id.starts_with(screenPrefix) && screens_ != nullptr) {
         refuse(screens_->use(id.substr(std::string_view{screenPrefix}.size())));
         readScreens();
+    } else if (id == resolutionId && resolution_ != nullptr) {
+        resolution_->choose(step, Clock::now());
+        hooks_.changed(devicesDisplayPage);
     }
 }
 

@@ -402,6 +402,12 @@ opensu_warnings(bezel_folder_test)
 target_compile_definitions(bezel_folder_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME bezel_folder COMMAND bezel_folder_test)
 
+add_executable(screen_resolution_test screen_resolution_test.cpp)
+target_link_libraries(screen_resolution_test PRIVATE opensu::app gpu2d::ui)
+opensu_warnings(screen_resolution_test)
+target_compile_definitions(screen_resolution_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME screen_resolution COMMAND screen_resolution_test)
+
 add_executable(system_controls_test system_controls_test.cpp)
 target_link_libraries(system_controls_test PRIVATE opensu::app gpu2d::ui)
 opensu_warnings(system_controls_test)

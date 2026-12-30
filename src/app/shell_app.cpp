@@ -233,6 +233,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     machine_.service(std::chrono::steady_clock::now());
     if (const std::optional<display::DrmScreen> shown = display::shownScreen()) {
         sizedScreen_ = sizedScreenOf(shown->identity, shown->connector, shown->monitorName);
+        resolution_.shownOn(sizedScreen_);
     }
     applyLayout();
     if (!profiles_.moveProblem().empty()) {
@@ -413,6 +414,7 @@ void ShellApp::sizeFor(SizedScreen shown) {
         return;
     }
     sizedScreen_ = std::move(shown);
+    resolution_.shownOn(sizedScreen_);
     applyLayout();
     settingsScreen_.mark(devicesDisplayPage);
 }
@@ -3843,6 +3845,7 @@ int ShellApp::run() {
         if (const std::optional<ScreenSound::Reading>& reading = screenSound_.reading()) {
             sizeFor(sizedScreenOf(reading->identity, reading->connector, reading->monitorName));
         }
+        resolution_.tick(std::chrono::steady_clock::now());
         sounds_.follow(screenSound_.deviceName(), std::chrono::steady_clock::now());
         paths_.poll();
         if (fileRequests_) {

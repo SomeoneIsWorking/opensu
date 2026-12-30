@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "runner.hpp"
+#include "screen_mode.hpp"
 
 namespace opensu::host {
 
@@ -23,7 +24,8 @@ struct Screen {
     std::string id;
     /// As the player reads it: "Built-in screen", or the connection and its connector.
     std::string name;
-    /// Its mode, "1920x1080 at 60 Hz"; empty when the desktop gives none.
+    /// Its mode, "1920x1080 at 60 Hz", or in openSU's own session "Up to 3840x2160"; empty when the
+    /// desktop gives none.
     std::string mode;
     /// Whether openSU is shown on it: on, and the main screen among those on.
     bool inUse{false};
@@ -48,6 +50,15 @@ class Screens {
     [[nodiscard]] virtual std::optional<std::vector<Screen>> read() = 0;
     /// Shows openSU on screen `id` alone; empty when done, else why not.
     virtual std::string use(const std::string& id) = 0;
+    /// The modes openSU can give the screen it is on; empty where the desktop keeps the mode.
+    [[nodiscard]] virtual std::vector<ScreenMode> modes() {
+        return {};
+    }
+    /// Drives the screen openSU is on at `mode`, or with none at the one it starts with; empty when
+    /// asked, else why not.
+    virtual std::string setMode(const std::optional<ScreenMode>& /*mode*/) {
+        return "the desktop keeps the resolution";
+    }
 };
 
 /// Shows openSU on the connected screen after the one it is on, so with two it goes back and forth;
@@ -58,11 +69,20 @@ class Screens {
 /// when it is empty.
 [[nodiscard]] std::unique_ptr<Screens> makeKScreenScreens(Runner run, std::string desktopWayland);
 
+/// What openSU's own session's Gamescope is asked.
+struct SessionOutput {
+    /// Has it show the built-in screen over a TV, or the TV again.
+    std::function<void(bool builtIn)> forceBuiltIn;
+    /// Has it drive the screen it shows at `mode`, or at its own with none.
+    std::function<void(const std::optional<ScreenMode>& mode)> setMode;
+    /// The modes of the screen on a connector's folder.
+    std::function<std::vector<ScreenMode>(const std::filesystem::path& connector)> modes;
+};
+
 /// The screens of openSU's own session, whose Gamescope drives them: the connectors under `drm`
-/// (`/sys/class/drm`), and `forceBuiltIn`, which has Gamescope show the built-in one over a TV, or
-/// the TV again.
-[[nodiscard]] std::unique_ptr<Screens>
-makeSessionScreens(std::filesystem::path drm, std::function<void(bool builtIn)> forceBuiltIn);
+/// (`/sys/class/drm`).
+[[nodiscard]] std::unique_ptr<Screens> makeSessionScreens(std::filesystem::path drm,
+                                                          SessionOutput output);
 
 /// Wraps `inner` so reads pass and changes are refused with `reason`; for hidden runs.
 [[nodiscard]] std::unique_ptr<Screens> makeReadOnlyScreens(std::unique_ptr<Screens> inner,

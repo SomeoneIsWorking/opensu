@@ -110,6 +110,7 @@ constexpr const char* throughFumaroleKey = "throughFumarole";
 constexpr const char* wineRunnerPinsKey = "wineRunnerPins";
 constexpr const char* screenSinksKey = "screenSinks";
 constexpr const char* screenUiScalesKey = "screenUiScales";
+constexpr const char* screenModesKey = "screenModes";
 constexpr const char* keepGeProtonKey = "keepGeProtonCurrent";
 constexpr const char* integrationsKey = "integrations";
 constexpr const char* steamKey = "steam";
@@ -830,6 +831,7 @@ Settings readDocument(const json& document, const std::string& file,
     read.integersByName(screenUiScalesKey, minUiScale, maxUiScale, settings.screenUiScales,
                         "every screen has the same interface size");
     read.textsByName(screenSinksKey, settings.screenSinks, "every screen's sound follows it");
+    read.textsByName(screenModesKey, settings.screenModes, "every screen has its own resolution");
     read.boolean(keepGeProtonKey, settings.keepGeProtonCurrent, "keeping GE-Proton up to date");
     std::vector<std::string> ownPrefixes;
     read.texts(ownWinePrefixKey, ownPrefixes, "every game shares the Wine prefix");
@@ -1183,6 +1185,9 @@ json documentOf(const Settings& settings) {
     }
     if (!settings.screenUiScales.empty()) {
         document[screenUiScalesKey] = settings.screenUiScales;
+    }
+    if (!settings.screenModes.empty()) {
+        document[screenModesKey] = settings.screenModes;
     }
     if (!settings.padVibration.empty()) {
         document[padVibrationKey] = settings.padVibration;
