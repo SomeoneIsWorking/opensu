@@ -35,5 +35,7 @@ Done:
   with their checksums; both were fetched from the release and unpacked by it. An AppImage with an earlier build of it
   starts, and its fumarole runs, on Fedora 44 and Ubuntu 24.04 (2026-12-24).
 
+- fumarole 0.1.3 (2026-12-30, built from its 7ca52fe) is what the Linux and Android packages carry since; both were fetched from the
+  release and unpacked, and no package of openSU was built with it yet.
 - The Mac app carries fumarole 0.1.1 (2026-12-30, built from its 0e627c4, the first with a macOS package) in
   `Contents/libexec/opensu/fumarole`, inside the app's signature; the package's smoke run starts it.
