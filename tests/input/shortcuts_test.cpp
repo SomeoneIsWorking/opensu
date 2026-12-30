@@ -288,11 +288,12 @@ void theChordButtonMovesTheGlobalChords() {
     Shortcuts ally{{}, Button::QuickMenu};
     expect(ally.chordButton() == Button::QuickMenu &&
                ally.chordsOf(Action::VolumeUp) ==
-                   std::vector<PadChord>{{Button::QuickMenu, Button::Up}},
-           "a ROG Ally's start from quick settings");
-    const std::vector<PadChord> swaps{{Button::QuickMenu, Button::Right}};
-    expect(ally.chordsOf(Action::SwapScreens) == swaps,
-           "Swap screens is on it like the others, and not on Guide");
+                   std::vector<PadChord>{{Button::QuickMenu, Button::Up},
+                                         {Button::Guide, Button::Up}},
+           "a ROG Ally's start from quick settings, and from Guide for a pad connected to it");
+    const std::vector<PadChord> swaps{{Button::QuickMenu, Button::Right},
+                                      {Button::Guide, Button::Right}};
+    expect(ally.chordsOf(Action::SwapScreens) == swaps, "Swap screens is on both like the others");
     expect(describe(swaps.front()) == "Quick settings + Right", "named as the player knows it");
     expect(ally.addChord(Action::VolumeUp, PadChord{Button::L4, Button::Up}).empty(), "one added");
     ally.removeChord(Action::VolumeUp, PadChord{Button::L4, Button::Up});

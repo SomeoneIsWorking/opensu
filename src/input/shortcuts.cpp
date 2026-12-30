@@ -315,6 +315,10 @@ std::vector<PadChord> Shortcuts::shippedChords(Action action) const {
         if (modifier != Button::None) {
             chords.push_back(PadChord{modifier, pad.chord.trigger});
         }
+        // Only a handheld has quick settings: a pad connected to it starts them from Guide.
+        if (modifier == Button::QuickMenu) {
+            chords.push_back(PadChord{Button::Guide, pad.chord.trigger});
+        }
     }
     return chords;
 }

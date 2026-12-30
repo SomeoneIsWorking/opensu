@@ -326,7 +326,8 @@ global chords). Picking another moves the shipped chords and the player's own on
 None drops them. The pick is kept in `settings.json` (`shortcuts.chordButton`). Guide is the chord
 button by default, except on a ROG Ally, whose Guide reports no release: there it is the quick settings
 button, which has to be held about half a second before the Ally reports it, and its list shows at once;
-a button pressed sooner goes to the game. Each chip on the controller is the held button and
+a button pressed sooner goes to the game. A controller connected to the Ally has no such button, so the
+shipped chords start from its Guide as well. Each chip on the controller is the held button and
 that one, with what the chord does beside it ("Nothing" when unbound);
 A on it puts up the picker on System functions: Quick settings, the volume, the brightness, Screen
 off, Close game, Save state, Load state, Reset game, Game settings, Now playing, Screenshot (saved

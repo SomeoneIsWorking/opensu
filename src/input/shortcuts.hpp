@@ -182,7 +182,8 @@ using HeldKeys = std::map<int, Action>;
 class Shortcuts {
   public:
     /// `machineChordButton` is where the shipped chords start unless the player picks another:
-    /// Guide, or `QuickMenu` on a machine whose Guide reports no hold.
+    /// Guide, or `QuickMenu` on a machine whose Guide reports no hold. Those on `QuickMenu` start
+    /// from Guide as well, for the pads connected to that machine.
     explicit Shortcuts(ShortcutOverrides overrides = {},
                        gamepad::Button machineChordButton = gamepad::Button::Guide);
 
