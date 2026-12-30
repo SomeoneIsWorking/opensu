@@ -585,6 +585,10 @@ void runsElsewhere() {
     expect(pageOf().launch.label == "Resume" &&
                std::ranges::count(labelsOf(pageOf().actions), "Continue here") == 0,
            "the device that plays it goes back to it");
+    desk.seats = {.suspended = true};
+    expect(valueOf(pageOf(), "Now") == "Suspended on Desk" && pageOf().launch.label == "Resume" &&
+               pageOf().actions[0].label == "Close game",
+           "a game suspended there is resumed or closed");
     desk.seats = {};
     desk.unavailable = "Desk cannot stream it";
     expect(pageOf().launch.label == "Play", "one that cannot be reached does not lead");

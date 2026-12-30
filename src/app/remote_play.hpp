@@ -41,6 +41,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -82,6 +83,13 @@ class RemotePlay {
     /// How long a seat waits for its player once the guest went quiet.
     static constexpr std::chrono::seconds seatHold{120};
 
+    /// A game suspended here, and the profile it was played as.
+    struct Suspended {
+        std::string id;
+        std::string title;
+        std::string profile;
+    };
+
     /// What a built-in runner reports of the game it runs; empty for any other game.
     struct GameFacts {
         /// Its arcade panel (`touch::panelText`).
@@ -106,6 +114,13 @@ class RemotePlay {
             launch;
         /// Closes game `id` started here, or ends its wait to start.
         std::function<void(const std::string& id)> close;
+        /// Suspends game `id` here, whose last player left (`GameLaunch::suspend`); false when it
+        /// cannot be. Asked again, a suspended one stays so.
+        std::function<bool(const std::string& id)> suspend;
+        /// A player came back to the suspended game `id`, which goes on.
+        std::function<void(const std::string& id)> goOn;
+        /// Whether game `id` is suspended here.
+        std::function<bool(const std::string& id)> suspended;
         /// Asks host `hostId` to stream its game `choice` (`LanService::askToPlay`), `waiting`
         /// called when its player is asked; false when it cannot be asked now.
         std::function<bool(
@@ -150,8 +165,8 @@ class RemotePlay {
         /// The first pad here plays a guest's seat from now on (`gamepad::PadSource::takeSeat`);
         /// false when no pad here does.
         std::function<bool(std::shared_ptr<gamepad::VirtualPad>)> takeSeat;
-        /// The game `id` runs here, played as `seats` say; an empty id, none runs.
-        std::function<void(std::string id, lan::wire::Seats seats)> seats;
+        /// The games that run or wait suspended here, each with who plays it.
+        std::function<void(lan::wire::OpenGames open)> seats;
         /// A picture of the host's game came or was planned, for the loop to ask `pictureDue`
         /// again; any thread.
         std::function<void()> pictureCame;
@@ -194,7 +209,7 @@ class RemotePlay {
     /// Why a guest's game cannot be streamed from here now; empty when it can.
     [[nodiscard]] std::string hosting() const;
     /// The profiles playing a seat in the game here, as last told to the paired openSUs.
-    [[nodiscard]] std::vector<std::string> seats() const;
+    [[nodiscard]] std::vector<std::string> seats(const std::string& gameId) const;
     /// The screen of the guest in the player's seat of the game here (the guest a game was
     /// started for, or one that took over the player's own seat): the pixels it last reported
     /// showing the picture in, else the screen it asked from; nothing while the player here holds
@@ -248,6 +263,10 @@ class RemotePlay {
     /// becomes the player's own: the first pad here plays its seat, its sound comes back to this
     /// output and Gamescope gives it this screen. Main loop only.
     void continueHere();
+    /// The player here resumes the suspended game `id`, before it goes on: the first pad here plays
+    /// the seat of the guest it was started for, and its sound comes to this output. Main loop
+    /// only.
+    void resumedHere(const std::string& id);
 
     /// `peer` invites this one to its game: why that will not be put to the player, or nothing.
     /// On the LAN listener's thread.
@@ -323,8 +342,10 @@ class RemotePlay {
 
     /// Starts a queued game, ends what is over, lets go of guests who left and passes news on;
     /// `busy` says whether a game here runs or is on its way, `running` is the one that runs,
-    /// played as `profile`, `shown` whether it shows a window yet. Every frame, main loop only.
-    void service(bool busy, const library::Game* running, const std::string& profile, bool shown);
+    /// played as `profile`, `shown` whether it shows a window yet, `suspended` the games suspended
+    /// here. Every frame, main loop only.
+    void service(bool busy, const library::Game* running, const std::string& profile, bool shown,
+                 std::span<const Suspended> suspended);
     /// The step the game started here is at, for its guests. Main loop only.
     void hostStage(std::string text);
 
@@ -432,6 +453,8 @@ class RemotePlay {
         stream::RumbleSend rumble;
         /// The player here removed it, and was told so.
         bool kicked{false};
+        /// It ended its stream itself, and its seat waits with the suspended game.
+        bool left{false};
         /// When the guest went quiet, while the seat is held.
         std::chrono::steady_clock::time_point heldSince{};
     };
@@ -460,8 +483,10 @@ class RemotePlay {
         std::chrono::steady_clock::time_point startsBy;
         /// Whether the game was started.
         bool launched{false};
-        /// Whether it closes once no one plays it.
+        /// What it does once no one plays it.
         GameLeftEmpty leftEmpty;
+        /// Its game cannot be suspended, and closes once its last player left.
+        bool cannotWait{false};
         /// The step its start is at, and when the guests last heard it.
         std::string stage;
         std::chrono::steady_clock::time_point stageSent;
@@ -545,8 +570,21 @@ class RemotePlay {
     /// Lets go of the guest at `at`, giving back the pad of the seat of the player here; the guest
     /// after it. Holding `hostMutex_`.
     GuestList::iterator free(Hosted& hosted, GuestList::const_iterator at);
-    /// Keeps the seat of the guest that went quiet at `guest`. Holding `hostMutex_`.
+    /// Keeps the seat of `guest`, whose stream is over. Holding `hostMutex_`.
     void hold(Hosted& hosted, Guest& guest);
+    /// Suspends the hosted game once no one plays it, moving it to `suspended_`, and has it go on
+    /// once someone does. Holding `hostMutex_`.
+    void followPlayers();
+    /// Keeps `suspended_` to the games `suspended` names. Holding `hostMutex_`.
+    void followSuspended(std::span<const Suspended> suspended);
+    /// Has the suspended game `choice` names streamed again for `peer`, who plays as `profile`;
+    /// why not, or empty when it is back or none waits. Holding `hostMutex_`.
+    [[nodiscard]] std::string bringBack(const lan::Peer& peer, const lan::wire::PlayChoice& choice,
+                                        const std::string& profile);
+    /// Starts the capture of `hosted`'s game. Holding `hostMutex_`.
+    void openPicture(Hosted& hosted);
+    /// Who plays `hosted`, or the player here alone when it is null. Holding `hostMutex_`.
+    [[nodiscard]] lan::wire::Seats seatsOf(const Hosted* hosted, bool suspended) const;
     /// Tells the paired openSUs when who may continue what changed. Holding `hostMutex_`.
     void publishSeats();
     /// Sends the guests `facts`, and a low-res picture at its own size.
@@ -556,7 +594,8 @@ class RemotePlay {
     void tellCursor(Hosted& hosted, bool again);
     /// Sends each guest what the game asks of its pad's motors.
     static void tellRumble(Hosted& hosted);
-    void serviceHost(const library::Game* running, const std::string& profile);
+    void serviceHost(const library::Game* running, const std::string& profile,
+                     std::span<const Suspended> suspended);
     void serviceGuest();
     /// Opens frame generation once the host's shaders came.
     void serviceFrameGen();
@@ -588,6 +627,9 @@ class RemotePlay {
     /// Taken by the listener's thread to offer and let in, by the loop to run the session.
     mutable std::mutex hostMutex_;
     std::unique_ptr<Hosted> hosted_;
+    /// The games suspended here, those started for a guest with that guest's seat, pad and sound
+    /// output; one is moved back to `hosted_` when its player comes back.
+    std::vector<std::unique_ptr<Hosted>> suspended_;
     std::vector<Ask> asks_;
     std::vector<Sent> sent_;
     std::vector<Invited> received_;
@@ -596,7 +638,7 @@ class RemotePlay {
     std::string runningTitle_;
     std::string runningProfile_;
     /// The seats as last told to the paired openSUs.
-    std::pair<std::string, lan::wire::Seats> published_;
+    lan::wire::OpenGames published_;
 
     library::Game game_;
     stream::wire::PadMapping mapping_;

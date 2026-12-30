@@ -190,14 +190,14 @@ std::optional<lan::PlayOutcome> RemotePlay::continueSeat(const lan::Peer& peer,
             return std::nullopt;
         }
     }
-    const bool same = profile == runningProfile_;
     if (!hosted_) {
         hostOwnGame(gameId, runningTitle_);
     }
+    const bool same = profile == hosted_->profile;
     // A paired device continues it as the profile playing it.
     const std::uint16_t port = admit(*hosted_,
                                      Seat{.peer = peer,
-                                          .profile = runningProfile_,
+                                          .profile = hosted_->profile,
                                           .linked = same,
                                           .withKeys = true,
                                           .own = true},
@@ -212,14 +212,55 @@ bool RemotePlay::seated(const Hosted& hosted, const std::string& profile) const 
            });
 }
 
+void RemotePlay::openPicture(Hosted& hosted) {
+    hosted.video = std::make_unique<stream::HostVideo>(hosted.audience, *screen_.stage);
+    hosted.window = std::make_unique<stream::GameWindow>(screen_.display);
+}
+
+std::string RemotePlay::bringBack(const lan::Peer& peer, const lan::wire::PlayChoice& choice,
+                                  const std::string& profile) {
+    const auto found = std::ranges::find(suspended_, choice.game, &Hosted::gameId);
+    if (found == suspended_.end()) {
+        return {};
+    }
+    Hosted& waiting = **found;
+    if (hosted_) {
+        return "it is streaming " + hosted_->title + " now";
+    }
+    if (busy_) {
+        return runningTitle_.empty() ? "a game is already running there"
+                                     : "it is playing " + runningTitle_ + " now";
+    }
+    if (choice.join) {
+        return waiting.title + " is suspended there";
+    }
+    // Its one player comes back, from this device or another with the profile.
+    if (waiting.forGuest &&
+        std::ranges::none_of(waiting.guests, [&](const std::unique_ptr<Guest>& guest) {
+            return guest->peer.id == peer.id || (guest->linked && guest->profile == profile);
+        })) {
+        return waiting.title + " is suspended there for " + waiting.guests.front()->peer.name;
+    }
+    if (std::string why = hosting(); !why.empty()) {
+        return why;
+    }
+    openPicture(waiting);
+    if (!waiting.audio) {
+        waiting.audio = std::make_unique<stream::HostAudio>(waiting.audience, std::string{});
+    }
+    hosted_ = std::move(*found);
+    suspended_.erase(found);
+    return {};
+}
+
 void RemotePlay::hostOwnGame(const std::string& gameId, const std::string& title) {
     auto hosted = std::make_unique<Hosted>();
     hosted->gameId = gameId;
     hosted->title = title;
+    hosted->profile = runningProfile_;
     hosted->launched = true;
-    hosted->video = std::make_unique<stream::HostVideo>(hosted->audience, *screen_.stage);
+    openPicture(*hosted);
     hosted->audio = std::make_unique<stream::HostAudio>(hosted->audience, std::string{});
-    hosted->window = std::make_unique<stream::GameWindow>(screen_.display);
     lucent::info("remote", "streaming {} as it plays here", hosted->title);
     hosted_ = std::move(hosted);
 }
@@ -263,9 +304,10 @@ lan::PlayOutcome RemotePlay::waitFor(const lan::Peer& peer, const std::string& g
         .port = std::nullopt, .waiting = true, .joined = true, .continued = false, .refusal = {}};
 }
 
-std::vector<std::string> RemotePlay::seats() const {
+std::vector<std::string> RemotePlay::seats(const std::string& gameId) const {
     const std::lock_guard lock{hostMutex_};
-    return published_.second.profiles;
+    const auto open = published_.find(gameId);
+    return open == published_.end() ? std::vector<std::string>{} : open->second.profiles;
 }
 
 std::string RemotePlay::hosting() const {
@@ -291,6 +333,9 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
                                 .refusal = std::move(why)};
     };
     try {
+        if (std::string why = bringBack(peer, choice, profile); !why.empty()) {
+            return refuse(std::move(why));
+        }
         if (!choice.join) {
             if (std::optional<lan::PlayOutcome> seat = continueSeat(peer, gameId, profile, keys)) {
                 return *seat;
@@ -360,10 +405,9 @@ lan::PlayOutcome RemotePlay::offer(const lan::Peer& peer, const lan::wire::PlayC
                                               .own = false,
                                               .motion = choice.motion},
                                          keys);
-        hosted->video = std::make_unique<stream::HostVideo>(hosted->audience, *screen_.stage);
+        openPicture(*hosted);
         hosted->audio = std::make_unique<stream::HostAudio>(
             hosted->audience, "opensu.remote." + std::to_string(port));
-        hosted->window = std::make_unique<stream::GameWindow>(screen_.display);
         hosted_ = std::move(hosted);
         return lan::PlayOutcome{
             .port = port, .waiting = false, .joined = false, .continued = false, .refusal = {}};
@@ -720,6 +764,7 @@ void RemotePlay::continueHere() {
                    " has stopped.",
                false);
     static_cast<void>(free(hosted, seat));
+    hosted.leftEmpty = {};
 }
 
 std::uint16_t RemotePlay::takeAskedSeat(const Ask& ask) {
@@ -922,7 +967,7 @@ void RemotePlay::hostStage(std::string text) {
 }
 
 void RemotePlay::service(bool busy, const library::Game* running, const std::string& profile,
-                         bool shown) {
+                         bool shown, std::span<const Suspended> suspended) {
     busy_ = busy;
     shown_ = shown;
     occupied_ = busy || playing();
@@ -933,7 +978,7 @@ void RemotePlay::service(bool busy, const library::Game* running, const std::str
         }
         news_->clear();
     }
-    serviceHost(running, profile);
+    serviceHost(running, profile, suspended);
     serviceGuest();
 }
 
@@ -954,51 +999,133 @@ void RemotePlay::hold(Hosted& hosted, Guest& guest) {
     guest.stream.reset();
     guest.input->rest();
     guest.heldSince = Clock::now();
-    lucent::info("remote", "{} went quiet; its seat in {} is held for {} s", guest.peer.name,
-                 hosted.title, seatHold.count());
-    hooks_.say(guest.peer.name + " dropped out, and their seat is kept for them.", false);
+    guest.left = false;
+    lucent::info("remote", "{}'s seat in {} is held", guest.peer.name, hosted.title);
+}
+
+void RemotePlay::followPlayers() {
+    Hosted& hosted = *hosted_;
+    if (!hosted.launched) {
+        return;
+    }
+    const auto playing = static_cast<std::size_t>(
+        std::ranges::count_if(hosted.guests, [](const std::unique_ptr<Guest>& guest) {
+            return guest->stream != nullptr;
+        }));
+    if (playing > 0) {
+        hosted.cannotWait = false;
+        if (hooks_.suspended(hosted.gameId)) {
+            hosted.leftEmpty = {};
+            hooks_.goOn(hosted.gameId);
+        }
+        return;
+    }
+    if (hosted.cannotWait || !hosted.leftEmpty.waits(hosted.forGuest, hosted.guests.size())) {
+        return;
+    }
+    if (!hooks_.suspended(hosted.gameId) && !hooks_.suspend(hosted.gameId)) {
+        lucent::info("remote", "{} cannot be suspended", hosted.title);
+        hosted.cannotWait = true;
+        return;
+    }
+    lucent::info("remote", "{} waits suspended for a player", hosted.title);
+    hooks_.say(hosted.title + " is suspended and can be resumed", false);
+    if (!hosted.forGuest) {
+        while (!hosted.guests.empty()) {
+            static_cast<void>(free(hosted, hosted.guests.begin()));
+        }
+    }
+    hosted.video.reset();
+    hosted.window.reset();
+    suspended_.push_back(std::move(hosted_));
+}
+
+void RemotePlay::followSuspended(std::span<const Suspended> suspended) {
+    std::erase_if(suspended_, [&suspended](const std::unique_ptr<Hosted>& waiting) {
+        return std::ranges::find(suspended, waiting->gameId, &Suspended::id) == suspended.end();
+    });
+    for (const Suspended& game : suspended) {
+        if ((hosted_ && hosted_->gameId == game.id) ||
+            std::ranges::find(suspended_, game.id, &Hosted::gameId) != suspended_.end()) {
+            continue;
+        }
+        auto waiting = std::make_unique<Hosted>();
+        waiting->gameId = game.id;
+        waiting->title = game.title;
+        waiting->profile = game.profile;
+        waiting->launched = true;
+        suspended_.push_back(std::move(waiting));
+    }
+}
+
+void RemotePlay::resumedHere(const std::string& id) {
+    const std::lock_guard lock{hostMutex_};
+    const auto found = std::ranges::find(suspended_, id, &Hosted::gameId);
+    if (found == suspended_.end()) {
+        return;
+    }
+    const std::unique_ptr<Hosted> waiting = std::move(*found);
+    suspended_.erase(found);
+    if (waiting->forGuest && !waiting->guests.empty()) {
+        const Guest& guest = *waiting->guests.front();
+        const bool taken = hooks_.takeSeat(guest.input->seat());
+        lucent::info("remote", "the player here resumes {} on {}'s pad {}{}", waiting->title,
+                     guest.peer.name, guest.input->padNode(),
+                     taken ? "" : ": no pad here plays it yet");
+    }
+}
+
+lan::wire::Seats RemotePlay::seatsOf(const Hosted* hosted, bool suspended) const {
+    lan::wire::Seats seats{.suspended = suspended};
+    std::vector<std::string>& profiles = seats.profiles;
+    const bool own = hosted == nullptr || !hosted->forGuest;
+    seats.atHost = own && !suspended;
+    if (own) {
+        profiles.push_back(suspended ? hosted->profile : runningProfile_);
+    }
+    if (hosted != nullptr) {
+        for (const std::unique_ptr<Guest>& guest : hosted->guests) {
+            if (guest->linked) {
+                profiles.push_back(guest->profile);
+            }
+            if (guest->own) {
+                seats.atHost = false;
+            }
+            // A held seat is played by nobody.
+            if (guest->stream) {
+                seats.devices.push_back({.id = guest->peer.id, .name = guest->peer.name});
+            }
+        }
+        seats.full = hosted->guests.size() >= maxGuests;
+    }
+    std::ranges::sort(profiles);
+    const auto [gone, end] = std::ranges::unique(profiles);
+    profiles.erase(gone, end);
+    return seats;
 }
 
 void RemotePlay::publishSeats() {
-    std::string running = runningId_;
-    lan::wire::Seats seats;
-    if (!running.empty()) {
-        std::vector<std::string>& profiles = seats.profiles;
-        seats.atHost = !hosted_ || !hosted_->forGuest;
-        if (seats.atHost) {
-            profiles.push_back(runningProfile_);
-        }
-        if (hosted_) {
-            for (const std::unique_ptr<Guest>& guest : hosted_->guests) {
-                if (guest->linked) {
-                    profiles.push_back(guest->profile);
-                }
-                if (guest->own) {
-                    seats.atHost = false;
-                }
-                // A held seat is played by nobody.
-                if (guest->stream) {
-                    seats.devices.push_back({.id = guest->peer.id, .name = guest->peer.name});
-                }
-            }
-            seats.full = hosted_->guests.size() >= maxGuests;
-        }
-        std::ranges::sort(profiles);
-        const auto [gone, end] = std::ranges::unique(profiles);
-        profiles.erase(gone, end);
+    lan::wire::OpenGames open;
+    if (!runningId_.empty()) {
+        open.emplace(runningId_, seatsOf(hosted_.get(), false));
     }
-    if (running != published_.first || seats != published_.second) {
-        published_ = {running, seats};
-        hooks_.seats(std::move(running), std::move(seats));
+    for (const std::unique_ptr<Hosted>& waiting : suspended_) {
+        open.emplace(waiting->gameId, seatsOf(waiting.get(), true));
+    }
+    if (open != published_) {
+        published_ = open;
+        hooks_.seats(std::move(open));
     }
 }
 
-void RemotePlay::serviceHost(const library::Game* running, const std::string& profile) {
+void RemotePlay::serviceHost(const library::Game* running, const std::string& profile,
+                             std::span<const Suspended> suspended) {
     const std::lock_guard lock{hostMutex_};
     runningId_ = running != nullptr ? running->id : std::string{};
     runningTitle_ = running != nullptr ? running->title : std::string{};
     runningProfile_ = running != nullptr ? profile : std::string{};
     lapseAsks();
+    followSuspended(suspended);
     publishSeats();
     if (!hosted_) {
         return;
@@ -1070,8 +1197,8 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
         }
     }
     // A launch that is taken runs, or waits for its saves, from that frame on.
-    const bool on =
-        !hosted.launched || (hosted.forGuest ? busy_.load() : runningId_ == hosted.gameId);
+    const bool on = !hosted.launched || hooks_.suspended(hosted.gameId) ||
+                    (hosted.forGuest ? busy_.load() : runningId_ == hosted.gameId);
     if (!on) {
         for (const std::unique_ptr<Guest>& guest : hosted.guests) {
             if (guest->stream) {
@@ -1083,7 +1210,8 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
     for (auto it = hosted.guests.begin(); it != hosted.guests.end();) {
         Guest& guest = **it;
         if (!guest.stream) {
-            if (on && !guest.kicked && Clock::now() - guest.heldSince < seatHold) {
+            if (on && !guest.kicked && !(guest.left && hosted.cannotWait) &&
+                Clock::now() - guest.heldSince < seatHold) {
                 ++it;
                 continue;
             }
@@ -1096,16 +1224,33 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
             ++it;
             continue;
         }
-        // A code is spent once, so a friend from Play online cannot come back to a held seat.
-        if (on && !guest.kicked && !guest.online && guest.stream->dropped()) {
+        const bool last =
+            hosted.launched && (hosted.forGuest || playerSeat(hosted) != hosted.guests.end()) &&
+            std::ranges::none_of(hosted.guests, [&guest](const std::unique_ptr<Guest>& other) {
+                return other.get() != &guest && other->stream;
+            });
+        // A code is spent once, so a friend from Play online cannot come back to a held seat. The
+        // seat of the player here needs no holding in a game that is suspended.
+        if (on && !guest.kicked && !guest.online && guest.stream->dropped() &&
+            !(guest.own && last)) {
+            hosted.leftEmpty.left(guest.own, true);
             hold(hosted, guest);
+            hooks_.say(guest.peer.name + " dropped out, and their seat is kept for them.", false);
+            ++it;
+            continue;
+        }
+        // The last player of a game started for a guest may come back to it.
+        if (on && last && hosted.forGuest && !guest.kicked && !guest.online && !hosted.cannotWait) {
+            lucent::info("remote", "{} left {}: {}", guest.peer.name, hosted.title, *over);
+            hold(hosted, guest);
+            guest.left = true;
             ++it;
             continue;
         }
         lucent::info("remote", "{} left {}: {}", (*it)->peer.name, hosted.title, *over);
         if (!(*it)->kicked && on) {
             left.emplace_back((*it)->peer.name, *over);
-            hosted.leftEmpty.left((*it)->own);
+            hosted.leftEmpty.left((*it)->own, (*it)->stream->dropped());
         }
         it = free(hosted, it);
     }
@@ -1115,19 +1260,22 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
                        : name + " left",
                    false);
     }
-    if (!hosted.guests.empty()) {
+    if (on) {
+        followPlayers();
+    }
+    if (hosted_ && !hosted_->guests.empty()) {
         return;
     }
-    if (on && hosted.launched && hosted.leftEmpty.closes(hosted.forGuest, hosted.guests.size()) &&
-        (hosted.forGuest ? busy_.load() : runningId_ == hosted.gameId)) {
+    if (on && hosted_ && hosted.launched &&
+        hosted.leftEmpty.closes(hosted.forGuest, hosted.guests.size(), hosted.cannotWait)) {
         lucent::info("remote", "no one plays {} any more: closing it", hosted.title);
         hooks_.close(hosted.gameId);
     }
     for (Ask& ask : asks_) {
-        if (hosted.forGuest && ask.verdict == Ask::Verdict::Waiting &&
+        if ((hosted.forGuest || !hosted_) && ask.verdict == Ask::Verdict::Waiting &&
             ask.gameId == hosted.gameId) {
             ask.verdict = Ask::Verdict::Declined;
-            ask.why = "the game ended there";
+            ask.why = hosted_ ? "the game ended there" : "it is suspended there";
             ask.at = Clock::now();
         }
     }

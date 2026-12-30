@@ -215,6 +215,7 @@
 #include "steam/client.hpp"
 #include "steam_library_settings.hpp"
 #include "steamgriddb_covers.hpp"
+#include "suspended_memory.hpp"
 #include "theme/theme_catalogue.hpp"
 #include "themes_controller.hpp"
 #include "together_questions.hpp"
@@ -739,7 +740,7 @@ class ShellApp final {
     [[nodiscard]] std::optional<library::Game> shownGame(const std::string& id) const;
     /// Closes the running game for a paired openSU, saving it first on a built-in core; why
     /// it did not, or empty.
-    [[nodiscard]] std::string closeForPeer();
+    [[nodiscard]] std::string closeForPeer(const std::string& id);
     /// The game with `id` as its source lists it, its own cover in `artwork`; null when gone.
     [[nodiscard]] const library::Game* ownGame(const std::string& id) const;
     /// Plays the game `--play` or `/game/play` asked for once the library lists it, or says it is
@@ -1243,7 +1244,7 @@ class ShellApp final {
                                      reloadCatalog();
                                  },
                                  [this] {
-                                     return launches_.running();
+                                     return !launches_.none();
                                  }}};
     /// The Settings screen's Emulators category.
     EmulatorSettings emulatorSettings_{
@@ -1448,6 +1449,12 @@ class ShellApp final {
             [this](const library::Game& game, RemoteSeat seat) {
                 static_cast<void>(launch(
                     game, LaunchRequest{.profile = profiles_.book().active().id, .seat = seat}));
+            },
+            [this](const library::Game& game) {
+                return launches_.suspended(game.id);
+            },
+            [this](const library::Game& game) {
+                nowPlaying_.askToClose(game.id);
             },
             [this](const library::Game& game, bool hidden) {
                 setHidden(game, hidden);
@@ -1699,6 +1706,9 @@ class ShellApp final {
                            openNightLightOutput(settings_.loginSession,
                                                 environment_.insideGamescope,
                                                 environment_.gamescopeWaylandDisplay)};
+    SuspendedMemory suspendedMemory_{[this](const std::string& id) {
+        return launches_.groupFolder(id);
+    }};
     /// The running game's opensu-retro control channel, when it runs on one.
     RetroSession retro_{environment_.runtimeDir};
     /// The player's input while a game draws in this window.
@@ -1898,6 +1908,18 @@ class ShellApp final {
                 [this](const std::string& id) {
                     closeGameHere(id);
                 },
+            .suspend =
+                [this](const std::string& id) {
+                    return launches_.suspend(id);
+                },
+            .goOn =
+                [this](const std::string& id) {
+                    launches_.bringToFront(id);
+                },
+            .suspended =
+                [this](const std::string& id) {
+                    return launches_.suspended(id);
+                },
             .ask =
                 [this](const std::string& hostId, const lan::wire::PlayChoice& choice,
                        std::function<void()> waiting, LanService::PlayAnswer answer) {
@@ -1993,9 +2015,15 @@ class ShellApp final {
                     return pads_->takeSeat(std::move(seat));
                 },
             .seats =
-                [this](std::string id, lan::wire::Seats seats) {
-                    closeAsks_.playing(id, launches_.running() ? launches_.front().title : "");
-                    lan_.playing(std::move(id), std::move(seats));
+                [this](lan::wire::OpenGames open) {
+                    std::map<std::string, std::string> titles;
+                    for (const GameLaunch::Running& here : launches_.games()) {
+                        if (open.contains(here.game.id)) {
+                            titles.emplace(here.game.id, here.game.title);
+                        }
+                    }
+                    closeAsks_.playing(std::move(titles));
+                    lan_.playing(std::move(open));
                 },
             .pictureCame =
                 [this] {
@@ -2063,8 +2091,8 @@ class ShellApp final {
         files_.secrets(environment_.keyring), profiles_.book()};
     /// A paired openSU's closes of the game here; before `lan_`, whose listener hands them
     /// in.
-    CloseAsks closeAsks_{[this] {
-        return closeForPeer();
+    CloseAsks closeAsks_{[this](const std::string& id) {
+        return closeForPeer(id);
     }};
     /// Asks to join passed here by the host the player plays from; before `lan_`, whose listener
     /// hands them in.
@@ -2483,7 +2511,7 @@ class ShellApp final {
                            .become =
                                [this](const std::string& id, const std::string& theirs,
                                       const std::string& peer, std::string& error) {
-                                   if (launches_.count() > 0) {
+                                   if (!launches_.none()) {
                                        error = "close the game that is running first";
                                        return false;
                                    }
@@ -2650,7 +2678,7 @@ class ShellApp final {
                                },
                            .gameRunning =
                                [this] {
-                                   return launches_.running() || prefixUpdates_.running();
+                                   return !launches_.none() || prefixUpdates_.running();
                                },
                            .chosen =
                                [this] {
@@ -2673,7 +2701,7 @@ class ShellApp final {
                                 },
                             .gameRunning =
                                 [this] {
-                                    return launches_.running();
+                                    return !launches_.none();
                                 }}};
     /// Each added integration's rows in Settings: Steam's mode, the Remove rows.
     IntegrationSettings integrationSettings_{integrations_, shell_.screens().navigator(),
@@ -3345,6 +3373,7 @@ class ShellApp final {
                         .loginSession = settings_.loginSession,
                         .sessionInstalled =
                             !settings_.loginSession && host_.session && host_.session->installed(),
+                        .suspends = here && launches_.canSuspend(launches_.front().id),
                         .takesGuests = here && lan_.node() != nullptr && remotePlay_.takesGuests(),
                         .invitable = here ? remotePlay_.notGuests(lan_.announced())
                                           : std::vector<lan::Peer>{},
@@ -3429,6 +3458,10 @@ class ShellApp final {
                     } else {
                         closeRunningGame();
                     }
+                },
+            .suspendGame =
+                [this] {
+                    return launches_.suspend(launches_.front().id);
                 },
             .openGameSettings =
                 [this] {
@@ -4039,14 +4072,13 @@ class ShellApp final {
                     std::vector<NowPlayingHere> here;
                     for (GameLaunch::Running& running : launches_.games()) {
                         const std::string id = running.game.id;
-                        const bool front = id == launches_.front().id;
+                        const bool front = !running.suspended && id == launches_.front().id;
                         NowPlayingHere game{.game = std::move(running.game),
                                             .started = running.started,
                                             .scope = std::move(running.group),
                                             .paused = background_.paused(id),
-                                            // Guests play only a game that runs alone.
-                                            .players = front ? remotePlay_.seats()
-                                                             : std::vector<std::string>{}};
+                                            .suspended = running.suspended,
+                                            .players = remotePlay_.seats(id)};
                         here.insert(front ? here.begin() : here.end(), std::move(game));
                     }
                     return here;
@@ -4173,7 +4205,7 @@ class ShellApp final {
                                  },
                              .busy =
                                  [this] {
-                                     return launches_.running() || wineRunners_.busy();
+                                     return !launches_.none() || wineRunners_.busy();
                                  },
                              .padEnvironment =
                                  [this] {

@@ -197,7 +197,7 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
     });
     installGames_.follow(installElsewhere_.observed());
     // Home's shelf follows the library, the preferences and the style itself.
-    homeShelf_.follow(launches_.playing());
+    homeShelf_.follow(launches_.playing(), launches_.waiting());
     topBarFollows_.push_back(machine_.clock().subscribe([this](const std::string& time) {
         shell_.setClock(time);
     }));
@@ -256,7 +256,7 @@ void ShellApp::switchProfile(const std::string& id) {
     if (!next || next->id == profiles_.book().active().id) {
         return;
     }
-    if (launches_.running() || remotePlay_.playing()) {
+    if (!launches_.none() || remotePlay_.playing()) {
         shell_.setToast("Close the game first to play as " + next->name, true);
         return;
     }
@@ -1662,16 +1662,20 @@ void ShellApp::cycleSection(int delta) {
     }
 }
 
-std::string ShellApp::closeForPeer() {
-    if (!launches_.running()) {
+std::string ShellApp::closeForPeer(const std::string& id) {
+    const std::vector<GameLaunch::Running> games = launches_.games();
+    const auto here = std::ranges::find(games, id, [](const GameLaunch::Running& running) {
+        return running.game.id;
+    });
+    if (here == games.end()) {
         return {};
     }
-    if (retro_.status()) {
+    if (builtInOf(here->game, emulatorSettings_.catalog()) != nullptr && retro_.status()) {
         if (std::string refused = retro_.suspend(); !refused.empty()) {
             return "not saved: " + refused;
         }
     }
-    closeEveryGame();
+    closeGameHere(id);
     return {};
 }
 
@@ -2340,7 +2344,7 @@ void ShellApp::closeRunningGame() {
 
 bool ShellApp::closeGameHere(const std::string& id, const std::string& why) {
     // The overlay holds until no game is left; another game here takes the screen instead.
-    const bool last = launches_.count() == 1;
+    const bool last = launches_.count() == 1 && !launches_.suspended(id);
     if (!launches_.close(id, why)) {
         if (!playWait_.holds(id) && !routeAsk_.holds(id) && !workshopLaunch_.holds(id)) {
             return false;
@@ -2364,6 +2368,10 @@ void ShellApp::closeEveryGame() {
 }
 
 bool ShellApp::resumeGameHere(const std::string& id) {
+    // A guest's launch comes through here from inside remote play, never with a suspended game.
+    if (launches_.suspended(id)) {
+        remotePlay_.resumedHere(id);
+    }
     if (!launches_.bringToFront(id)) {
         return false;
     }
@@ -2391,13 +2399,13 @@ bool ShellApp::stillOpen(bool closeAsked) {
     }
     if (asked) {
         quitting_ = true;
-        if (launches_.running()) {
+        if (!launches_.none()) {
             lucent::info("shell", "closing {} game(s) before " OPENSU_DISPLAY_NAME " closes",
-                         launches_.count());
+                         launches_.games().size());
             closeEveryGame();
         }
     }
-    return !quitting_ || launches_.running();
+    return !quitting_ || !launches_.none();
 }
 
 void ShellApp::followBackgroundGames() {
@@ -2406,10 +2414,17 @@ void ShellApp::followBackgroundGames() {
                                             ? launches_.front().id
                                             : std::string{},
                                .guests = !remotePlay_.guests().empty()};
+    std::vector<SuspendedMemory::Game> suspended;
     for (const GameLaunch::Running& here : launches_.games()) {
-        look.games.push_back({.id = here.game.id, .keys = library::layerKeysOf(here.game)});
+        look.games.push_back({.id = here.game.id,
+                              .keys = library::layerKeysOf(here.game),
+                              .suspended = here.suspended});
+        if (here.suspended) {
+            suspended.push_back({.id = here.game.id, .title = here.game.title});
+        }
     }
     background_.follow(look, BackgroundGames::Clock::now());
+    suspendedMemory_.follow(suspended, SuspendedMemory::Clock::now());
 }
 
 void ShellApp::openNowPlaying() {
@@ -3032,7 +3047,8 @@ void ShellApp::publishSnapshot() {
     next.libraryOverGame = shell_.libraryOverGame();
     next.gameId = launches_.running() ? launches_.front().id : std::string{};
     for (const GameLaunch::Running& here : launches_.games()) {
-        next.gameIds += (next.gameIds.empty() ? "" : ",") + here.game.id;
+        std::string& ids = here.suspended ? next.suspended : next.gameIds;
+        ids += (ids.empty() ? "" : ",") + here.game.id;
     }
     next.guideMenuOpen = guideMenu_.isOpen();
     next.edgeGuide = shell_.edgeGuide().visible();
@@ -3909,11 +3925,18 @@ int ShellApp::run() {
         onlinePlay_.service();
         portOnline_.service();
         saveSharing_.service();
+        std::vector<RemotePlay::Suspended> suspended;
+        for (const GameLaunch::Running& here : launches_.games()) {
+            if (here.suspended) {
+                suspended.push_back(
+                    {.id = here.game.id, .title = here.game.title, .profile = playingAs_});
+            }
+        }
         remotePlay_.service(launches_.running() || saveSharing_.holding() || playWait_.waiting() ||
                                 routeAsk_.waiting() || workshopLaunch_.waiting(),
                             // A guest is offered the game here only while it runs alone.
                             launches_.count() == 1 ? &launches_.front() : nullptr, playingAs_,
-                            mailbox_.gameRunning());
+                            mailbox_.gameRunning(), suspended);
         passedAsks_.service(remotePlay_.streaming() ? remotePlay_.game().hostId : std::string{});
         portInvites_.service();
         givenFiles_.service();

@@ -211,6 +211,11 @@ struct Rig {
             },
             [](const library::Game&, app::RemoteSeat) {
             },
+            [](const library::Game&) {
+                return false;
+            },
+            [](const library::Game&) {
+            },
             [](const library::Game&, bool) {
             },
             [](const library::Game&) {

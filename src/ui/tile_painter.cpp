@@ -654,9 +654,16 @@ void TilePainter::paintPlaying(Canvas& canvas, const TileVisual& tile, const Rec
     const Point centre{badge.centreX(), badge.centreY()};
     const float r = badge.width * 0.5f;
     canvas.fillCircle(centre, r, withAlpha(remoteInk, tile.alpha));
-    // A play triangle, nudged right so it looks centred.
     const Colour ink = withAlpha(playingInk, tile.alpha);
     const float reach = r * playArrowReach;
+    if (tile.suspended) {
+        const float bar = reach * 0.6f;
+        for (const float x : {centre.x - reach * 0.8f, centre.x + reach * 0.8f - bar}) {
+            canvas.fillRect(onCanvas(Rect{x, centre.y - reach, bar, 2.0f * reach}), ink);
+        }
+        return;
+    }
+    // A play triangle, nudged right so it looks centred.
     canvas.triangle(Point{centre.x - reach * 0.7f, centre.y - reach},
                     Point{centre.x - reach * 0.7f, centre.y + reach},
                     Point{centre.x + reach * 1.1f, centre.y}, ink);

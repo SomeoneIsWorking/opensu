@@ -107,6 +107,7 @@ bool DetailsController::hasRow(std::string_view id) const {
 
 ui::GameSettingsView DetailsController::jobsOf(const library::Game& game) const {
     ui::GameSettingsView view;
+    view.suspended = hooks_.suspended(game);
     view.installing = hooks_.installing(game);
     view.transfer = hooks_.transfer(game);
     view.updating = hooks_.updating(game);
@@ -386,6 +387,8 @@ void DetailsController::run(const std::string& rowId, int step) {
         hooks_.sit(*game, RemoteSeat::Beside);
     } else if (id == ui::detailsContinueId) {
         hooks_.sit(*game, hooks_.continues(*game) ? RemoteSeat::Own : RemoteSeat::TakeOver);
+    } else if (id == ui::detailsCloseId) {
+        hooks_.askToClose(*game);
     } else if (id == ui::detailsUpdateId) {
         update_.request(*game);
     } else if (id == ui::detailsDefaultId) {

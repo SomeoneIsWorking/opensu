@@ -53,6 +53,10 @@ class DetailsController final : public ui::RowActions {
         std::function<void(const library::Game& game)> launch;
         /// Plays `game`, which runs on another openSU, from `seat` there.
         std::function<void(const library::Game& game, RemoteSeat seat)> sit;
+        /// Whether `game` is suspended here.
+        std::function<bool(const library::Game& game)> suspended;
+        /// Asks whether to close `game`, suspended here or on another openSU.
+        std::function<void(const library::Game& game)> askToClose;
         /// Hides or shows `game`.
         std::function<void(const library::Game& game, bool hidden)> setHidden;
         /// Whether `game` is on Home.

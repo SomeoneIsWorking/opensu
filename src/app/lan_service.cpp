@@ -249,9 +249,9 @@ bool LanService::askToPlay(std::string hostId, lan::wire::PlayChoice choice, std
     return true;
 }
 
-void LanService::playing(std::string id, lan::wire::Seats seats) {
+void LanService::playing(lan::wire::OpenGames open) {
     if (node_ != nullptr) {
-        node_->playing(std::move(id), std::move(seats));
+        node_->playing(std::move(open));
     }
 }
 

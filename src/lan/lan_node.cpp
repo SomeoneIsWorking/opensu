@@ -405,8 +405,8 @@ std::optional<RomImport::Link> LanNode::linkTo(const std::string& hostId, std::s
     return RomImport::Link{Endpoint{host->address, host->port}, std::move(*secret)};
 }
 
-void LanNode::playing(std::string id, wire::Seats seats) {
-    library_.playing(std::move(id), std::move(seats));
+void LanNode::playing(wire::OpenGames open) {
+    library_.playing(std::move(open));
     tellNews();
 }
 

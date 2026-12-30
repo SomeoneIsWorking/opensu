@@ -1,6 +1,6 @@
 # Agents in this repo
 
-- Drive a running openSU through the control channel's probes (`/game/launch`, `/game/close`, `/game/front`, `/game/setting`,
+- Drive a running openSU through the control channel's probes (`/game/launch`, `/game/close`, `/game/front`, `/game/suspend`, `/game/setting`,
   `/screen/pick`, `/look/answer`, `/details/open`, `/details/settings`, `/search`, `/search/close`, `/settings/open`, `/updates/open`, `/themes/open`, `/friends/open`, `/giveaways/open`, `/library/add`, `/library/configure`, `/wizard/pick`, `/quick/open`, `/quick/row`, `/guide/pick`, `/keyboard/type`, `/keyboard/settings`, `/mapping/open`, `/mapping/pick`, `/browser/open`, `/browser/close`, `/covers/web`, `/install/on`, `/install/cancel`, `/install/games`, `GET`/`POST /settings`, `GET`/`POST /folders`, `/folder/open`, `/folder/pick`, `GET`/`POST /files/request`, `/menu/pick`, `/tab`, `/idle`, `/screen/off`, `/screen/on`; the list is in
   [docs/guide/environment.md](docs/guide/environment.md#control-channel)), not by walking its
   screens with `/input`. A probe that is missing gets added to `src/app/shell_probes.cpp`.

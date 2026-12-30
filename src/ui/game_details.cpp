@@ -35,7 +35,9 @@ std::string ago(long long count, const char* unit) {
 
 std::string launchVerb(const library::Game& game) {
     if (game.source == library::Source::Remote) {
-        return library::runsOnItsHost(game) ? "Join or continue" : "Play on " + game.hostName;
+        return !library::runsOnItsHost(game) ? "Play on " + game.hostName
+               : game.seats.suspended        ? "Resume on " + game.hostName
+                                             : "Join or continue";
     }
     return game.installed ? "Play" : "Install";
 }
@@ -181,8 +183,9 @@ LaunchButton launchOf(const PageCopy& copy) {
                             library::playsStreamed(game), runnerMark(game)};
     }
     const std::optional<std::string>& installing = copy.settings.installing;
-    const std::string verb =
-        !copy.game.installed && installing ? std::string{"Installing"} : launchVerb(game);
+    const std::string verb = copy.settings.suspended              ? std::string{"Resume"}
+                             : !copy.game.installed && installing ? std::string{"Installing"}
+                                                                  : launchVerb(game);
     std::string label = copy.named ? versionVerb(verb, game, copy.store) : verb;
     if (!copy.game.installed && installing && !installing->empty()) {
         label += " · " + *installing;
@@ -197,8 +200,11 @@ bool runsWithinReach(const library::Game& game) {
 }
 
 /// "Running on Desk, played there and on Deck"; "Running on Desk" from one that does not say
-/// where, or when it is played there alone.
+/// where, or when it is played there alone; "Suspended on Desk".
 std::string runningText(const library::Game& game) {
+    if (game.seats.suspended) {
+        return "Suspended on " + game.hostName;
+    }
     std::vector<std::string> places;
     places.reserve(game.seats.on.size() + 2);
     for (const std::string& device : game.seats.on) {
@@ -217,8 +223,11 @@ std::string runningText(const library::Game& game) {
 /// run it.
 std::vector<SettingsRow> seatRows(const library::Game& game, bool several) {
     std::vector<SettingsRow> rows;
-    if (game.seats.here) {
+    if (game.seats.here || game.seats.suspended) {
         rows.push_back(action(detailsLaunchId, "Resume"));
+        if (game.seats.suspended) {
+            rows.push_back(withIcon(action(detailsCloseId, "Close game"), Icon::Close));
+        }
     } else {
         if (!game.seats.full) {
             rows.push_back(action(detailsJoinId, "Join"));
@@ -750,6 +759,12 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
             play(copy);
             add(actions, copy, updateRows(copy.game, copy.settings.updating));
             add(actions, copy, hereRows(copy.game, page, marks));
+        }
+    }
+    for (const PageCopy& copy : page) {
+        if (copy.settings.suspended) {
+            details.facts.insert(details.facts.begin(), detailsFact("Now", "Suspended"));
+            add(actions, copy, {withIcon(action(detailsCloseId, "Close game"), Icon::Close)});
         }
     }
     add(actions, top, playRows(top));

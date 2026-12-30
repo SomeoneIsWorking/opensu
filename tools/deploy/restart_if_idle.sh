@@ -20,6 +20,7 @@ import json, sys
 s = json.loads(sys.argv[1])
 why = []
 if s.get("inGame"): why.append("a game is running (" + str(s.get("gameId", "")) + ")")
+if s.get("suspended"): why.append("a game is suspended (" + str(s["suspended"]) + ")")
 if s.get("launching"): why.append("a game is launching")
 if s.get("remotePlay"): why.append("remote play is on with " + str(s.get("remotePeer", "")))
 if s.get("remoteGuests", 0): why.append(str(s["remoteGuests"]) + " remote guest(s) playing here")

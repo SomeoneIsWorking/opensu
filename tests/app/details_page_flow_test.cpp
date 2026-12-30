@@ -182,6 +182,11 @@ struct Rig {
                                                                                   : "sit in ") +
                                              joined.id);
                          },
+                         [](const library::Game&) {
+                             return false;
+                         },
+                         [](const library::Game&) {
+                         },
                          [this](const library::Game&, bool hidden) {
                              calls.push_back(hidden ? "hide" : "show");
                          },

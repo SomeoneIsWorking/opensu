@@ -64,6 +64,17 @@ void theOneBehindRests() {
            "with a guest here every game keeps playing");
 }
 
+void aSuspendedGameIsOnlySilenced() {
+    Rig rig;
+    rig.layers.set({settings::Layer::Kind::Game, "rom:a"}, settings::behindKey, "plays");
+    rig.games.follow({.games = {{.id = "rom:a", .keys = rig.rom, .suspended = true}},
+                      .front = {},
+                      .guests = false},
+                     rig.clock);
+    expect(rig.levels == std::vector<float>{0.0f}, "a suspended game is not heard");
+    expect(rig.frozen.empty(), "and whoever suspended it lets it go again");
+}
+
 void theSettingWins() {
     Rig rig;
     rig.layers.set({settings::Layer::Kind::Game, "rom:a"}, settings::behindKey, "plays");
@@ -91,6 +102,7 @@ void findsTheScope() {
 int main() try {
     theOneBehindRests();
     theSettingWins();
+    aSuspendedGameIsOnlySilenced();
     findsTheScope();
     return 0;
 } catch (...) {

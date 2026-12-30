@@ -1,10 +1,11 @@
 // game_launch — the games the shell runs, any number at once: each started on a thread of its own
 // through the handoff in a `launch::Handoff::Run` of its own, the one in front (the player's last
 // choice), whether any or a given one is launching or running for any reader, cancelling or
-// closing the one in front or one by id, and each end told to the loop through the mailbox (the
-// toast `game_end` words) and `takeEnded`. The shell is hidden while any of them shows a window.
-// Destroying it closes every game and joins their threads, so the handoff, mailbox and runner
-// session the threads use must outlive it.
+// closing the one in front or one by id, suspending one (held still and shown nowhere, it counts as
+// no game that plays until it is brought to front again), and each end told to the loop through the
+// mailbox (the toast `game_end` words) and `takeEnded`. The shell is hidden while any of them shows
+// a window. Destroying it closes every game and joins their threads, so the handoff, mailbox and
+// runner session the threads use must outlive it.
 #pragma once
 
 #include <chrono>
@@ -58,11 +59,13 @@ class GameLaunch {
     /// only.
     [[nodiscard]] std::string admits(const library::Game& game, bool onRunner,
                                      const std::filesystem::path& settings) const;
-    /// Whether any game is launching or running. Any thread.
+    /// Whether any game is launching or running, a suspended one aside. Any thread.
     [[nodiscard]] bool running() const;
-    /// How many games are launching or running. Any thread.
+    /// How many games are launching or running, the suspended ones aside. Any thread.
     [[nodiscard]] std::size_t count() const;
-    /// Whether `game` is launching or running.
+    /// Whether no game is here, not even a suspended one. Any thread.
+    [[nodiscard]] bool none() const;
+    /// Whether `game` is launching or running, or suspended.
     [[nodiscard]] bool runs(const library::Game& game) const;
     /// The game in front: the one the player chose last among those running, else the one started
     /// last. Main loop only.
@@ -79,16 +82,33 @@ class GameLaunch {
         std::chrono::system_clock::time_point started;
         /// The group it runs in (`launch::Handoff::Run::group`); empty for a Steam game.
         std::string group;
+        bool suspended{false};
     };
-    /// Every game launching or running, in the order they were started. Main loop only.
+    /// Every game launching, running or suspended, in the order they were started. Main loop only.
     [[nodiscard]] std::vector<Running> games() const;
     /// The ids of the games launching or running, in that order, to watch: a game goes as
     /// `takeEnded` gives it. Main loop only.
     [[nodiscard]] const observe::Observable<std::vector<std::string>>& playing() const noexcept {
         return playing_;
     }
-    /// Puts the running game `id` in front; false when no such game runs. Main loop only.
+    /// The ids of the suspended games, to watch. Main loop only.
+    [[nodiscard]] const observe::Observable<std::vector<std::string>>& waiting() const noexcept {
+        return waiting_;
+    }
+    /// Puts the running game `id` in front, a suspended one going on; false when no such game runs.
+    /// Main loop only.
     bool bringToFront(const std::string& id);
+    /// Whether `suspend` can take the running game `id`: it shows itself, and runs in a scope of
+    /// its own or on openSU's own runner. Main loop only.
+    [[nodiscard]] bool canSuspend(const std::string& id);
+    /// Suspends the running game `id`: held still, out of front and out of `running`. False when it
+    /// has shown no window yet or cannot be held (`launch::Handoff::Run::freeze`). Main loop only.
+    bool suspend(const std::string& id);
+    /// The cgroup folder of the running game `id`'s scope; empty when it has none or runs on
+    /// openSU's own runner. Main loop only.
+    [[nodiscard]] std::filesystem::path groupFolder(const std::string& id);
+    /// Whether the game `id` is suspended. Any thread.
+    [[nodiscard]] bool suspended(const std::string& id) const;
     /// The processes of the game in front (`launch::Handoff::Run::processes`). Main loop only.
     [[nodiscard]] std::vector<launch::ProcessId> processes();
     /// The processes of every game here. Main loop only.
@@ -139,12 +159,27 @@ class GameLaunch {
         bool shown{false};
         /// It has shown itself and shows no picture now (`launch::Handoff::Hooks::blank`).
         bool blank{false};
+        bool suspended{false};
         /// Last, so it is joined before the rest of the slot goes.
         std::jthread thread;
     };
 
     /// Notes which games run for `playing`.
     void notePlaying();
+    /// Whether `slot` plays: it launches or runs, and is not suspended. Under `mutex_`.
+    [[nodiscard]] static bool plays(const Slot& slot) noexcept {
+        return slot.running && !slot.suspended;
+    }
+    /// `slot` as `games` tells it. Under `mutex_`.
+    [[nodiscard]] static Running runningOf(const Slot& slot);
+    /// Holds `slot`'s game still or lets it go: openSU's own runner does it itself and goes on
+    /// answering. Whether it took. Under `mutex_`.
+    bool hold(Slot& slot, bool held);
+    /// Tells the loop whether any game that plays shows a window. Under `mutex_`.
+    void tellShowing();
+    /// The game started last of those that play comes to front when the one there does not. Under
+    /// `mutex_`.
+    void frontMovesOn();
     /// The slot of the running game `id`, or null. Under `mutex_`.
     Slot* find(const std::string& id);
     /// The game `slot` runs, shown or not: the shell is hidden while any game shows.
@@ -170,9 +205,9 @@ class GameLaunch {
     /// The game in front; kept as the last one when none runs. Main loop only.
     Running front_;
     observe::Observable<std::vector<std::string>> playing_;
+    observe::Observable<std::vector<std::string>> waiting_;
     mutable std::mutex mutex_;
     std::deque<library::Game> ended_;
-    std::size_t showing_{0};
     /// Stable addresses: each thread holds its slot. Added and removed on the main loop only;
     /// last, so every thread is joined before anything it reads goes.
     std::list<Slot> slots_;

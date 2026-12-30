@@ -148,8 +148,8 @@ class LanService {
     void offerGames();
     /// Offers the ROMs and BIOS files of `contents` to paired peers to import.
     void shareRoms(lan::RomShelf::Contents contents);
-    /// The game `id` runs here, played as `seats` say, which the paired openSUs hear.
-    void playing(std::string id, lan::wire::Seats seats);
+    /// The games that run or wait suspended here, which the paired openSUs hear.
+    void playing(lan::wire::OpenGames open);
     /// The paired openSUs on the LAN now.
     [[nodiscard]] std::vector<lan::Peer> announced() const;
     /// The name the paired openSU `peerId` goes by, or "that openSU" when it is not

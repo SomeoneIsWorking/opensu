@@ -156,6 +156,74 @@ void twoGamesRunAndCloseApart() {
     expect(!launches.bringToFront("none"), "a game that does not run cannot come to front");
 }
 
+/// A suspended game stands still and counts as none that plays, until it is resumed or closed.
+void aSuspendedGameWaits() {
+    const Fixture fixture;
+    opensu::test::FakeSteamGate steam;
+    opensu::launch::Handoff handoff{{"/usr/bin", "/bin"},
+                                    "opensu-game-suspend-test-" + std::to_string(getpid()),
+                                    steam,
+                                    nullptr,
+                                    fixture.base / "games",
+                                    opensu::launch::chooseContainment(),
+                                    {}};
+    opensu::app::LaunchMailbox mailbox;
+    opensu::app::RetroSession retro{fixture.base / "retro"};
+    const opensu::app::EmbedSocket embed{fixture.base / "embed", [] {
+                                             return std::string{};
+                                         }};
+    GameLaunch launches{handoff, mailbox, retro, embed};
+    const Game game = fixture.game("waits");
+    const fs::path ticks = fixture.base / "ticks";
+    std::ofstream{game.launch.args.front()} << "#!/bin/sh\ntrap 'exit 0' TERM\nwhile [ -d "
+                                            << fixture.base.string() << " ]; do echo >> "
+                                            << ticks.string() << "; sleep 0.05; done\n";
+    const auto ticked = [&ticks] {
+        std::error_code none;
+        const std::uintmax_t size = fs::file_size(ticks, none);
+        return none ? std::uintmax_t{0} : size;
+    };
+    const auto goesOn = [&ticked] {
+        const std::uintmax_t before = ticked();
+        return waitUntil(
+            [&] {
+                return ticked() > before;
+            },
+            std::chrono::seconds{20});
+    };
+    expect(launches.start(game, {}, false) && waitUntil(
+                                                  [&] {
+                                                      return mailbox.gameRunning();
+                                                  },
+                                                  std::chrono::seconds{20}),
+           "the game runs");
+    if (launches.groupFolder("waits").empty()) {
+        std::printf("no scope to hold here: suspending is not checked\n");
+        launches.closeAll();
+        return;
+    }
+    expect(goesOn() && launches.suspend("waits"), "and is suspended");
+    // One write may be under way as it is held.
+    std::this_thread::sleep_for(std::chrono::milliseconds{200});
+    const std::uintmax_t held = ticked();
+    std::this_thread::sleep_for(std::chrono::milliseconds{400});
+    expect(ticked() == held, "it stands still");
+    expect(!launches.running() && !launches.none() && !mailbox.gameRunning() &&
+               launches.suspended("waits"),
+           "no game plays, and one waits");
+    expect(launches.bringToFront("waits") && goesOn(), "resumed, it goes on");
+    expect(launches.running() && !launches.suspended("waits") && mailbox.gameRunning(),
+           "and plays again");
+    expect(launches.suspend("waits") && launches.close("waits") &&
+               waitUntil(
+                   [&] {
+                       return launches.takeEnded().has_value();
+                   },
+                   std::chrono::seconds{30}),
+           "a suspended game can be closed");
+    expect(launches.none(), "and is gone");
+}
+
 /// A launcher that needs the player's agreement runs again with it, and its steps are told until
 /// the game is there; without it the game does not start.
 void aLauncherAsksThenTellsItsSteps() {
@@ -268,6 +336,7 @@ void questionsAreAskedOneAtATime() {
 int main() {
     questionsAreAskedOneAtATime();
     twoGamesRunAndCloseApart();
+    aSuspendedGameWaits();
     aLauncherAsksThenTellsItsSteps();
     std::printf("game launch: all checks passed\n");
     return 0;

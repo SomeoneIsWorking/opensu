@@ -167,6 +167,8 @@ struct ShellSnapshot {
     std::string gameId;
     /// Every game launched or running here, by id in the order they started, comma separated.
     std::string gameIds;
+    /// The ids of the games suspended here, comma-separated.
+    std::string suspended;
     /// Whether the Guide menu is open, over the home screen or a running game.
     bool guideMenuOpen{false};
     /// The button a swipe in from the left edge shows is up.
@@ -312,6 +314,8 @@ struct ControlCommand {
         CloseGame,
         /// `argument` is a running game's id: put it in front as Now playing's Resume does.
         FrontGame,
+        /// `argument` is a running game's id: suspend it as Guide › Suspend game does.
+        SuspendGame,
         /// Open the Friends screen as its tile does; with an `argument`, that friend's page over
         /// it.
         OpenFriends,
@@ -375,7 +379,8 @@ struct ControlCommand {
         /// `larger`, `daisy`, `regular`): press it, as a tap on it does.
         KeyboardSettings,
         /// `argument` is `global`, `guide chords`, `emulator:<id>` or a game: open the mapping
-        /// card on it, as its row in Settings › Devices › Buttons and shortcuts or the game's Controls row
+        /// card on it, as its row in Settings › Devices › Buttons and shortcuts or the game's
+        /// Controls row
         /// does.
         MappingOpen,
         /// `argument` is an item of the open mapping card (`button.r5`), then optionally ` > ` and

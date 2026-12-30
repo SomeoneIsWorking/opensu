@@ -99,3 +99,15 @@ itself, so that the whole of its memory need not be kept.
 - 2026-12-30: steps 1 and 2 written: a suspended game's session waits apart from the one streamed, so
   the PC streams or runs another game beside it.
 - A game that cannot be held (one the Steam client runs) closes as before.
+- 2026-12-30: seen in the lab (two hidden openSUs, a Vulkan program with sound, no pad): the guest leaves, comes back,
+  freezes mid-game (held 5 s later) and comes back, leaves again, the host resumes it, closes it, and the guest closes it
+  from its own page. The program goes on at the very step it was held at. 20 s after the hold its memory went from 171 MB
+  to 1.6 MB, the rest in swap. The first run found openSU hanging as soon as a guest started a game; fixed before it landed.
+- Home and the tile say Suspended on the host as well.
+- 2026-12-30: a real game (Capcom vs. SNK 2 Remaster, Vulkan), held as openSU holds one but outside openSU: 5 minutes, 629 MB
+  resident down to 4 MB, on from the same frame at 60 a second. Its graphics memory stays taken (openSU cannot move it out). The
+  recording of that game was silent before the hold too; a player of a steady tone held for a minute is as loud after as before.
+- The Ally has compressed memory for swap and no swap on disk, so a game held there frees less than it had. A swap file is openSU
+  OS's to make.
+- Left of the proof: a pad's seat over a hold, holds of hours, a real game through openSU itself. Astro Bot asked of its session.
+- Left to build: Steam-client games, and a game that suspends itself (the SDK).

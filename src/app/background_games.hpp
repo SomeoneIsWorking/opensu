@@ -24,6 +24,8 @@ class BackgroundGames {
     struct Game {
         std::string id;
         settings::LayerKeys keys;
+        /// Suspended by `GameLaunch`, which holds it still; it is only kept silent here.
+        bool suspended{false};
     };
     /// What runs now.
     struct Look {
