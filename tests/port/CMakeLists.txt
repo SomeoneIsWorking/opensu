@@ -9,7 +9,7 @@ target_compile_definitions(port_link_test PRIVATE
 add_test(NAME port_link COMMAND port_link_test)
 
 add_executable(mod_rules_test mod_rules_test.cpp)
-target_link_libraries(mod_rules_test PRIVATE opensu::port)
+target_link_libraries(mod_rules_test PRIVATE opensu::port nlohmann_json::nlohmann_json)
 target_include_directories(mod_rules_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
 opensu_warnings(mod_rules_test)
 target_compile_definitions(mod_rules_test PRIVATE
