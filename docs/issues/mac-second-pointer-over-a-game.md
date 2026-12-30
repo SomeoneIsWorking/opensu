@@ -1,5 +1,5 @@
 ---
-id: 663
+id: 664
 title: A game that draws its own cursor shows the Mac's pointer as well
 status: open
 symptom: Slay the Spire on the Mac shows two pointers, its own and macOS's
