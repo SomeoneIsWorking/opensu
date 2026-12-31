@@ -32,7 +32,7 @@ Requested: how to add games that are not Steam, GOG, Epic or emulated. Then: on 
   `Win64` and the like, the .exe's version resource unless it is an engine placeholder such as
   `BootstrapPackagedGame`, the file's name without build words such as `_Steam`), then each clue
   in Steam's store search (no key) until one equals a store title word for word
-  (`titles::titleWords`: "Devoid" is not "De:Void"), or the
+  (`titles::titleWords`: "Unmade" is not "Un:Made"), or the
   app of `steam_appid.txt`. The confirm card says the platform, the Steam app and where the title
   came from, with the title in a field; Done adds, Close does not.
 - An entry is kept in `<data dir>/own-games.json`, never in the game's folder; ids are never given
@@ -42,7 +42,7 @@ Requested: how to add games that are not Steam, GOG, Epic or emulated. Then: on 
   non-executable script runs through its `#!` interpreter; a non-executable AppImage or program says
   to `chmod +x` it. A missing file points at Change file.
 - Art, no key needed (`ArtworkFetcher::fetchOwn`): the Steam app on record (never one found by
-  the title, which names other games too: Devoid is not De:Void or DEVOID), from the plain CDN paths else the hashed art `GetItems` names (`fetchSteam`;
+  the title, which names other games too: Unmade is not Un:Made or UNMADE), from the plain CDN paths else the hashed art `GetItems` names (`fetchSteam`;
   apps released lately 404 on the plain paths), then `artwork::confidentMatch`'s box art (cached
   under `artwork/own/<n>-<title>.jpg`), then SteamGridDB by title through `CoverFitter` when
   connected. The game's own icon is read from its files first (`artwork/game_icon`, kept as
@@ -99,8 +99,7 @@ grid with covers `r6-your-games.png`):
 - Little Kitty, Big City launched from its details under GE-Proton11-11 in
   `wine-prefixes/own-6` and showed its window (`r8-play-Little Kitty, Big City-gamescope.png`, the
   game's loading screen from Gamescope's PipeWire stream); closed from the Guide menu.
-- `~/AppImages/nebula-reset.appimage`, added by typed path, showed its title screen
-  (`r4-play-Nebula Reset-gamescope.png`).
+- A Godot game's AppImage, added by typed path, showed its title screen.
 - `~/Games/ApeOut/ApeOut.exe` (added by browsing, `r1-*.png`) ran under GE-Proton but exits: the
   copy has no `UnityPlayer.dll` (Proton log), so it is a broken install, not a launch fault.
 - Imported 12 Steam shortcuts and 9 Lutris games (`r9-*`); removed two entries through Remove from

@@ -92,17 +92,17 @@ void filesAreKnownAndTitled(const fs::path& dir) {
     expect(own::refusal(program).empty() && !own::refusal(data).empty() &&
                !own::refusal(dir / "missing").empty(),
            "only a game file is accepted");
-    const fs::path entry = file(dir / "Desktop/devoid.desktop",
-                                "[Desktop Entry]\nType=Application\nName=Devoid\nPath=/g/devoid\n"
-                                "Exec=sh -c \"exec godot --path .\"\nIcon=devoid\n",
+    const fs::path entry = file(dir / "Desktop/unmade.desktop",
+                                "[Desktop Entry]\nType=Application\nName=Unmade\nPath=/g/unmade\n"
+                                "Exec=sh -c \"exec godot --path .\"\nIcon=unmade\n",
                                 false);
     const fs::path broken =
         file(dir / "Desktop/broken.desktop", "[Desktop Entry]\nType=Application\n", false);
     std::string refused;
     const std::optional<own::Entry> shortcut = own::pickedEntry(entry, refused);
-    expect(shortcut && shortcut->title == "Devoid" && shortcut->file == entry &&
+    expect(shortcut && shortcut->title == "Unmade" && shortcut->file == entry &&
                shortcut->origin == own::Origin::File && shortcut->originId.empty() &&
-               shortcut->workingDirectory == "/g/devoid" && shortcut->command.size() == 3,
+               shortcut->workingDirectory == "/g/unmade" && shortcut->command.size() == 3,
            "a picked shortcut is its entry, its own file's");
     const std::optional<own::Entry> plain = own::pickedEntry(program, refused);
     expect(plain && plain->file == program && plain->title.empty(), "a program is itself");

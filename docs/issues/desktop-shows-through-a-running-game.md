@@ -15,7 +15,7 @@ are see-through, nothing outside openSU may be seen through them.
 Seen: Final Fantasy Adventure in the downloaded mGBA 0.10.5 ran and was drawn on the stage (a `gamescopectl screenshot`
 of it shows the title screen), while openSU's window showed the desktop.
 
-Reported again the same day, starting Nebula Reset on the build without the fix (0.7.2-385): the desktop showed between
+Reported again the same day, starting a Godot game on the build without the fix (0.7.2-385): the desktop showed between
 the loading screen and the game. That is cause 1.
 
 ## Causes

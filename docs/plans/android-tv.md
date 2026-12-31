@@ -157,7 +157,7 @@ checked fails. SteamGridDB leaves such covers out unless asked for them, which o
 
 ## Google Play's side
 
-Read 2026-12-22, nothing changed: the console's account lists three apps, Nebula Reset, Tazoru and Devoid.
+Read 2026-12-22, nothing changed: the console's account lists three apps, none of them openSU.
 openSU is not among them, the Developer API answers "Package not found", and
 `play.google.com/store/apps/details?id=io.github.someoneisworking.opensu` is 404. So openSU had never been
 on Google Play under this account.

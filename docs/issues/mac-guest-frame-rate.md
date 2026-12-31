@@ -8,7 +8,7 @@ updated: 2026-12-10
 
 # A Mac guest's Wi-Fi stalls cost latency
 
-Seen 2026-11-19, MacBook Air M2 as guest of the Fedora host, Devoid over Wi-Fi, HEVC on
+Seen 2026-11-19, MacBook Air M2 as guest of the Fedora host, a Godot game over Wi-Fi, HEVC on
 VideoToolbox at 1782x1080: decoded about 600 per 10 s, drawn about 495, capture to screen 23 ms
 p50, with the host's sends even (16.7 ms apart).
 

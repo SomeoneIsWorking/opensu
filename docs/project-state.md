@@ -2007,7 +2007,7 @@ between two reads, no Rename, Change file or Remove on their details. `.lnk` par
 Windows run of the `.lnk` and `.url` scan is CI's `game_folder` test only.
 Verified on the player's setup (`docs/issues/own-games.md`): the eight games in `/mnt/Boy/Games`
 identified, six with their Steam app and cover, two by folder name; Little Kitty, Big City under
-GE-Proton and Nebula Reset (AppImage) to their windows; 12 Steam shortcuts and 9 Lutris games
+GE-Proton and a Godot game (AppImage) to their windows; 12 Steam shortcuts and 9 Lutris games
 imported; from the player's 9 Lutris games, Deselect all, three switched on and Undo imported the
 two left chosen (hidden run on a profile with no imports, Lutris's data as it is); Remove from
 library. A Lutris game is the Steam app Lutris knows it as (its Steam service id or the umu `GAMEID` in

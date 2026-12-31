@@ -39,11 +39,11 @@ Ran run(const own::Records& records, const std::vector<std::string>& args) {
 }
 
 void addsListsRemoves(const fs::path& dir) {
-    fs::create_directories(dir / "Nebula Reset");
-    const fs::path shortcut = dir / "devoid.desktop";
-    std::ofstream{shortcut} << "[Desktop Entry]\nType=Application\nName=Devoid\nExec=godot --path "
-                               ".\nPath=/g/devoid\n";
-    const fs::path program = dir / "Nebula Reset" / "NebulaReset.x86_64";
+    fs::create_directories(dir / "Made Up");
+    const fs::path shortcut = dir / "unmade.desktop";
+    std::ofstream{shortcut} << "[Desktop Entry]\nType=Application\nName=Unmade\nExec=godot --path "
+                               ".\nPath=/g/unmade\n";
+    const fs::path program = dir / "Made Up" / "MadeUp.x86_64";
     std::ofstream{program} << "x";
     fs::permissions(program, fs::perms::owner_all);
     const fs::path data = dir / "notes.txt";
@@ -51,10 +51,10 @@ void addsListsRemoves(const fs::path& dir) {
     const own::Records records{own::recordsFile(dir / "data")};
 
     const Ran added = run(records, {"add", shortcut.string()});
-    expect(added.status == 0 && added.out == "own:1\tDevoid\n", "a shortcut is added by its name");
-    const Ran again = run(records, {"add", shortcut.string(), "--title", "Devoid (dev)"});
-    expect(again.status == 0 && again.out == "own:1\tDevoid (dev)\n" && records.all().size() == 1 &&
-               records.all().front().title == "Devoid (dev)",
+    expect(added.status == 0 && added.out == "own:1\tUnmade\n", "a shortcut is added by its name");
+    const Ran again = run(records, {"add", shortcut.string(), "--title", "Unmade (dev)"});
+    expect(again.status == 0 && again.out == "own:1\tUnmade (dev)\n" && records.all().size() == 1 &&
+               records.all().front().title == "Unmade (dev)",
            "adding it again keeps its entry and takes the new title");
     const fs::path launcher = dir / "reset.desktop";
     std::ofstream{launcher} << "[Desktop Entry]\nType=Application\nName=Reset\nExec=\""
@@ -67,12 +67,12 @@ void addsListsRemoves(const fs::path& dir) {
     expect(run(launched, {"add", program.string()}).status == 0 && launched.all().size() == 2,
            "the program without the shortcut's arguments is another");
     const Ran programAdded = run(records, {"add", program.string()});
-    expect(programAdded.status == 0 && programAdded.out == "own:2\tNebula Reset\n",
+    expect(programAdded.status == 0 && programAdded.out == "own:2\tMade Up\n",
            "a program is titled from its files");
 
     const Ran listed = run(records, {"list"});
-    expect(listed.status == 0 && listed.out == "own:1\tDevoid (dev)\t" + shortcut.string() +
-                                                   "\nown:2\tNebula Reset\t" + program.string() +
+    expect(listed.status == 0 && listed.out == "own:1\tUnmade (dev)\t" + shortcut.string() +
+                                                   "\nown:2\tMade Up\t" + program.string() +
                                                    "\n",
            "the list gives each id, title and file");
 

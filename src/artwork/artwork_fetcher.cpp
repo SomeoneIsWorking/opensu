@@ -324,7 +324,7 @@ ArtworkFetcher::Outcome ArtworkFetcher::fetchOwn(const library::Game& game,
     if (!game.boxArt.empty()) {
         return fetchBoxPick(game, stop);
     }
-    // Only the Steam app the game is known as: a title names other games too (Devoid, DEVOID).
+    // Only the Steam app the game is known as: a title names other games too (Unmade, UNMADE).
     if (!game.artworkKey.empty()) {
         const Outcome steam = fetchSteam(game, game.artworkKey, stop);
         if (steam != Outcome::Missing) {

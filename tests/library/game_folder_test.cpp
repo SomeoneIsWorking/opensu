@@ -241,7 +241,7 @@ void aShortcutBesideItsFolderIsOneGame(const fs::path& root) {
 void linuxFolder(const fs::path& root) {
     const fs::path games = root / "linux";
     const std::string elf = std::string{"\x7F"} + "ELF\x02\x01\x01";
-    writeProgram(games / "nebula", elf);
+    writeProgram(games / "lantern", elf);
     writeProgram(games / "notes", "plain text with an execute bit");
     writeProgram(games / "libgame.so", elf);
     write(games / "Run Me.desktop",
@@ -260,7 +260,7 @@ void linuxFolder(const fs::path& root) {
                                      (games / "aaa.sh").string() + " %U\n");
 
     const std::vector<own::Entry> found = folder::scan(games, Host::Linux);
-    expect(titlesOf(found) == std::vector<std::string>{"Desktop Name", "Nebula", "Stored",
+    expect(titlesOf(found) == std::vector<std::string>{"Desktop Name", "Lantern", "Stored",
                                                        "Sub Game", "Twin", "Wine Game"},
            ".desktop entries and programs, a program its entry starts once; a text file with the "
            "bit set is none");
@@ -540,12 +540,12 @@ void aShortcutNamesItsOwnPictures(const fs::path& root) {
     if (folder::thisHost() == Host::Windows) {
         return;
     }
-    const fs::path file = root / "pictures" / "nebula.desktop";
-    const fs::path program = root / "pictures" / "app" / "nebula";
+    const fs::path file = root / "pictures" / "lantern.desktop";
+    const fs::path program = root / "pictures" / "app" / "lantern";
     const fs::path cover = root / "pictures" / "app" / "art" / "cover.png";
     writeProgram(program, "#!/bin/sh\n");
     write(cover, "cover");
-    write(file, "[Desktop Entry]\nType=Application\nName=Nebula Reset\nExec=\"" + program.string() +
+    write(file, "[Desktop Entry]\nType=Application\nName=Made Up\nExec=\"" + program.string() +
                     "\"\n" + std::string{folder::coverKey} + "=art/cover.png\n" +
                     std::string{folder::logoKey} + "=art/gone.png\n");
     const std::optional<own::Entry> entry = folder::shortcutEntry(file);

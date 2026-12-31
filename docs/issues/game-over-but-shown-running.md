@@ -15,7 +15,7 @@ its own menu, openSU does not notice and keeps showing it as running.
 
 ## Evidence
 
-Devoid, started from its desktop entry, `sh -c "dotnet build ... && exec Godot_v4.7.2-... --path ."`:
+A Godot game, started from its desktop entry, `sh -c "dotnet build ... && exec Godot_v4.7.2-... --path ."`:
 
 - 14:16:17 it starts in `opensu-22447-game-3.scope` (pid 119187); 14:18:38 Godot logs its exit and
   Gamescope's focus goes back to openSU. openSU never logs `finished`; four minutes later `/state`
@@ -46,7 +46,7 @@ build servers left in the scope kept the game running.
   `start()` does not return within 20 s; with the fix it returns, and the server is ended.
 - `testAWindowInTheGroupHoldsTheGame`: a launcher that ends while its game has a window is waited for.
 - `own_games_test`: the hint of a shell line, with variables, a background game and a Flatpak.
-- On the stuck 0.7.2-974, ending the two build servers alone made openSU log `Devoid finished`
+- On the stuck 0.7.2-974, ending the two build servers alone made openSU log that the game had finished
   within two seconds.
-- On the installed 0.7.2-998: Devoid launched by openSU, its Godot process ended by a signal, an
-  MSBuild server still in the scope: `Devoid finished` in the same second.
+- On the installed 0.7.2-998: the same game launched by openSU, its Godot process ended by a signal, an
+  MSBuild server still in the scope: the finish logged in the same second.

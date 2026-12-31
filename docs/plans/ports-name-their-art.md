@@ -12,7 +12,7 @@ Asked for on 2026-12-29, after COGBox's picture in openSU was found to look bad;
 1. A port says which game's art stands for it, by its SteamGridDB game for example, and that covers every picture openSU
    shows: cover, wide picture, logo and icon. `X-OpenSU-BoxArt` names box art alone today. A collection such as COGBox names
    one for itself and one for each game its `X-OpenSU-Games` lists.
-2. Games that are nobody else's title (Nebula Reset, Fantastic Quest and the other own ones) have no art in openSU at all.
+2. Games that are nobody else's title (self-made ones) have no art in openSU at all.
    They ship their own picture files and name them in the `.desktop` entry.
 3. Own files win over a named game, a named game over a search by title. A picture chosen in Choose artwork wins over all.
 4. It extends the keys there are ([601](../issues/ports-stay-apart-from-their-game.md)) and stays in the `.desktop` entry

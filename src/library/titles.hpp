@@ -22,7 +22,7 @@ namespace opensu::library {
 
 /// `title`'s words as a store app is told apart by: runs of lower-case ASCII letters and digits,
 /// one space between, an apostrophe inside a word dropped and "&" read as "and", so "Baldurs Gate
-/// 3" is "Baldur's Gate 3" but "Devoid" is not "De:Void".
+/// 3" is "Baldur's Gate 3" but "Unmade" is not "Un:Made".
 [[nodiscard]] std::string titleWords(std::string_view title);
 
 /// What the player's choices about `game` (hidden, on Home) are kept under: its title across

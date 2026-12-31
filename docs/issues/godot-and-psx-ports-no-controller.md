@@ -43,7 +43,7 @@ openSU's Guide menu.
 
 Shown (2026-12-01, Ally): Spyro's log opens openSU's virtual pad in slot 0 alone, its window is
 "the game" to focus, and D-pad Right sent through InputPlumber's composite device moves its title
-picker from Spyro the Dragon to Spyro 2; in Nebula Reset D-pad Down moves the menu from New Run to
+picker from Spyro the Dragon to Spyro 2; in a Godot game D-pad Down moves the menu from New Run to
 Extras.
 
 Guide + Y sent through InputPlumber in Spyro (2026-12-01, Ally) opens psxport's own menu (Display,
