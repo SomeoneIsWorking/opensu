@@ -47,6 +47,10 @@ is not possible for real games with what there is:
 - A Vulkan program: the save stopped at the `amdgpu` plugin's GEM_LIST_HANDLES call (ENOTTY). Not the driver's doing: the plugin
   takes every device file but /dev/kfd for a render node, and asked this of one of major 10 (render nodes are 226; /dev/udmabuf
   is 10:258). It then saves buffers only: no GPU contexts, no sync objects. Both can be asked for by handle and made again.
+- A CRIU plugin of its own (local repository `~/repo/criu-game-state`, 2026-12-31) saves and makes again buffers with their contents and
+  addresses, contexts and sync objects, at the same numbers. Shown without CRIU on the PC's card: saved, closed, restored, compared
+  (`make check`). Not yet through CRIU on a running program: that waits for a free machine with root, the Ally. Missing: buffers shared
+  between files, buffers the processor cannot read, sparse memory.
 - CRIU refuses a program whose stream socket has its other end outside the image; a game holds such ones to Xwayland and the
   sound server. Expedition 33 also holds some 1900 ntsync objects, which nothing seen there saves.
 
