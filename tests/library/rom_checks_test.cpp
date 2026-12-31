@@ -67,7 +67,7 @@ void oneChangedByteIsFound(const fs::path& root) {
     expect(checkRom(write(root / "whole.chd", image), always) == RomCheck::Whole,
            "a disc image as written is whole");
     std::string changed = image;
-    changed[300] = static_cast<char>(changed[300] ^ 1);
+    changed[300] = '\0';
     expect(checkRom(write(root / "changed.chd", changed), always) == RomCheck::Damaged,
            "one changed byte in the middle of its data is damage");
     expect(checkRom(write(root / "short.chd", image.substr(0, 500)), always) == RomCheck::Damaged,
@@ -102,7 +102,7 @@ bool found(const RomChecks& checks, std::uint64_t count) {
 
 void answersComeWhenAllowedAndAreKept(const fs::path& root) {
     std::string changed = disc();
-    changed[300] = static_cast<char>(changed[300] ^ 1);
+    changed[300] = '\0';
     const fs::path file = write(root / "game.chd", changed);
     const fs::path kept = root / "rom-checks.json";
     {

@@ -19,7 +19,7 @@
 
 namespace opensu::library::roms {
 
-enum class RomCheck {
+enum class RomCheck : std::uint8_t {
     /// It carries no checksum, or none that can be read here.
     Unchecked,
     Whole,
