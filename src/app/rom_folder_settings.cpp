@@ -20,6 +20,7 @@ using ui::RowKind;
 
 constexpr std::string_view removePrefix = "roms.remove.";
 constexpr std::string_view startedPrefix = "roms.started.";
+constexpr std::string_view damagedPrefix = "roms.damaged.";
 constexpr std::string_view findId = "roms.reset";
 
 } // namespace
@@ -48,6 +49,13 @@ std::vector<ui::SettingsRow> RomFolderSettings::rows() const {
     rows.push_back(ui::makeRow(std::string{findId}, RowKind::Action,
                                "Find ROM folders automatically", "Forgets the folders you added",
                                ""));
+    if (hooks_.damaged) {
+        for (const fs::path& file : hooks_.damaged()) {
+            rows.push_back(ui::makeRow(std::string{damagedPrefix} + file.string(), RowKind::Info,
+                                       file.filename().string(), file.parent_path().string(),
+                                       "Damaged, left out"));
+        }
+    }
     return rows;
 }
 

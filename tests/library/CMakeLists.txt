@@ -180,6 +180,12 @@ opensu_warnings(romset_convert_test)
 target_compile_definitions(romset_convert_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
 add_test(NAME romset_convert COMMAND romset_convert_test)
 
+add_executable(rom_checks_test rom_checks_test.cpp)
+target_link_libraries(rom_checks_test PRIVATE opensu::library lucent::lucent ZLIB::ZLIB)
+opensu_warnings(rom_checks_test)
+target_compile_definitions(rom_checks_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+add_test(NAME rom_checks COMMAND rom_checks_test)
+
 add_executable(romset_match_test romset_match_test.cpp)
 target_link_libraries(romset_match_test PRIVATE opensu::library lucent::lucent ZLIB::ZLIB)
 opensu_warnings(romset_match_test)

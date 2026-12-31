@@ -119,6 +119,8 @@ class SettingsController final : public ui::RowActions {
         std::function<void()> openThemes;
         /// How many themes from there have a newer version.
         std::function<std::size_t()> themeUpdates;
+        /// The ROMs left out of the library because they are damaged.
+        std::function<std::vector<std::filesystem::path>()> damagedRoms;
     };
 
     /// What the rows act on besides the preferences.
@@ -388,20 +390,27 @@ class SettingsController final : public ui::RowActions {
     Preferences& preferences_;
     const config::Config& defaults_;
     Hooks hooks_;
-    RomFolderSettings romFolders_{preferences_,
-                                  defaults_,
-                                  navigator_,
-                                  sounds_,
-                                  library::roms::openRomTree(),
-                                  RomFolderSettings::Hooks{.changed =
-                                                               [this] {
-                                                                   changed();
-                                                                   hooks_.libraryFoldersChanged();
-                                                               },
-                                                           .say =
-                                                               [this](const std::string& text) {
-                                                                   hooks_.say(text, false);
-                                                               }}};
+    RomFolderSettings romFolders_{
+        preferences_,
+        defaults_,
+        navigator_,
+        sounds_,
+        library::roms::openRomTree(),
+        RomFolderSettings::Hooks{.changed =
+                                     [this] {
+                                         changed();
+                                         hooks_.libraryFoldersChanged();
+                                     },
+                                 .say =
+                                     [this](const std::string& text) {
+                                         hooks_.say(text, false);
+                                     },
+                                 .damaged =
+                                     [this] {
+                                         return hooks_.damagedRoms
+                                                    ? hooks_.damagedRoms()
+                                                    : std::vector<std::filesystem::path>{};
+                                     }}};
     GameFolderSettings gameFolders_{
         preferences_, navigator_, sounds_,
         GameFolderSettings::Hooks{.changed =

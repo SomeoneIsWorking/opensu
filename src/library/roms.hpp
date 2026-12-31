@@ -9,6 +9,7 @@
 #include "arcade_names.hpp"
 #include "emulators.hpp"
 #include "game.hpp"
+#include "rom_checks.hpp"
 #include "rom_tree.hpp"
 #include "romset_match.hpp"
 #include "switch_info.hpp"
@@ -33,9 +34,11 @@ standardMountDirs(const std::filesystem::path& home);
 class Provider final : public library::Provider {
   public:
     /// Arcade romsets are matched with the listings `romsets` keeps and fetches, which outlives
-    /// the provider; null matches none. Switch games are titled by `switchInfo`.
+    /// the provider; null matches none. Switch games are titled by `switchInfo`. A file `checks`
+    /// knows to be damaged is no game; null checks none, else it outlives the provider.
     Provider(std::vector<std::filesystem::path> roots, EmulatorSetup emulators, NameDb names,
-             RomsetLists* romsets, SwitchInfo switchInfo, RomsetConversions conversions = {});
+             RomsetLists* romsets, SwitchInfo switchInfo, RomsetConversions conversions = {},
+             RomChecks* checks = nullptr);
 
     [[nodiscard]] Source source() const override {
         return Source::Rom;
@@ -62,6 +65,7 @@ class Provider final : public library::Provider {
     NameDb names_;
     RomsetMatcher romsets_;
     SwitchInfo switch_;
+    RomChecks* checks_;
 };
 
 } // namespace opensu::library::roms

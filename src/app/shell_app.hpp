@@ -834,6 +834,12 @@ class ShellApp final {
     /// The arcade cores' romset lists, fetched off the library scan; before the catalog that
     /// matches with them.
     library::roms::RomsetLists romsetLists_{resolved_.cacheDir};
+    /// Which ROMs are damaged, read while nothing plays; before the catalog that leaves them out.
+    library::roms::RomChecks romChecks_{resolved_.cacheDir.empty()
+                                            ? std::filesystem::path{}
+                                            : resolved_.cacheDir / "rom-checks.json"};
+    /// `RomChecks::found` as the catalog last read it.
+    std::uint64_t damagedRomsSeen_{0};
     /// The Steam games played from fumarole's copy; before the catalog that reads them.
     library::steam::CopyPicks steamCopies_{preferences_.values().throughFumarole};
     /// Frame generation for the game in front and the running game's resolution and upscaling:
@@ -2895,6 +2901,9 @@ class ShellApp final {
                                   },
                                   [this] {
                                       return themes_.updates();
+                                  },
+                                  [this] {
+                                      return romChecks_.damagedFiles();
                                   }}};
     /// fumarole's Steam sign-in, for the integration wizard.
     FumaroleSignIn fumaroleSignIn_{library::fumarole::Installs::find(environment_).program,

@@ -605,7 +605,7 @@ void ShellApp::libraryFoldersChanged() {
 library::Catalog ShellApp::catalogOf(const library::CatalogStores& stores) {
     library::Catalog catalog =
         library::makeCatalog(resolved_, settings_.hidden, settings_.startSteam,
-                             files_.ownGamesFile(), romsetLists_, steamCopies_, stores);
+                             files_.ownGamesFile(), romsetLists_, romChecks_, steamCopies_, stores);
     if (stores.lan && stream::playingMissing().empty()) {
         catalog.add(lan::remoteProvider(remoteGames_));
     }
@@ -639,6 +639,13 @@ void ShellApp::applyVersions() {
 }
 
 void ShellApp::serviceCatalog() {
+    const std::optional<device::BatteryStatus>& battery = machine_.battery().get();
+    romChecks_.allow(!shell_.inGame() && !launches_.running() && !remotePlay_.streaming() &&
+                     (!battery || battery->plugged || battery->charging));
+    if (const std::uint64_t found = romChecks_.found(); found != damagedRomsSeen_) {
+        damagedRomsSeen_ = found;
+        catalogLoader_.refresh(library::Source::Rom);
+    }
     if (flatpakWatch_.changed(std::chrono::steady_clock::now())) {
         catalogLoader_.refresh(library::Source::Own);
     }

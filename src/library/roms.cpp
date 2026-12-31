@@ -138,11 +138,12 @@ std::vector<fs::path> discoverRoots(const fs::path& home, const std::vector<fs::
 }
 
 Provider::Provider(std::vector<fs::path> roots, EmulatorSetup emulators, NameDb names,
-                   RomsetLists* romsets, SwitchInfo switchInfo, RomsetConversions conversions)
+                   RomsetLists* romsets, SwitchInfo switchInfo, RomsetConversions conversions,
+                   RomChecks* checks)
     : roots_{std::move(roots)}, emulators_{std::move(emulators)}, names_{std::move(names)},
       romsets_{romsets == nullptr ? RomsetMatcher{}
                                   : RomsetMatcher{*romsets, std::move(conversions)}},
-      switch_{std::move(switchInfo)} {
+      switch_{std::move(switchInfo)}, checks_{checks} {
 }
 
 std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
@@ -172,6 +173,13 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     // One entry of `system`'s in `here`, which is its system folder or, for a loose file, the root.
     const auto add = [&](const RomSystem& system, const RomFolder& here, const RomNode& entry) {
         const std::optional<fs::path> file = gameFile(*tree_, system, entry);
+        if (checks_ != nullptr && entry.local) {
+            // One cut off is no game before its check, which puts it among the damaged ones.
+            const bool cutOff = !file && entry.unwritten;
+            if ((file || cutOff) && checks_->damaged(file ? FileTree::node(*file) : entry)) {
+                return;
+            }
+        }
         if (!file) {
             return;
         }

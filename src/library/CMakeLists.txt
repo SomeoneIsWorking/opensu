@@ -26,6 +26,7 @@ add_library(opensu_library STATIC
     switch_nca.cpp
     switch_info.cpp
     arcade_names.cpp
+    rom_checks.cpp
     romset_dat.cpp
     romset_dats.cpp
     romset_conversions.cpp
@@ -130,7 +131,7 @@ target_link_libraries(opensu_library
         opensu::net
         opensu::signed_feed
         opensu::secrets
-    PRIVATE opensu::rcheevos opensu::clock opensu::command opensu::content opensu::fileio opensu::zip lucent::lucent lucent::wine_prefix OpenSSL::Crypto
+    PRIVATE chdr-static opensu::rcheevos opensu::clock opensu::command opensu::content opensu::fileio opensu::zip lucent::lucent lucent::wine_prefix OpenSSL::Crypto
         PkgConfig::SQLITE3
 )
 target_compile_features(opensu_library PUBLIC cxx_std_20)

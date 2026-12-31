@@ -1,8 +1,8 @@
 // rom_folder_settings — the ROM folders section of Settings › Library: each folder the player added
 // with Remove, which asks first, Add a ROM folder (the controller's chooser; what the picked folder
-// holds is said as it is added) and Find ROM folders automatically. Forgetting a folder touches no
-// file and keeps everything tied to its games by id; the OS's grant on a picked folder goes back
-// once no setting names that folder.
+// holds is said as it is added), Find ROM folders automatically and the damaged files left out.
+// Forgetting a folder touches no file and keeps everything tied to its games by id; the OS's grant
+// on a picked folder goes back once no setting names that folder.
 #pragma once
 
 #include <filesystem>
@@ -34,6 +34,8 @@ class RomFolderSettings {
         std::function<void()> changed;
         /// Tells the player something done.
         std::function<void(const std::string& text)> say;
+        /// The files left out of the library because they are damaged; empty for none known.
+        std::function<std::vector<std::filesystem::path>()> damaged{};
     };
 
     /// `defaults` is the environment's configuration; `tree` names folders and releases grants.
