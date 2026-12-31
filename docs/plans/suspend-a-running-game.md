@@ -16,7 +16,9 @@ fallback to holding in memory:
 1. The contract's `suspend` and `resume`, the example port and `port_check` (96d5c63e0) again, without the freezer.
 2. Suspend game in the Guide for a port that says it can now, or its reason why not; the tile, the page and Now playing say
    Suspended, with Resume and Start fresh.
-3. A guest who ends remote play of such a game leaves it suspended; any other game closes as it always did.
+3. Ending remote play and suspending are two buttons of their own (user, 2026-12-31): End remote play does not suspend. A guest
+   suspends the game with Suspend game, as the player at the computer does. This replaces what was written before, where ending
+   remote play left the game suspended.
 4. A real port.
 
 Written 2026-12-31: 1, Suspend game in the Guide, and 3. The page says when it resumes from and offers Start fresh, as after Save
