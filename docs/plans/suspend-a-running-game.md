@@ -19,6 +19,17 @@ fallback to holding in memory:
 3. A guest who ends remote play of such a game leaves it suspended; any other game closes as it always did.
 4. A real port.
 
+**A whole game on disk is tried after all (user, 2026-12-31),** in steps, each shown before the next and none of it in the
+product until a real game comes back. The findings below rule out CRIU as it is, not the idea:
+
+1. A small Vulkan program written to disk, closed, and going on in a new process with what it had in graphics memory. First why
+   GEM_LIST_HANDLES answered ENOTTY; then either the plugin completed, or a layer between the program and the driver that keeps
+   what was created and makes it again.
+2. One with a window and sound: a Gamescope and a sound server of its own in the image, or connected again afterwards.
+3. A native game, then a Windows one with Wine's server and its ntsync objects.
+
+Trials on a graphics card wait until nobody plays on that machine.
+
 **Holding a game in memory was dropped 2026-12-31 (user):** a suspended game has to be on disk, and what was built only held it in memory, so a restart of
 openSU closed it. That was taken out whole (0ad5aab5a, 96d5c63e0 with the SDK's `suspend`, 442c577a6, e4b912c4c). An image on disk
 is not possible for real games with what there is:
