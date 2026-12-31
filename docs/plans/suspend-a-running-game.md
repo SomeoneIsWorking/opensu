@@ -19,6 +19,9 @@ fallback to holding in memory:
 3. A guest who ends remote play of such a game leaves it suspended; any other game closes as it always did.
 4. A real port.
 
+Written 2026-12-31: 1, Suspend game in the Guide, and 3. The page says when it resumes from and offers Start fresh, as after Save
+and close; the tile and Now playing say nothing yet. Left: those two, a look in the product, a real port.
+
 **A whole game on disk is tried after all (user, 2026-12-31),** in steps, each shown before the next and none of it in the
 product until a real game comes back. The findings below rule out CRIU as it is, not the idea:
 
@@ -30,13 +33,34 @@ product until a real game comes back. The findings below rule out CRIU as it is,
 
 Trials on a graphics card wait until nobody plays on that machine.
 
+**Ports that Android closes in the background are part of this plan (user, 2026-12-31, through the coordinator).** A port has one owner
+that writes and reads its state, and both openSU's `suspend` and `resume` and leaving the app on Android go through it:
+
+- The aim is the exact moment, as an emulator's save state gives, not the nearest checkpoint or save.
+- openSU asks: the port writes the state and closes. Android sends the app to the background: the port writes the same state and
+  stays, since Android may end it later without a word; its next start goes on from there.
+- The contract stays as it is (judged from its text, no real port has used it): writing and closing are separate steps in it already.
+  When openSU starts the port, what `start` says decides, not a state found on disk. A state the port can no longer read, for example
+  after an update, is refused with a reason and kept.
+- First real port: Zelda 3D. Its session says its core saves and loads its whole state already (its plan 0169); to be agreed with it.
+  X-Men Legends II (its plan 307) and Borderlands 2 (its plan 0061) plan for the exact moment too, and psxport for every PS1 title in its
+  framework. The trials below go on for games that are not ports.
+
 **Holding a game in memory was dropped 2026-12-31 (user):** a suspended game has to be on disk, and what was built only held it in memory, so a restart of
 openSU closed it. That was taken out whole (0ad5aab5a, 96d5c63e0 with the SDK's `suspend`, 442c577a6, e4b912c4c). An image on disk
 is not possible for real games with what there is:
 
 - CRIU 4.3.1 on the Ally wrote a plain program of 300 MB to disk in 0.2 s, and it went on from there.
-- A Vulkan program: the save stopped at the `amdgpu` plugin's GEM_LIST_HANDLES call (ENOTTY). Past that the plugin, as of
-  2026-12, saves buffers only: no GPU contexts, no sync objects.
+- A Vulkan program: the save stopped at the `amdgpu` plugin's GEM_LIST_HANDLES call (ENOTTY). Not the driver's doing: the plugin
+  takes every device file but /dev/kfd for a render node, and asked this of one of major 10 (render nodes are 226; /dev/udmabuf
+  is 10:258). It then saves buffers only: no GPU contexts, no sync objects. Both can be asked for by handle and made again.
+- A CRIU plugin of its own (local repository `~/repo/criu-game-state`, 2026-12-31) saves and makes again, at the same numbers, buffers with
+  their contents and addresses, contexts, sync objects, and buffers and sync objects shared between files or held as descriptors.
+  Shown without CRIU on the PC's card: saved, closed, restored, compared (`make check`). Not yet through CRIU on a running program:
+  `tools/try_on_disk.sh` and `tools/try_window.sh` (a hidden Gamescope with a window, saved whole) wait in the Ally's queue.
+  Missing: user memory as buffers, sparse memory, ntsync, waits registered on a sync object's eventfd.
+- The way round the outside sockets: the game's own Gamescope, Xwayland and a sound server are saved with it; only Gamescope's
+  link to the desktop and the sound server's to the speakers have to let go before and take hold after.
 - CRIU refuses a program whose stream socket has its other end outside the image; a game holds such ones to Xwayland and the
   sound server. Expedition 33 also holds some 1900 ntsync objects, which nothing seen there saves.
 
