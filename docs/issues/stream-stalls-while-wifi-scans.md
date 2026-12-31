@@ -71,3 +71,6 @@ Built and installed on both the same evening; no stream has been seen with it ye
 Asked by the player: the Wi-Fi is held during a stream without any option. The row in Settings and the card that names it go. On openSU OS
 the image carries the helper that belongs to its openSU. Elsewhere an outdated helper is replaced through the one password question
 openSU has for its helper, asked once at a fitting moment.
+
+Refined by the player shortly after: an on/off may stay among the advanced streaming settings, on by default and working untouched; not in the
+Wi-Fi list, and no card. The same evening the helper of cb92681fb was put on the Ally; its `wifi-scans off` and `on` work there.
