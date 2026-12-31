@@ -470,7 +470,7 @@ class ControlTarget {
     /// Caps what remote play's guest receives at `bitsPerSecond` (0 for none), as a slow link
     /// would; false, and nothing capped, outside a hidden run.
     [[nodiscard]] virtual bool capRemoteLink(std::uint64_t bitsPerSecond) = 0;
-    /// Ends remote play as a guest, as the Guide's End remote play (or Leave game) does.
+    /// Ends remote play as a guest, as the Guide's Close game (or Leave game) does.
     virtual void endRemotePlay() = 0;
 
     /// The next frame of `kind`'s pixels, which the caller encodes off the main loop. Blocks

@@ -106,6 +106,13 @@ class RemotePlay {
             launch;
         /// Closes game `id` started here, or ends its wait to start.
         std::function<void(const std::string& id)> close;
+        /// Its last player's device went quiet: game `id` is suspended where it can be, else
+        /// closed.
+        std::function<void(const std::string& id)> lost;
+        /// Whether game `id` that runs here can be suspended, and has it do so; false when it
+        /// cannot be asked.
+        std::function<bool(const std::string& id)> suspends;
+        std::function<bool(const std::string& id)> suspend;
         /// Asks host `hostId` to stream its game `choice` (`LanService::askToPlay`), `waiting`
         /// called when its player is asked; false when it cannot be asked now.
         std::function<bool(
@@ -325,6 +332,11 @@ class RemotePlay {
     /// `busy` says whether a game here runs or is on its way, `running` is the one that runs,
     /// played as `profile`, `shown` whether it shows a window yet. Every frame, main loop only.
     void service(bool busy, const library::Game* running, const std::string& profile, bool shown);
+    /// Whether the host's game can be suspended from here, and asks for it. Main loop only.
+    [[nodiscard]] bool canSuspend() const;
+    void suspendGame();
+    /// Game `id` here was not suspended, for the guest that asked. Main loop only.
+    void notSuspended(const std::string& id, const std::string& why);
     /// The step the game started here is at, for its guests. Main loop only.
     void hostStage(std::string text);
 
@@ -462,6 +474,8 @@ class RemotePlay {
         bool launched{false};
         /// Whether it closes once no one plays it.
         GameLeftEmpty leftEmpty;
+        /// When a guest asked for the game to be suspended, while it is being done.
+        std::optional<std::chrono::steady_clock::time_point> suspending;
         /// The step its start is at, and when the guests last heard it.
         std::string stage;
         std::chrono::steady_clock::time_point stageSent;
@@ -551,6 +565,12 @@ class RemotePlay {
     void publishSeats();
     /// Sends the guests `facts`, and a low-res picture at its own size.
     void tellGuests(Hosted& hosted, const GameFacts& facts);
+    /// Tells the guests who may suspend the game.
+    void tellSuspends(Hosted& hosted);
+    /// Whether `guest` alone plays `hosted`, as its player.
+    [[nodiscard]] static bool leads(const Hosted& hosted, const Guest& guest);
+    /// Suspends the game when the guest who may asks for it.
+    void takeSuspends(Hosted& hosted);
     /// Tells the guests who point whether the game hides its cursor: when that changed, or always
     /// with `again`.
     void tellCursor(Hosted& hosted, bool again);

@@ -21,6 +21,11 @@ fallback to holding in memory:
    replaces what was written before, where ending remote play left the game suspended.
 4. A real port.
 
+Element 3 written 2026-12-31: the host tells its guest whether the game can be suspended (`PacketKind::Suspend`), the guest asks
+with the same packet, and the session ends once the game has. Close game always closes. Only a guest whose device went quiet and
+did not come back within the seat's two minutes leaves the game suspended, or closed where it cannot be. Not seen in the
+product yet.
+
 Written 2026-12-31: 1 to 3. The page says when it resumes from and offers Start fresh, as after Save and close. A tile in a grid has
 a moon where a game playing on its host has its triangle; the layouts with plain covers say Suspended under the title. Now playing
 lists it with Resume. Seen in a hidden openSU with the example port, openSU restarted in between. Left: a real port.

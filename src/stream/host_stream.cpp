@@ -375,6 +375,9 @@ void HostStream::handle(const Opened& opened) {
     case PacketKind::KeyFrame:
         keyFrame_ = true;
         break;
+    case PacketKind::Suspend:
+        suspend_ = true;
+        break;
     case PacketKind::LinkCap: {
         std::uint64_t bitsPerSecond = 0;
         const std::string_view text = opened.payload;

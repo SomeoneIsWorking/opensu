@@ -194,8 +194,9 @@ Fedora, RPM Fusion's `mesa-va-drivers-freeworld`).
   the other openSU's screen to yours, the network's round trip (ping), the bitrate, the frames a
   second and any frames lost, with a dot that is green, amber or red as the stream goes. Settings › Network ›
   LAN › **Stream meter** turns it off.
-- Guide opens this openSU's menu. **End remote play** closes the game over there; anything it has
-  not saved is lost.
+- Guide opens this openSU's menu. **Close game** closes the game over there; anything it has
+  not saved is lost. **Suspend game**, shown for a game that can suspend itself, writes down where
+  it is and closes it, to be resumed later.
 - The other openSU runs one game at a time. While a different game runs there, it refuses.
 
 ### Playing together

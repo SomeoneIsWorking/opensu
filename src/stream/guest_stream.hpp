@@ -84,6 +84,12 @@ class GuestStream {
     /// The game's arcade panel as the host sent it (`touch::panelText`); empty for none. Any
     /// thread.
     [[nodiscard]] std::string panel() const;
+    /// Whether the host's game can be suspended from here. Any thread.
+    [[nodiscard]] bool canSuspend() const;
+    /// Asks the host to suspend its game; the session ends once it is. Any thread.
+    void suspendGame();
+    /// Why the host did not suspend it when asked, once. Any thread.
+    [[nodiscard]] std::optional<std::string> takeNotSuspended();
     /// The step of the game's start the host last named; empty before any. Any thread.
     [[nodiscard]] std::string stage() const;
     /// The pixels the picture is shown in, which the host fits what it sends to. Any thread.
@@ -160,6 +166,10 @@ class GuestStream {
     float shape_{0.0F};
     std::optional<bool> nearest_;
     bool pointerHidden_{false};
+    bool canSuspend_{false};
+    /// The host was asked to suspend the game, and why it did not.
+    bool suspendAsked_{false};
+    std::optional<std::string> notSuspended_;
     /// The host's rumble as heard, and what of it the pads here are yet to play; under `mutex_`.
     RumbleReplay rumbleHeard_;
     std::vector<gamepad::Rumble> rumble_;

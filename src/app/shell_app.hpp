@@ -470,6 +470,8 @@ class ShellApp final {
     [[nodiscard]] bool suspendsItself(const library::Game& game) const;
     /// Has the game `id` running here suspend itself; false when it cannot.
     bool suspendGameHere(const std::string& id);
+    /// Whether game `id` runs here and can suspend itself now.
+    [[nodiscard]] bool suspendsHere(const std::string& id) const;
     /// The last remote player of the game `id` left: it suspends itself, else it closes.
     void leftByPlayers(const std::string& id);
     void followSuspension(const PortSession::Suspension& suspension);
@@ -1913,7 +1915,19 @@ class ShellApp final {
                 },
             .close =
                 [this](const std::string& id) {
+                    closeGameHere(id);
+                },
+            .lost =
+                [this](const std::string& id) {
                     leftByPlayers(id);
+                },
+            .suspends =
+                [this](const std::string& id) {
+                    return suspendsHere(id);
+                },
+            .suspend =
+                [this](const std::string& id) {
+                    return suspendGameHere(id);
                 },
             .ask =
                 [this](const std::string& hostId, const lan::wire::PlayChoice& choice,
@@ -3362,7 +3376,8 @@ class ShellApp final {
                         .loginSession = settings_.loginSession,
                         .sessionInstalled =
                             !settings_.loginSession && host_.session && host_.session->installed(),
-                        .suspends = here && suspendsItself(launches_.front()),
+                        .suspends = remote ? remotePlay_.canSuspend()
+                                           : here && suspendsItself(launches_.front()),
                         .takesGuests = here && lan_.node() != nullptr && remotePlay_.takesGuests(),
                         .invitable = here ? remotePlay_.notGuests(lan_.announced())
                                           : std::vector<lan::Peer>{},
@@ -3467,7 +3482,11 @@ class ShellApp final {
                 },
             .suspendGame =
                 [this] {
-                    static_cast<void>(suspendGameHere(launches_.front().id));
+                    if (remotePlay_.streaming()) {
+                        remotePlay_.suspendGame();
+                    } else {
+                        static_cast<void>(suspendGameHere(launches_.front().id));
+                    }
                 },
             .openGameSettings =
                 [this] {

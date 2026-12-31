@@ -39,6 +39,13 @@ int main() {
         expect(game.closes(true, 0) && !game.closes(true, 1),
                "a game started for a guest closes when its last guest leaves");
     }
+    {
+        GameLeftEmpty game;
+        game.lost();
+        expect(game.closes(true, 0) && game.wasLost(), "a dropped guest did not ask to close it");
+        game.left(false);
+        expect(!game.wasLost(), "one that closed the game did");
+    }
     std::printf("game_left_empty: all checks passed\n");
     return 0;
 }

@@ -384,6 +384,17 @@ void onlyAGameThatSuspendsItselfIsOfferedIt() {
            "one that can is asked at one press, and the menu goes");
 }
 
+void aStreamedGameHasTheSameTwoButtons() {
+    Rig rig{
+        app::GuideContext{.inGame = true, .remote = true, .title = "Example", .suspends = true}};
+    rig.open();
+    expect(std::ranges::count(rig.places(), "guide.closeGame") == 1,
+           "a streamed game closes with Close game");
+    rig.choose("guide.suspendGame");
+    expect(rig.calls == std::vector<std::string>{"suspendGame"} && !rig.controller.isOpen(),
+           "and is suspended with a button of its own");
+}
+
 void gameStepsAskFirst() {
     Rig rig{app::GuideContext{.inGame = true, .title = "Roboquest", .gameSettings = true}};
     rig.open();
@@ -636,6 +647,7 @@ int main() try {
     rowsAreReadAgainWhenAPageLeaves();
     gameStepsAskFirst();
     onlyAGameThatSuspendsItselfIsOfferedIt();
+    aStreamedGameHasTheSameTwoButtons();
     theLibraryOpensOverAGameAndResumeLeavesIt();
     keyboardTypesIntoTheGame();
     togetherPagesInviteAndKick();

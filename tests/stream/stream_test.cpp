@@ -419,6 +419,7 @@ void aSessionCarriesInputAndEnds() {
 }
 
 void theHostsEndReachesTheGuest() {
+    const stream::VideoCodecs pyroWave = stream::codecBit(stream::VideoCodec::PyroWave);
     stream::HostStream host{stream::HostStream::Setup{.keys = keysFor(5),
                                                       .guest = "Desk",
                                                       .pad = {},
@@ -426,17 +427,34 @@ void theHostsEndReachesTheGuest() {
                                                       .keyboard = {},
                                                       .mouse = {},
                                                       .mapping = {},
-                                                      .encoders = 0}};
+                                                      .encoders = pyroWave}};
     const std::optional<stream::UdpAddress> address = stream::udpAddress("127.0.0.1", host.port());
     if (!address) {
         fail("the host takes packets on a port of its own");
     }
     stream::GuestStream guest{stream::GuestStream::Setup{
-        .host = *address, .keys = keysFor(5), .video = {}, .audio = {}, .decoders = 0}};
+        .host = *address, .keys = keysFor(5), .video = {}, .audio = {}, .decoders = pyroWave}};
     expect(waitFor([&host] {
                return host.joined();
            }),
            "the guest's first ping joins it");
+    expect(!guest.canSuspend(), "a guest suspends nothing until the host says it can");
+    host.send(PacketKind::Suspend, "1");
+    expect(waitFor([&guest] {
+               return guest.canSuspend();
+           }),
+           "the host says its game can be suspended");
+    guest.suspendGame();
+    expect(waitFor([&host] {
+               return host.takeSuspend();
+           }) &&
+               !host.over(),
+           "the guest's ask to suspend reaches the host, and the session goes on until it is done");
+    host.send(PacketKind::Suspend, "-Not in a cutscene");
+    expect(waitFor([&guest] {
+               return guest.takeNotSuspended() == "Not in a cutscene";
+           }),
+           "why it was not suspended reaches the guest that asked");
     host.end("the game ended");
     expect(waitFor([&guest] {
                return guest.over().has_value();

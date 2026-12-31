@@ -619,7 +619,7 @@ that profile's; the host's own active profile does not change.
   (`PadSource::motionPad`: an Xbox pad, or a DualShock 4 for a game set to see one), unless a kept pad is free (Isolated
   Steam's sandbox sees only those) or none can be made, when its motion is dropped and the log says so.
   An older host drops the unknown kind; an older guest sends none and gets the Xbox pad. Guide
-  opens this openSU's own menu, whose Close game row reads End remote play; the system's Back
+  opens this openSU's own menu, with Close game, and Suspend game where the host says the game can (`PacketKind::Suspend`); the system's Back
   does the same while the game has the controls. With a touchscreen and no pad connected the
   runner's on-screen pad is drawn over the picture (`app::RemoteTouch` on `touch::TouchLayer`)
   and its buttons, pause as Guide, enter as any pad's would; fingers on it are not pointer input.
@@ -926,7 +926,7 @@ with bits a second has a hidden guest ask its host (a `LinkCap` datagram, sent t
 it through a slow link (`stream::LinkCap` in `HostStream::send`: a queue of 20 ms at that rate
 before the guest's own network, what it holds delayed and what it has no room for dropped; 0 lifts
 it, and each guest of a host gets its own), the slow link that makes the host fall back; the `stream` log lines name each
-probe, where a later one stopped and why, and each plan. `POST /remote/end` ends the session as the Guide's End remote play does (Leave game when joined), so a run can end it cleanly. `POST /pointer` `down X Y right` and `up X Y right` hold a button across frames.
+probe, where a later one stopped and why, and each plan. `POST /remote/end` ends the session as the Guide's Close game does (Leave game when joined), so a run can end it cleanly. `POST /pointer` `down X Y right` and `up X Y right` hold a button across frames.
 
 ### Install copies
 

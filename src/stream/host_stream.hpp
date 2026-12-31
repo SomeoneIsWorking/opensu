@@ -114,6 +114,10 @@ class HostStream {
     [[nodiscard]] bool takeKeyFrame() noexcept {
         return keyFrame_.exchange(false);
     }
+    /// Whether the guest asked to suspend the game since the last call. Any thread.
+    [[nodiscard]] bool takeSuspend() noexcept {
+        return suspend_.exchange(false);
+    }
     /// The link's plan and measures (`LinkRate::summary`), and the video datagrams the pacer held
     /// back of those sent (`paced=`). Any thread.
     [[nodiscard]] std::string linkSummary() const;
@@ -159,6 +163,7 @@ class HostStream {
     std::atomic<std::uint8_t> wantedRate_{0};
     std::atomic<StreamPriority> priority_{StreamPriority::Balanced};
     std::atomic<bool> keyFrame_{false};
+    std::atomic<bool> suspend_{false};
     /// The pacer, the rate it fills at, the plan's rate, the frame's worth it keeps for video, the
     /// probe under way, the frames' payloads waiting on it, and the video datagrams sent and how
     /// many of them waited.

@@ -182,11 +182,11 @@ std::vector<SettingsRow> GuideMenuController::places() const {
                        "Leave"),
                 ui::Icon::Close));
         } else if (context_.remote) {
-            rows.push_back(ui::withIcon(asking(closeGameId, "End remote play",
+            rows.push_back(ui::withIcon(asking(closeGameId, "Close game",
                                                "The game closes on the " OPENSU_DISPLAY_NAME
                                                " it runs on, and anything it hasn't "
                                                "saved is lost.",
-                                               "End"),
+                                               "Close"),
                                         ui::Icon::Close));
         } else {
             rows.push_back(ui::withIcon(

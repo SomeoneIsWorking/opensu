@@ -58,6 +58,9 @@ enum class PacketKind : std::uint8_t {
     Rumble = 19,
     /// The motion of the guest's pad, for a seat with motion sensors (`wire::PadMotion`).
     PadMotion = 20,
+    /// From the host, whether the guest can suspend its game (`1` or `0`), or `-` and why it was
+    /// not suspended; from the guest, with nothing in it, its ask to.
+    Suspend = 21,
 };
 
 /// Bytes a sealed datagram adds to its payload: the header and the tag.

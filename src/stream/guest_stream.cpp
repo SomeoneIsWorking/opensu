@@ -157,6 +157,27 @@ void GuestStream::capLink(std::uint64_t bitsPerSecond) {
     }
 }
 
+bool GuestStream::canSuspend() const {
+    const std::lock_guard lock{mutex_};
+    return canSuspend_;
+}
+
+void GuestStream::suspendGame() {
+    {
+        const std::lock_guard lock{mutex_};
+        suspendAsked_ = true;
+        notSuspended_.reset();
+    }
+    for (int i = 0; i < toldRepeats; ++i) {
+        send(PacketKind::Suspend, {});
+    }
+}
+
+std::optional<std::string> GuestStream::takeNotSuspended() {
+    const std::lock_guard lock{mutex_};
+    return std::exchange(notSuspended_, std::nullopt);
+}
+
 void GuestStream::finish(std::string reason) {
     {
         const std::lock_guard lock{mutex_};
@@ -444,6 +465,16 @@ void GuestStream::handle(const Opened& opened, std::uint64_t receivedUs) {
     case PacketKind::Pointer: {
         const std::lock_guard lock{mutex_};
         pointerHidden_ = opened.payload == "1";
+        break;
+    }
+    case PacketKind::Suspend: {
+        const std::string text = wire::readText(opened.payload);
+        const std::lock_guard lock{mutex_};
+        if (!text.starts_with('-')) {
+            canSuspend_ = text == "1";
+        } else if (std::exchange(suspendAsked_, false)) {
+            notSuspended_ = text.substr(1);
+        }
         break;
     }
     case PacketKind::Rumble:

@@ -2377,6 +2377,13 @@ bool ShellApp::suspendsItself(const library::Game& game) const {
     return saves && saves->suspend;
 }
 
+bool ShellApp::suspendsHere(const std::string& id) const {
+    const std::vector<GameLaunch::Running> running = launches_.games();
+    return std::ranges::any_of(running, [this, &id](const GameLaunch::Running& each) {
+        return each.game.id == id && suspendsItself(each.game);
+    });
+}
+
 bool ShellApp::suspendGameHere(const std::string& id) {
     const std::vector<GameLaunch::Running> running = launches_.games();
     const auto here = std::ranges::find_if(running, [&id](const GameLaunch::Running& each) {
@@ -2401,6 +2408,7 @@ void ShellApp::followSuspension(const PortSession::Suspension& suspension) {
         return;
     }
     if (!suspension.refused.empty()) {
+        remotePlay_.notSuspended(suspension.gameId, suspension.refused);
         shell_.setToast(suspension.refused, true);
         return;
     }
