@@ -1,7 +1,7 @@
 ---
 id: 618
 title: Pictures, emoticons and stickers in Steam chat
-status: planned
+status: in-progress
 created: 2026-12-29
 ---
 
@@ -26,3 +26,10 @@ Shape:
 3. Emoticons and stickers in the on-screen keyboard while a message is written.
 4. A picture is picked from the player's captures or files, and is sent after a look at it.
 5. Reactions, after these.
+
+## Progress
+
+- 2026-12-31: step 1 in fumarole 30d6540: a message that is more than words has `parts` (`docs/friends.md` there), a
+  picture only at Steam's own hosts. Its test uses the markup as it is known; the account here has no message with any.
+- An emoticon's picture is at `https://community.fastly.steamstatic.com/economy/emoticonlarge/<name>` without a sign-in
+  (tried 2026-12-31). Where a sticker's is has yet to be found: `economy/sticker/<name>` answered 404 for a guessed name.
