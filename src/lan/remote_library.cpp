@@ -17,8 +17,9 @@ namespace {
 
 bool sameListing(const library::Game& a, const library::Game& b) {
     return a.id == b.id && a.title == b.title && a.hostName == b.hostName &&
-           a.artwork == b.artwork && a.icon == b.icon && a.playingAs == b.playingAs &&
-           a.seats == b.seats && a.runningSince == b.runningSince && a.hostOnline == b.hostOnline &&
+           a.artwork == b.artwork && a.icon == b.icon && a.artworkWide == b.artworkWide &&
+           a.logo == b.logo && a.playingAs == b.playingAs && a.seats == b.seats &&
+           a.runningSince == b.runningSince && a.hostOnline == b.hostOnline &&
            a.matchAs == b.matchAs && a.remote == b.remote && a.unavailable == b.unavailable;
 }
 
@@ -47,6 +48,8 @@ library::Game savedGame(const nlohmann::json& entry, const std::filesystem::path
     game.installed = true;
     game.artwork = loadedPath(entry.at("artwork").get<std::string>(), folder);
     game.icon = loadedPath(entry.value("icon", std::string{}), folder);
+    game.artworkWide = loadedPath(entry.value("wide", std::string{}), folder);
+    game.logo = loadedPath(entry.value("logo", std::string{}), folder);
     game.remote = library::RemoteVersion{.platform = entry.value("platform", std::string{}),
                                          .source = entry.value("source", std::string{}),
                                          .option = entry.value("option", std::string{}),
@@ -81,8 +84,7 @@ class RemoteProvider final : public library::Provider {
 } // namespace
 
 std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGame& listed,
-                                          const std::filesystem::path& cover,
-                                          const std::filesystem::path& icon,
+                                          const RemotePictures& pictures,
                                           const std::string& hosting,
                                           std::optional<std::size_t> home, std::string_view self) {
     library::Game game;
@@ -116,8 +118,10 @@ std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGa
                                          .runnerId = listed.runnerId,
                                          .runnerBuiltIn = listed.runnerBuiltIn};
     game.installed = true;
-    game.artwork = cover;
-    game.icon = icon;
+    game.artwork = pictures.cover;
+    game.icon = pictures.icon;
+    game.artworkWide = pictures.wide;
+    game.logo = pictures.logo;
     if (!hosting.empty()) {
         game.unavailable = host.name + " cannot stream it: " + hosting;
     }
@@ -166,6 +170,8 @@ void RemoteLibrary::save() const {
                         {"hostName", game.hostName},
                         {"artwork", savedPath(game.artwork, folder)},
                         {"icon", savedPath(game.icon, folder)},
+                        {"wide", savedPath(game.artworkWide, folder)},
+                        {"logo", savedPath(game.logo, folder)},
                         {"platform", game.remote.platform},
                         {"source", game.remote.source},
                         {"option", game.remote.option},

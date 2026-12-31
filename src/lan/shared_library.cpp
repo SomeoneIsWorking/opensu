@@ -20,9 +20,11 @@ bool sendsAsPicture(const fs::path& file) {
            extension == ".webp";
 }
 
-} // namespace
-
-namespace {
+/// The token of `file`, a banner or logo of a game that brings its own pictures; a guest finds
+/// any other game's itself.
+std::string ownPictureToken(const library::Game& game, const fs::path& file) {
+    return game.ownCover && sendsAsPicture(file) ? pictureToken(game.id, file) : std::string{};
+}
 
 /// The emulators `game` can be launched with here, when it has a choice of them.
 std::vector<std::string> optionsOf(const library::Game& game) {
@@ -62,6 +64,8 @@ void SharedLibrary::share(const std::vector<library::Game>& games, std::string h
                                .cover = pictureToken(game.id, game.artwork),
                                .icon = sendsAsPicture(game.icon) ? pictureToken(game.id, game.icon)
                                                                  : std::string{},
+                               .wide = ownPictureToken(game, game.artworkWide),
+                               .logo = ownPictureToken(game, game.logo),
                                .match = library::matchTargetOf(game),
                                .platform = library::versionPlatform(game),
                                .source = library::key(game.source),
@@ -77,10 +81,15 @@ void SharedLibrary::share(const std::vector<library::Game>& games, std::string h
         if (!entry.icon.empty()) {
             covers.emplace(entry.icon, game.icon);
         }
+        if (!entry.wide.empty()) {
+            covers.emplace(entry.wide, game.artworkWide);
+        }
+        if (!entry.logo.empty()) {
+            covers.emplace(entry.logo, game.logo);
+        }
         listed.push_back(std::move(entry));
     }
-    lucent::info("lan", "sharing {} installed games, {} covers and icons", listed.size(),
-                 covers.size());
+    lucent::info("lan", "sharing {} installed games, {} pictures", listed.size(), covers.size());
     const std::lock_guard lock{mutex_};
     std::vector<std::string> shown;
     for (const std::string& id : home) {

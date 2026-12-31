@@ -19,14 +19,22 @@
 
 namespace opensu::lan {
 
-/// `listed` on `host`, its cover at `cover` (empty for none), at `home` on that host's Home: one
+/// Where the pictures a host sent of a game are kept here; empty for none.
+struct RemotePictures {
+    std::filesystem::path cover{};
+    std::filesystem::path icon{};
+    std::filesystem::path wide{};
+    std::filesystem::path logo{};
+};
+
+/// `listed` on `host` with its `pictures`, at `home` on that host's Home: one
 /// version per way it can be launched there, each unavailable with `hosting` when that host
 /// cannot stream. `self` is this openSU's id, by which it knows itself among the devices playing
 /// it.
 [[nodiscard]] std::vector<library::Game>
-remoteVersions(const Peer& host, const wire::ListedGame& listed, const std::filesystem::path& cover,
-               const std::filesystem::path& icon, const std::string& hosting,
-               std::optional<std::size_t> home, std::string_view self = {});
+remoteVersions(const Peer& host, const wire::ListedGame& listed, const RemotePictures& pictures,
+               const std::string& hosting, std::optional<std::size_t> home,
+               std::string_view self = {});
 
 class RemoteLibrary {
   public:

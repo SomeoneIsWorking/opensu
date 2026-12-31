@@ -552,6 +552,20 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
     expect(withIcon != twoListed.end() && withIcon->artwork.empty() &&
                readFile(withIcon->icon) == "an icon",
            "a game with only its own icon brings that icon, cached here");
+    library::Game ownArt = installedGame("own:5", "Own banner", cover);
+    ownArt.ownCover = true;
+    ownArt.artworkWide = root / "art" / "wide.png";
+    ownArt.logo = root / "art" / "logo.png";
+    writeFile(ownArt.artworkWide, "a banner");
+    writeFile(ownArt.logo, "a logo");
+    host.node.share({installedGame("own:1", "Shared game", cover), ownArt}, {}, {});
+    expect(waitFor([&guest] {
+               const std::vector<library::Game> games = guest.remote->games();
+               const auto own = std::ranges::find(games, "Own banner", &library::Game::title);
+               return own != games.end() && readFile(own->artworkWide) == "a banner" &&
+                      readFile(own->logo) == "a logo";
+           }),
+           "a game that brings its own banner and logo shows them on the guest");
     host.node.share({installedGame("own:1", "Shared game", cover), uninstalled}, {}, {});
     expect(waitFor([&guest] {
                return guest.remote->games().size() == 1;
@@ -1959,8 +1973,7 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
     expect(seats && seats->games.front().seats == seated.seats,
            "a running game's listing says who plays it, on which devices, and whether it is full");
     const library::Game onMac =
-        lan::remoteVersions(lan::Peer{"desk", "Desk"}, seated, {}, {}, {}, std::nullopt, "mac")
-            .front();
+        lan::remoteVersions(lan::Peer{"desk", "Desk"}, seated, {}, {}, std::nullopt, "mac").front();
     expect(onMac.seats ==
                library::HostSeats{.on = {"Deck"}, .there = true, .here = true, .full = true},
            "a device finds itself among them");
@@ -1976,7 +1989,7 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
            "a listing carries each game's platform, source, ways and runner, and why it cannot "
            "stream");
     const std::vector<library::Game> versions =
-        lan::remoteVersions(lan::Peer{"desk", "Desk"}, seated, {}, {}, ways.hosting, 3);
+        lan::remoteVersions(lan::Peer{"desk", "Desk"}, seated, {}, ways.hosting, 3);
     expect(versions.size() == 2 && versions[0].remote.option == "DuckStation" &&
                versions[1].remote.option == "SwanStation" && versions[0].id != versions[1].id &&
                versions[0].sourceId == "game" && versions[0].remote.platform == "PlayStation",
@@ -2182,8 +2195,8 @@ void anOfflineHostStaysListed(const fs::path& scratch) {
     lan::RemoteLibrary library{file};
     const lan::wire::ListedGame listed{.id = "g", .title = "Game", .cover = {}};
     const auto answered = [&](std::set<std::string> hosts) {
-        return lan::RemoteLibrary::Answers{
-            lan::remoteVersions(host, listed, {}, {}, {}, std::nullopt), std::move(hosts)};
+        return lan::RemoteLibrary::Answers{lan::remoteVersions(host, listed, {}, {}, std::nullopt),
+                                           std::move(hosts)};
     };
     expect(library.update(answered({host.id}), {host, other}), "a host lists");
     expect(library.update({}, {host, other}) && library.games().size() == 1 &&
@@ -2211,19 +2224,24 @@ void aMovedCacheKeepsItsCovers(const fs::path& scratch) {
     fs::create_directories(before);
     {
         lan::RemoteLibrary library{before / "lan-library.json"};
-        expect(library.update(
-                   {lan::remoteVersions(host, listed, before / "lan" / "host" / "c.png",
-                                        before / "lan" / "host" / "i.png", {}, std::nullopt),
-                    {host.id}},
-                   {host}),
+        expect(library.update({lan::remoteVersions(host, listed,
+                                                   {.cover = before / "lan" / "host" / "c.png",
+                                                    .icon = before / "lan" / "host" / "i.png",
+                                                    .wide = before / "lan" / "host" / "w.png",
+                                                    .logo = before / "lan" / "host" / "l.png"},
+                                                   {}, std::nullopt),
+                               {host.id}},
+                              {host}),
                "a host lists a game with a cached cover");
     }
     fs::rename(before, after);
     const lan::RemoteLibrary moved{after / "lan-library.json"};
     expect(moved.games().size() == 1 &&
                moved.games().front().artwork == after / "lan" / "host" / "c.png" &&
-               moved.games().front().icon == after / "lan" / "host" / "i.png",
-           "after the cache folder moves, the listing's cover and icon are in their new place");
+               moved.games().front().icon == after / "lan" / "host" / "i.png" &&
+               moved.games().front().artworkWide == after / "lan" / "host" / "w.png" &&
+               moved.games().front().logo == after / "lan" / "host" / "l.png",
+           "after the cache folder moves, the listing's pictures are in their new place");
 }
 
 } // namespace

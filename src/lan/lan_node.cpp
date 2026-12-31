@@ -903,23 +903,24 @@ RemoteLibrary::Answers LanNode::fetch(const std::stop_token& stop,
         }
         std::set<fs::path> covers;
         for (const wire::ListedGame& listed : listing->games) {
-            fs::path cover;
-            if (!listed.cover.empty()) {
-                cover = coverOf(host, client, *secret, listed.cover, coverCache_ / host.id);
-                covers.insert(cover);
-            }
-            fs::path icon;
-            if (!listed.icon.empty()) {
-                icon = coverOf(host, client, *secret, listed.icon, coverCache_ / host.id);
-                covers.insert(icon);
-            }
+            const auto kept = [&](const std::string& token) {
+                if (token.empty()) {
+                    return fs::path{};
+                }
+                return *covers.insert(coverOf(host, client, *secret, token, coverCache_ / host.id))
+                            .first;
+            };
+            const RemotePictures pictures{.cover = kept(listed.cover),
+                                          .icon = kept(listed.icon),
+                                          .wide = kept(listed.wide),
+                                          .logo = kept(listed.logo)};
             const auto onHome = std::ranges::find(listing->home, listed.id);
             const std::optional<std::size_t> home =
                 onHome == listing->home.end()
                     ? std::nullopt
                     : std::optional{static_cast<std::size_t>(onHome - listing->home.begin())};
             std::ranges::move(
-                remoteVersions(host, listed, cover, icon, listing->hosting, home, book_.id()),
+                remoteVersions(host, listed, pictures, listing->hosting, home, book_.id()),
                 std::back_inserter(answers.games));
         }
         secrets::wipeBytes(secret->data(), secret->size());

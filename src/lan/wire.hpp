@@ -99,6 +99,9 @@ struct ListedGame {
     std::string cover;
     /// The token of its own icon, fetched as a cover is; empty when it has none.
     std::string icon{};
+    /// The tokens of the wide picture and logo it brings itself, which no store has; else empty.
+    std::string wide{};
+    std::string logo{};
     /// While it runs there, who plays it and where.
     Seats seats{};
     /// While it runs there, when it started, in seconds since the Unix epoch; 0 when not known.
