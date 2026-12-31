@@ -29,7 +29,7 @@ and starts its online games, however the port was installed. A port started with
 7. A port that takes mods describes them in a JSON file (`mods.schema.json`; `example/mods.json` is a small one): where they lie,
    whether one is a file or a folder, and which fields of a mod's own file hold its name, version and author. It ships the file
    beside its program and names it with `X-OpenSU-Mods` in its `.desktop` entry (an AppImage, which openSU does not look into, writes
-   it to its own data folder and gives that whole path). That is enough
+   it to its own data or config folder and names it from the home folder, as `~/.config/mygame/mods.json`). That is enough
    for openSU to install and remove mods, with or without the SDK. With `mods` and `turnMod` filled, openSU also shows which are
    on, turns them on and off and tells why one does not load; `orderMods` is for a port where the order matters. Which are on is
    kept by the port, whose own mod menu keeps working: call `modsChanged()` when it changes something. A port that takes archives

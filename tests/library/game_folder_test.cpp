@@ -342,6 +342,8 @@ void anInstalledGameIsListedByItself(const fs::path& root) {
     entry("Zelda3D: Revamped", tool.string() + " run zelda", "X-OpenSU-BoxArt=3ds/Zelda");
     entry("Dusklight", "env A=1 " + tool.string(), "Categories=Game;");
     entry("Removed port", (root / "gone" / "port").string(), "Categories=Game;");
+    entry("Modded", tool.string() + " run modded",
+          std::string{"Categories=Game;\n"} + std::string{folder::modsKey} + "=~/x6.json");
     entry("Text editor", tool.string() + " run editor", "Categories=Utility;");
     entry("Hidden game", tool.string() + " run hidden", "Categories=Game;\nNoDisplay=true");
     entry("PCSX2", tool.string() + " run pcsx2", "Categories=Game;Emulator;");
@@ -355,16 +357,21 @@ void anInstalledGameIsListedByItself(const fs::path& root) {
                            {root / "no-lutris", root / "no-lutris"},
                            {games},
                            {},
-                           applications};
+                           applications,
+                           {},
+                           "/home/p"};
     const std::vector<opensu::library::Game> listed = provider.list(std::stop_token{});
-    expect(listed.size() == 2 && listed.front().title == "Dusklight" &&
+    const auto modded = std::ranges::find(listed, "Modded", &opensu::library::Game::title);
+    expect(modded != listed.end() && modded->modRules == fs::path{"/home/p/x6.json"},
+           "the file of a game's mods is found in the home folder");
+    expect(listed.size() == 3 && listed.front().title == "Dusklight" &&
                listed.back().title == "Zelda3D: Revamped",
            "an installed game is listed; no removed or hidden one, emulator, store shortcut or "
            "openSU itself");
     fs::create_symlink(applications / "Dusklight.desktop", games / "dusklight.desktop");
     write(games / "zelda.desktop", "[Desktop Entry]\nType=Application\nName=Zelda3D: Revamped\n"
                                    "Exec=sh -c \"zelda --from-source\"\n");
-    expect(provider.list(std::stop_token{}).size() == 2,
+    expect(provider.list(std::stop_token{}).size() == 3,
            "and is listed once when a games folder has it too, even started another way");
 }
 
@@ -512,7 +519,7 @@ void aShortcutNamesItsBoxArt(const fs::path& root) {
                     std::string{folder::portLabelKey} + "=Revamped\n" +
                     std::string{folder::portGamesKey} + "=x4:psx/Mega Man X4 (USA);\n" +
                     std::string{folder::portOnlineKey} + "=2\n" + std::string{folder::modsKey} +
-                    "=x4:mods/x4.json;x5:/usr/share/x5.json\n");
+                    "=x4:mods/x4.json;x5:/usr/share/x5.json;x6:~/x6.json\n");
     const std::optional<own::Entry> entry = folder::shortcutEntry(file);
     expect(entry && entry->boxArt == "psx/Mega Man X4 (USA)", "a port names the box art it shows");
     if (!entry) {
@@ -521,7 +528,7 @@ void aShortcutNamesItsBoxArt(const fs::path& root) {
     expect(entry->portLabel == "Revamped" && entry->portGames == "x4:psx/Mega Man X4 (USA);",
            "and its label and games");
     expect(entry->modFiles == "x4:" + (entry->file.parent_path() / "mods/x4.json").string() +
-                                  ";x5:/usr/share/x5.json",
+                                  ";x5:/usr/share/x5.json;x6:~/x6.json",
            "and where each game's mods are described");
     expect(own::gameOf(*entry).declares.game == "Mega Man X4", "which says which game it is");
     expect(own::gameOf(*entry).boxArt == "psx/Mega Man X4 (USA)",

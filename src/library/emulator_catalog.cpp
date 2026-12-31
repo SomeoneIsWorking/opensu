@@ -12,6 +12,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "home_path.hpp"
 #include "lucent/log.h"
 #include "rom_systems.hpp"
 
@@ -63,13 +64,6 @@ fs::path rebased(const fs::path& path, const fs::path& from, const fs::path& to)
         return path;
     }
     return rest == "." ? to : to / rest;
-}
-
-fs::path configPath(const std::string& raw, const fs::path& home) {
-    if (raw.starts_with("~/")) {
-        return home / raw.substr(2);
-    }
-    return fs::path{raw};
 }
 
 void checkPattern(const std::string& pattern, const std::string& where,
@@ -220,7 +214,7 @@ std::optional<SaveStore> savesOf(const json& object, const fs::path& home,
     // mGBA's saves are beside each ROM unless its settings name a folder.
     const bool folderNamed = known->second != SaveLayout::Mgba;
     return SaveStore{.layout = known->second,
-                     .folder = configPath(text(*found, "folder", where, folderNamed), home),
+                     .folder = fromHome(text(*found, "folder", where, folderNamed), home),
                      .flatpakFolder = {}};
 }
 
@@ -353,8 +347,8 @@ EmulatorEntry entryOf(const json& object, const fs::path& home, std::string_view
     if (entry.systems.empty()) {
         throw Malformed{where + ": no systems"};
     }
-    entry.config = configPath(text(object, "config", where, false), home);
-    entry.data = configPath(text(object, "data", where, false), home);
+    entry.config = fromHome(text(object, "config", where, false), home);
+    entry.data = fromHome(text(object, "data", where, false), home);
     entry.core = text(object, "core", where, false);
     if (entry.builtIn()) {
         checkCore(object, entry.core, where);

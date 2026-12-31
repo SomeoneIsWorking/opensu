@@ -50,7 +50,8 @@ Catalog makeCatalog(const config::Config& config, bool hidden, bool steamClient,
     catalog.add(std::make_unique<own::Provider>(
         own::Records{ownGames}, lutris::foldersOf(config.xdgDataHome, config.xdgConfigHome),
         config.gameFolders, folder::flatpakExports(config.xdgDataHome),
-        folder::applicationsOf(config.xdgDataHome), KnownPorts::shipped(config.assetsDir)));
+        folder::applicationsOf(config.xdgDataHome), KnownPorts::shipped(config.assetsDir),
+        config.home));
     return catalog;
 }
 

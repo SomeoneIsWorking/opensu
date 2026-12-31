@@ -8,6 +8,7 @@
 
 #include <nlohmann/json.hpp>
 
+#include "home_path.hpp"
 #include "ini_file.hpp"
 #include "install_log.hpp"
 #include "launch/command.hpp"
@@ -241,13 +242,7 @@ std::filesystem::path legendaryInstallDir(const std::filesystem::path& legendary
                                           const std::filesystem::path& home) {
     const std::string value =
         iniValue(legendaryConfigDir / "config.ini", "Legendary", "install_dir").value_or("");
-    if (value == "~" || value.starts_with("~/")) {
-        return home / value.substr(std::min<std::size_t>(value.size(), 2));
-    }
-    if (!value.empty()) {
-        return std::filesystem::path{value};
-    }
-    return home / "Games";
+    return value.empty() ? home / "Games" : fromHome(value, home);
 }
 
 } // namespace opensu::library::epic

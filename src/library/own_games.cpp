@@ -16,6 +16,7 @@
 #include "fileio/atomic_write.hpp"
 #include "game_folder.hpp"
 #include "game_identify.hpp"
+#include "home_path.hpp"
 #include "launch/command.hpp"
 #include "lucent/log.h"
 #include "lutris_games.hpp"
@@ -740,7 +741,11 @@ std::vector<Game> Provider::list(const std::stop_token& /*stop*/) {
     for (const Entry& entry : entries) {
         games.push_back(gameOf(entry));
     }
-    return splitPorts(std::move(games), ports_);
+    games = splitPorts(std::move(games), ports_);
+    for (Game& game : games) {
+        game.modRules = fromHome(game.modRules.string(), home_);
+    }
+    return games;
 }
 
 } // namespace opensu::library::own

@@ -55,4 +55,5 @@ ModDB has no interface for programs. Browse lists, orders, searches and pages a 
 a hidden run with a real mod of each site's list and one installed. A site's mods marked as unfit for all ages, withdrawn or
 replaced, and files its scan did not find clean, are left out. Installed mods are compared with the site only on the mod's page.
 2026-12-31: X-Men Legends II's mods are archives from the internet that say nothing of themselves, and the port unpacks them itself:
-`unpacked` in the description, so that Remove takes the archive and the folder made from it. Left: step 4, that port's file.
+`unpacked` in the description, so that Remove takes the archive and the folder made from it. The description's file may be named from
+the home folder (`~/`), since an AppImage's `.desktop` entry cannot hold a player's own path. Left: step 4, that port's file.

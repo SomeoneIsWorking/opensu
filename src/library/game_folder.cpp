@@ -334,7 +334,7 @@ template <class Value> own::Pictures picturesOf(const Value& value, const fs::pa
 }
 
 /// `text`, a file or `<slug>:<file>` for each game with `;` between, with every file absolute, a
-/// relative one from `folder`.
+/// relative one from `folder`; one from the home folder (`~/`) stays so.
 std::string modFilesOf(std::string_view text, const fs::path& folder) {
     std::string files;
     for (std::size_t start = 0; start < text.size();) {
@@ -343,9 +343,11 @@ std::string modFilesOf(std::string_view text, const fs::path& folder) {
         start = end + 1;
         const std::size_t colon = one.find(':');
         const std::size_t path = colon == std::string_view::npos ? 0 : colon + 1;
-        if (path < one.size()) {
+        const std::string_view file = one.substr(path);
+        if (!file.empty()) {
             files += (files.empty() ? "" : ";") + std::string{one.substr(0, path)} +
-                     (folder / one.substr(path)).lexically_normal().string();
+                     (file.starts_with("~/") ? std::string{file}
+                                             : (folder / file).lexically_normal().string());
         }
     }
     return files;

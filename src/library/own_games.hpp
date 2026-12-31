@@ -201,16 +201,17 @@ class Records {
 /// another in its folder) takes that entry's program, name, icon, box art and command.
 /// Such an entry that names its box art is a game of its own when none of these is it.
 /// A found program that several entries start is a game for each, and none for one already added. A
-/// port known to hold several games lists each (`splitPorts`).
+/// port known to hold several games lists each (`splitPorts`). The file of
+/// a game's mods may be under `home`.
 class Provider final : public library::Provider {
   public:
     Provider(Records records, lutris::Folders lutris,
              std::vector<std::filesystem::path> gameFolders,
              std::vector<std::filesystem::path> flatpakExports, std::filesystem::path applications,
-             KnownPorts ports = {})
+             KnownPorts ports = {}, std::filesystem::path home = {})
         : records_{std::move(records)}, lutris_{std::move(lutris)},
           gameFolders_{std::move(gameFolders)}, flatpakExports_{std::move(flatpakExports)},
-          applications_{std::move(applications)}, ports_{std::move(ports)} {
+          applications_{std::move(applications)}, ports_{std::move(ports)}, home_{std::move(home)} {
     }
 
     [[nodiscard]] Source source() const override {
@@ -225,6 +226,7 @@ class Provider final : public library::Provider {
     std::vector<std::filesystem::path> flatpakExports_;
     std::filesystem::path applications_;
     KnownPorts ports_;
+    std::filesystem::path home_;
 };
 
 } // namespace opensu::library::own
