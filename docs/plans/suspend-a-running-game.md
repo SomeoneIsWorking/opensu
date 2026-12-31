@@ -90,11 +90,15 @@ that writes and reads its state, and both openSU's `suspend` and `resume` and le
   after an update, is refused with a reason and kept.
 - `suspend` and `resume` only ask; the port does it when its game can and tells the end of each (`suspendDone`, `resumeDone`). Until it
   tells that it went on, the game is still suspended, so a crash on the way loses nothing. Written 2026-12-31, the C++ not built yet.
+- The library can only answer from the game's own frames: a game that stands still never answers. openSU therefore limits the wait
+  itself, then says that the game does not answer and leaves it running.
 - First real port: Zelda 3D, agreed with its session 2026-12-31, after its v0.19.0. A state there is about 27 MB (its session's figure).
 - What ports have in common is a library of its own, `shared/game-suspend` (asked by the user 2026-12-31, through the coordinator;
   public, MIT), which openSU's session owns. Written 2026-12-31 with the answers of Zelda 3D, psxport and Borderlands 2 worked in: the
   state file, parts written and read in pieces, asking the game at a frame boundary, a leave with a fallback, the start that goes on.
   Its tests pass on the PC; no game and no Android device has used it. Left: Android's foreground service, only changed pages.
+- First to do both sides: X-Men Legends II, 2026-12-31 by its session's own report (26 MB, `port_check --suspend` passes; in no release
+  yet). It is the one to try openSU's Suspend game button with.
 - X-Men Legends II (its plan 307) and Borderlands 2 (its plan 0061) plan for the exact moment too, and psxport for every PS1 title in its
   framework. The trials below go on for games that are not ports.
 
