@@ -781,6 +781,28 @@ std::optional<GameMatch> readGameMatch(std::string_view body) {
     return match;
 }
 
+std::string write(const BatteryNews& news) {
+    return json{{"percent", news.percent}, {"plugged", news.plugged}}.dump();
+}
+
+std::optional<BatteryNews> readBatteryNews(std::string_view body) {
+    const std::optional<json> document = objectOf(body);
+    if (!document) {
+        return std::nullopt;
+    }
+    const auto percent = document->find("percent");
+    const auto plugged = document->find("plugged");
+    if (percent == document->end() || !percent->is_number_integer() ||
+        plugged == document->end() || !plugged->is_boolean()) {
+        return std::nullopt;
+    }
+    const auto level = percent->get<std::int64_t>();
+    if (level < 0 || level > 100) {
+        return std::nullopt;
+    }
+    return BatteryNews{static_cast<int>(level), plugged->get<bool>()};
+}
+
 std::string write(const Invitation& invitation) {
     return json{{"game", invitation.game}, {"title", invitation.title}}.dump();
 }

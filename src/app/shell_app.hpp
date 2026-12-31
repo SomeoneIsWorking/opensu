@@ -33,6 +33,7 @@
 #include "audio/sdl_sound_player.hpp"
 #include "audio_devices.hpp"
 #include "background_games.hpp"
+#include "battery_warning.hpp"
 #include "bluetooth_session.hpp"
 #include "breadcrumb_trail.hpp"
 #include "brightness_control.hpp"
@@ -2185,6 +2186,23 @@ class ShellApp final {
             const auto found = std::ranges::find(all, id, &lan::RomImport::Progress::id);
             return found == all.end() ? std::nullopt : std::optional{*found};
         }}};
+    /// Tells of the battery before it is empty, here and on the paired devices.
+    BatteryWarning batteryWarning_{BatteryWarning::Hooks{
+        .show =
+            [this](ui::Notice notice) {
+                shell_.showNotice(std::move(notice));
+            },
+        .drop =
+            [this](const std::string& subject) {
+                shell_.dropNotice(subject);
+            },
+        .tellPeers =
+            [this](const lan::wire::BatteryNews& news) {
+                static_cast<void>(
+                    lan_.askPeers([news](const lan::LanNode& node, const std::stop_token& stop) {
+                        node.tellBattery(stop, news);
+                    }));
+            }}};
     /// Invitations to the online games of fan ports with the SDK, both ways.
     PortInvites portInvites_{PortInvites::Hooks{
         .say =
@@ -2298,6 +2316,11 @@ class ShellApp final {
             .portInvited =
                 [this](const lan::Peer& peer, const lan::wire::PortInvitation& invitation) {
                     portInvites_.received(peer, invitation);
+                    rest_.wake();
+                },
+            .batteryLow =
+                [this](const lan::Peer& peer, const lan::wire::BatteryNews& news) {
+                    batteryWarning_.received(peer.name, news);
                     rest_.wake();
                 },
             .joinAsked =

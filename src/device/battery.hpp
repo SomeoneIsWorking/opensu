@@ -17,9 +17,15 @@ struct BatteryStatus {
     int percent{};
     /// On the charger: charging, or full with the charger still in, which shows the same icon.
     bool charging{false};
+    /// A charger is connected, though it may give less than the machine takes.
+    bool plugged{false};
 
     bool operator==(const BatteryStatus&) const = default;
 };
+
+/// Whether a charger supplies the machine, as the kernel's power supplies under `root` say; false
+/// where the system does not tell it apart from charging.
+[[nodiscard]] bool chargerConnected(const std::filesystem::path& root = "/sys/class/power_supply");
 
 class BatteryReader {
   public:

@@ -204,15 +204,17 @@ std::optional<int> percentOf(std::string_view text) {
 } // namespace
 
 std::optional<device::BatteryStatus> batteryStandInOf(std::string_view text) {
-    constexpr std::string_view charging = ",charging";
-    const bool isCharging = text.ends_with(charging);
-    const std::string_view level =
-        isCharging ? text.substr(0, text.size() - charging.size()) : text;
-    const std::optional<int> percent = percentOf(level);
+    const std::size_t comma = text.find(',');
+    const std::string_view how =
+        comma == std::string_view::npos ? std::string_view{} : text.substr(comma + 1);
+    if (comma != std::string_view::npos && how != "charging" && how != "plugged") {
+        return std::nullopt;
+    }
+    const std::optional<int> percent = percentOf(text.substr(0, comma));
     if (!percent) {
         return std::nullopt;
     }
-    return device::BatteryStatus{*percent, isCharging};
+    return device::BatteryStatus{*percent, how == "charging", !how.empty()};
 }
 
 std::optional<device::WifiStatus> wifiStandInOf(std::string_view text) {

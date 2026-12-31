@@ -3999,6 +3999,7 @@ int ShellApp::run() {
                                                                : std::string{});
         hostFiles_.service(remotePlay_.streaming() ? remotePlay_.game().hostId : std::string{});
         closeAsks_.service();
+        batteryWarning_.service(machine_.battery().get(), std::chrono::steady_clock::now());
         busyHost_.service(library_.games());
         installElsewhere_.service();
         installGames_.service();

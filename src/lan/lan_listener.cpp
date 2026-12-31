@@ -115,7 +115,8 @@ Response LanListener::handle(const Request& request) {
           path == wire::fileAskRoute || path == wire::fileStepRoute || path == wire::closeRoute ||
           path == wire::inviteRoute || path == wire::portInviteRoute ||
           path == wire::joinAskRoute || path == wire::joinAnswerRoute ||
-          path == wire::libraryNewsRoute || path.starts_with(savesPrefix) ||
+          path == wire::libraryNewsRoute || path == wire::batteryRoute ||
+          path.starts_with(savesPrefix) ||
           path == wire::romFileRoute || path == wire::romChunkRoute ||
           path == wire::installFilesRoute || path == wire::profileCopyRoute ||
           path == wire::profileCopyStatusRoute || path == wire::profileUnlinkRoute ||
@@ -166,6 +167,15 @@ Response LanListener::handle(const Request& request) {
         } else if (path == wire::libraryNewsRoute) {
             if (sources_.libraryNews) {
                 sources_.libraryNews();
+            }
+            answer = Response::json(ok, "OK", "{}");
+        } else if (path == wire::batteryRoute) {
+            const std::optional<wire::BatteryNews> news = wire::readBatteryNews(*body);
+            if (!news) {
+                return refused(badRequest, "Bad Request", "not a battery's level");
+            }
+            if (sources_.batteryLow) {
+                sources_.batteryLow(verified->peer, *news);
             }
             answer = Response::json(ok, "OK", "{}");
         } else if (path == wire::profileCopyRoute || path == wire::profileCopyStatusRoute ||

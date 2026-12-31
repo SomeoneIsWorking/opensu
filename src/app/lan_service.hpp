@@ -77,6 +77,8 @@ class LanService {
         decltype(lan::LanNode::Setup::invited) invited;
         /// And to a port's online game; on the listener's thread.
         decltype(lan::LanNode::Setup::portInvited) portInvited;
+        /// A paired peer's battery runs low; on the listener's thread.
+        decltype(lan::LanNode::Setup::batteryLow) batteryLow;
         /// An ask to join passed here, and the answer to one passed on; on the listener's thread.
         decltype(lan::LanNode::Setup::joinAsked) joinAsked;
         decltype(lan::LanNode::Setup::joinAnswered) joinAnswered;

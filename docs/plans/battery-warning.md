@@ -1,7 +1,7 @@
 ---
 id: 670
 title: A warning before the battery is empty, on the screen and on paired devices
-status: planned
+status: in-progress
 created: 2026-12-31
 ---
 
@@ -21,3 +21,6 @@ openSU OS powers the machine off at 8 %, awake or asleep. openSU's part:
 - Nobody at the screen, as while agents work or a game streams to another device: the paired devices get it all the same.
 
 The messages over a game are those of friends' messages (619), one owner for both.
+
+Written 2026-12-31: the cards at 20 % and 12 % and on a charger that gives too little (`src/app/battery_warning.*`), and the same on every
+paired device that is on (`POST /lan/battery`). Left: suspending the game at 10 %, which waits for plan 650.

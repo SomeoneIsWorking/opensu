@@ -106,6 +106,7 @@ void LanService::start() {
                                 .close = hooks_.close,
                                 .invited = hooks_.invited,
                                 .portInvited = hooks_.portInvited,
+                                .batteryLow = hooks_.batteryLow,
                                 .joinAsked = hooks_.joinAsked,
                                 .joinAnswered = hooks_.joinAnswered,
                                 .launchAsked = hooks_.launchAsked,

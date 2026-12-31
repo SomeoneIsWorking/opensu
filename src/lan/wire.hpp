@@ -393,6 +393,17 @@ struct GameMatch {
 
 /// `POST /lan/library/news`: what the caller lists changed, so it is read again.
 inline constexpr std::string_view libraryNewsRoute = "/lan/library/news";
+/// `POST /lan/battery`: the caller's battery runs low, or drains though a charger is connected.
+inline constexpr std::string_view batteryRoute = "/lan/battery";
+struct BatteryNews {
+    /// 0 to 100.
+    int percent{};
+    bool plugged{false};
+
+    bool operator==(const BatteryNews&) const = default;
+};
+[[nodiscard]] std::string write(const BatteryNews& news);
+[[nodiscard]] std::optional<BatteryNews> readBatteryNews(std::string_view body);
 /// `POST /lan/invite`: the host's player invites this openSU to its game running now.
 inline constexpr std::string_view inviteRoute = "/lan/invite";
 struct Invitation {

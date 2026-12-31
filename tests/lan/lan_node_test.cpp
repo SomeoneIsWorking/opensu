@@ -1903,6 +1903,7 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
                                                         .fileAsked = {},
                                                         .fileStepped = {},
                                                         .libraryNews = {},
+                                                        .batteryLow = {},
                                                         .frameGenModules = {},
                                                         .heard = {}},
                               0};

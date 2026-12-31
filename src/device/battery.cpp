@@ -10,7 +10,11 @@ std::optional<BatteryStatus> BatteryReader::read() const {
     }
     int percent = -1;
     const SDL_PowerState state = SDL_GetPowerInfo(nullptr, &percent);
-    return statusOf(state, percent);
+    std::optional<BatteryStatus> status = statusOf(state, percent);
+    if (status) {
+        status->plugged = status->charging || chargerConnected();
+    }
+    return status;
 }
 
 std::optional<BatteryStatus> BatteryReader::statusOf(SDL_PowerState state, int percent) {

@@ -5,10 +5,10 @@ add_library(opensu_device STATIC battery.cpp controller_batteries_sysfs.cpp hand
     power_events_common.cpp ring_lights.cpp xbox_dongles.cpp)
 add_library(opensu::device ALIAS opensu_device)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_sources(opensu_device PRIVATE wii_remotes_sysfs.cpp wifi_sysfs.cpp xbox_dongles_sysfs.cpp
+    target_sources(opensu_device PRIVATE charger_sysfs.cpp wii_remotes_sysfs.cpp wifi_sysfs.cpp xbox_dongles_sysfs.cpp
         power_events_netlink.cpp)
 else()
-    target_sources(opensu_device PRIVATE wii_remotes_none.cpp wifi_none.cpp xbox_dongles_none.cpp
+    target_sources(opensu_device PRIVATE charger_none.cpp wii_remotes_none.cpp wifi_none.cpp xbox_dongles_none.cpp
         power_events_none.cpp)
 endif()
 target_include_directories(opensu_device PUBLIC "${CMAKE_SOURCE_DIR}/src")

@@ -136,6 +136,8 @@ class LanListener {
             fileStepped;
         /// A peer's listing changed; called on the listener's thread.
         std::function<void()> libraryNews;
+        /// A peer's battery runs low, or drains on its charger. Called on the listener's thread.
+        std::function<void(const Peer& peer, const wire::BatteryNews& news)> batteryLow;
         /// The frame generation shaders for a peer, or nothing with why; called on the listener's
         /// thread. Empty answers that this openSU has none.
         std::function<std::optional<std::string>(std::string& why)> frameGenModules;

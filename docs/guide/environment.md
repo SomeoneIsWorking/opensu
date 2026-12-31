@@ -58,7 +58,7 @@ All optional.
 | `OPENSU_EMULATOR_SOURCES` | The address of the emulators' release sources (`assets/emulator_sources.json`, its signature at the same address with `.sig`), for pointing a test run at a stand-in. Only a file signed with openSU's key counts (`tools/emulator_sources.py sign`). |
 | `OPENSU_LIBRETRO_THUMBNAILS` | libretro-thumbnails' root, for pointing a test run at a stand-in. |
 | `OPENSU_STEAM_STAND_IN` | A root standing in for Steam's store, `/cdn`, `/items` (`GetItems`) and `/assets/`, for a test run. |
-| `OPENSU_BATTERY` | The level shown as the system battery, for a test run: `65`, or `65,charging`. The machine's own when unset. |
+| `OPENSU_BATTERY` | The level shown as the system battery, for a test run: `65`, `65,charging`, or `65,plugged` for a charger that gives too little. The machine's own when unset. |
 | `OPENSU_WIFI` | The Wi-Fi shown for a test run where NetworkManager tells none: a signal of `0` to `100`, or `off` for not connected. The machine's own when unset. |
 | `OPENSU_CONTROLLERS` | The controllers Settings lists as connected, for a picture of a test run: names split by `;`, in player order, `=65` or `=65,charging` after one for its battery, `own:` before a handheld's own controls, `held:` before one that has A held. The machine's own when unset. |
 | `OPENSU_GE_PROTON_RELEASE` | The GE-Proton release to install, as GitHub release JSON, for a test run; the latest when unset. |

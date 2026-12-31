@@ -647,6 +647,7 @@ struct Rig {
                                                .close = {},
                                                .invited = {},
                                                .portInvited = {},
+                                               .batteryLow = {},
                                                .joinAsked = {},
                                                .joinAnswered = {},
                                                .launchAsked = {},

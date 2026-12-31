@@ -110,6 +110,7 @@ LanNode::LanNode(Setup setup)
                                          [this] {
                                              wake();
                                          },
+                                     .batteryLow = std::move(setup.batteryLow),
                                      .frameGenModules = std::move(setup.frameGenModules),
                                      .heard = std::move(setup.heard)},
                 setup.port} {
@@ -497,6 +498,16 @@ fs::path LanNode::coverFrom(const std::stop_token& stop, const std::string& host
     fs::path file = coverOf(*host, client, link->secret, token, folder);
     secrets::wipeBytes(link->secret.data(), link->secret.size());
     return file;
+}
+
+void LanNode::tellBattery(const std::stop_token& stop, const wire::BatteryNews& news) const {
+    for (const Sighting& sighting : sightings()) {
+        std::string error;
+        if (book_.find(sighting.id) && !askHost(stop, sighting.id, "POST", wire::batteryRoute,
+                                                wire::write(news), largestNotice, error)) {
+            lucent::info("lan", "{} was not told of the battery: {}", sighting.name, error);
+        }
+    }
 }
 
 bool LanNode::invite(const std::stop_token& stop, const std::string& peerId,

@@ -128,6 +128,11 @@ target_link_libraries(audio_devices_test PRIVATE opensu::app)
 opensu_warnings(audio_devices_test)
 add_test(NAME audio_devices COMMAND audio_devices_test)
 
+add_executable(battery_warning_test battery_warning_test.cpp)
+target_link_libraries(battery_warning_test PRIVATE opensu::app)
+opensu_warnings(battery_warning_test)
+add_test(NAME battery_warning COMMAND battery_warning_test)
+
 add_executable(achievement_watch_test achievement_watch_test.cpp)
 target_link_libraries(achievement_watch_test PRIVATE opensu::app)
 target_compile_definitions(achievement_watch_test PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
