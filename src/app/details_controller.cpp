@@ -152,13 +152,14 @@ ui::GameSettingsView DetailsController::settingsOf(const library::Game& game) co
     if (const std::optional<std::vector<std::string>> changed = hooks_.gameSettings(game)) {
         view.gameSettings = changedText(*changed);
     }
-    if (const std::optional<retro::ResumeHeader> kept =
-            game.source == library::Source::Rom ? hooks_.resume(game) : std::nullopt) {
+    if (const std::optional<retro::ResumeHeader> kept = hooks_.resume(game)) {
         const library::roms::EmulatorEntry* runner = builtInOf(game, catalog);
-        view.resume = runner != nullptr && retro::coreName(runner->core) == kept->core
-                          ? "Resumes from " + ui::momentText(kept->saved)
-                          : "Kept by " + (kept->coreLabel.empty() ? kept->core : kept->coreLabel) +
-                                ", which " + game.title + " does not start on";
+        // A fan port that suspended itself has no core.
+        view.resume =
+            kept->core.empty() || (runner != nullptr && retro::coreName(runner->core) == kept->core)
+                ? "Resumes from " + ui::momentText(kept->saved)
+                : "Kept by " + (kept->coreLabel.empty() ? kept->core : kept->coreLabel) +
+                      ", which " + game.title + " does not start on";
     }
     if (library::linkable(game)) {
         view.linked = true;

@@ -65,6 +65,8 @@ struct GuideContext {
     bool sessionInstalled{false};
     /// The game here can be suspended: Suspend game.
     bool suspends{false};
+    /// By writing down where it is and closing, for which it has to go on first.
+    bool suspendsItself{false};
     /// The game here can take a guest: Invite to play, listing `invitable`.
     bool takesGuests{false};
     std::vector<lan::Peer> invitable{};

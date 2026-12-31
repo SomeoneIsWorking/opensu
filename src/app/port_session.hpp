@@ -47,6 +47,23 @@ class PortSession {
     /// Asks `game` to save or load; false when it does not run with the SDK.
     bool act(const library::Game& game, Act act);
 
+    /// How a `Suspend` came out.
+    struct Suspension {
+        std::string gameId;
+        std::string title;
+        /// Why it was not done; empty when the port wrote down where the game is.
+        std::string refused{};
+        /// It was done a while ago, and the port still runs.
+        bool stillOpen{false};
+    };
+    /// Those since the last call.
+    [[nodiscard]] std::vector<Suspension> takeSuspensions();
+    /// When `game`, closed since, suspended itself; its next start goes on from there.
+    [[nodiscard]] std::optional<std::chrono::system_clock::time_point>
+    suspendedAt(const library::Game& game) const;
+    /// Has the next start of `game` begin as always.
+    void startFresh(const library::Game& game);
+
     /// How `game`'s online game stands; nothing unless it runs and has online play.
     [[nodiscard]] std::optional<port::Online> online(const library::Game& game) const;
     /// The files a friend invited to `game`'s online game may be given; none but while it has a
@@ -87,6 +104,8 @@ class PortSession {
         std::vector<port::Change> changes;
         std::optional<std::vector<port::ModState>> mods{};
         port::ModChanges modChanges{};
+        /// When it suspended itself, in seconds since 1970; nothing once it went on.
+        std::optional<std::int64_t> suspended{};
 
         bool operator==(const Kept&) const = default;
     };
@@ -96,6 +115,10 @@ class PortSession {
         std::optional<std::vector<port::Change>> waiting;
         port::ModChanges modsWaiting{};
         std::string title;
+        /// It was started to go on from where it suspended itself.
+        bool resumes{false};
+        /// When one that suspended itself should have closed.
+        std::optional<std::chrono::steady_clock::time_point> closeBy{};
         /// When a port started into an online game should have connected; nothing once it did.
         std::optional<std::chrono::steady_clock::time_point> startBy;
         /// Its online game as the player was last told of it.
@@ -108,7 +131,7 @@ class PortSession {
     /// The options as they are now: the running port's, else those kept.
     [[nodiscard]] std::vector<port::Option> optionsOf(const std::string& gameId) const;
     void set(const library::Game& game, const port::Option& option, port::Value value);
-    void tell(const std::vector<port::PortLink::Outcome>& outcomes) const;
+    void tell(const std::string& gameId, Running& running);
     void tellOnline(Running& running, const std::optional<port::PortLink::State>& state) const;
 
     std::filesystem::path sockets_;
@@ -117,6 +140,7 @@ class PortSession {
     std::map<std::string, Running, std::less<>> running_;
     /// Each port's file as last read or written.
     mutable std::map<std::string, Kept, std::less<>> kept_;
+    std::vector<Suspension> suspensions_;
     unsigned launches_{0};
 };
 

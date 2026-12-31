@@ -2106,10 +2106,18 @@ std::filesystem::path ShellApp::resumeFileOf(const library::Game& game) const {
 }
 
 std::optional<retro::ResumeHeader> ShellApp::resumeOf(const library::Game& game) const {
-    return retro::readResumeHeader(resumeFileOf(game));
+    if (game.source == library::Source::Rom) {
+        return retro::readResumeHeader(resumeFileOf(game));
+    }
+    const auto suspended = ports_.suspendedAt(game);
+    return suspended ? std::optional{retro::ResumeHeader{.saved = *suspended}} : std::nullopt;
 }
 
-std::string ShellApp::startFresh(const library::Game& game) const {
+std::string ShellApp::startFresh(const library::Game& game) {
+    if (game.source != library::Source::Rom) {
+        ports_.startFresh(game);
+        return {};
+    }
     std::string error;
     static_cast<void>(retro::discardResume(resumeFileOf(game), error));
     return error;
@@ -2360,6 +2368,33 @@ bool ShellApp::closeGameHere(const std::string& id, const std::string& why) {
         gameScreen_.closing();
     }
     return true;
+}
+
+bool ShellApp::suspendsItself(const library::Game& game) const {
+    const std::optional<port::Saves> saves = ports_.saves(game);
+    return saves && saves->suspend;
+}
+
+bool ShellApp::suspendGameHere(const std::string& id) {
+    for (const GameLaunch::Running& here : launches_.games()) {
+        if (here.game.id == id && !here.suspended && suspendsItself(here.game)) {
+            return ports_.act(here.game, port::PortLink::Act::Suspend);
+        }
+    }
+    return launches_.suspend(id);
+}
+
+void ShellApp::followSuspension(const PortSession::Suspension& suspension) {
+    if (suspension.stillOpen) {
+        closeGameHere(suspension.gameId);
+        return;
+    }
+    // One that cannot write itself down now is held in memory, as any other game.
+    if (!suspension.refused.empty() && !launches_.suspend(suspension.gameId)) {
+        shell_.setToast(suspension.refused, true);
+        return;
+    }
+    shell_.setToast(suspension.title + " is suspended and can be resumed", false);
 }
 
 void ShellApp::closeEveryGame() {
@@ -3635,6 +3670,9 @@ bool ShellApp::takeGamePicture() {
 void ShellApp::serviceRequests() {
     const bool launching = launches_.running();
     ports_.service();
+    for (const PortSession::Suspension& each : ports_.takeSuspensions()) {
+        followSuspension(each);
+    }
     std::vector<std::string> playing;
     for (const GameLaunch::Running& here : launches_.games()) {
         playing.push_back(here.game.id);

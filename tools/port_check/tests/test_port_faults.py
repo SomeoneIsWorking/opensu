@@ -12,7 +12,7 @@ PORT = Path(__file__).with_name("faulty_port.py")
 
 def run(fault: str, folder: Path) -> int:
     return main(
-        ["--timeout", "2", "--set", "--saves", "--online", "--"]
+        ["--timeout", "2", "--set", "--saves", "--suspend", "--online", "--"]
         + [sys.executable, str(PORT), fault, str(folder / "options.json")]
     )
 
@@ -44,6 +44,8 @@ def test_a_sound_port_passes(tmp_path: Path) -> None:
         ("shares-outside", "outside its folder"),
         ("never-leaves", "it was left and is waiting"),
         ("no-reason", "without a reason"),
+        ("stays-open", "after it suspended"),
+        ("starts-over", "does not go on"),
     ],
 )
 def test_a_fault_is_found(

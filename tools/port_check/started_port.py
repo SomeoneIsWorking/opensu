@@ -19,7 +19,9 @@ class BrokenPort(Exception):
 
 
 class StartedPort:
-    def __init__(self, command: list[str], timeout: float, changes: list[dict]) -> None:
+    def __init__(
+        self, command: list[str], timeout: float, changes: list[dict], resumes: bool = False
+    ) -> None:
         self._contract = Contract("port", "fromPort")
         self._timeout = timeout
         self._last_id = 0
@@ -39,7 +41,10 @@ class StartedPort:
             raise BrokenPort(f"{command[0]} does not start: {error.strerror}") from error
         try:
             self._connect()
-            self.hello = self.result("hello", {"contracts": [1], "options": changes})
+            hello = {"contracts": [1], "options": changes}
+            if resumes:
+                hello["start"] = {"play": "resume"}
+            self.hello = self.result("hello", hello)
         except BrokenPort:
             self.close()
             raise
@@ -122,6 +127,15 @@ class StartedPort:
         if faults:
             raise BrokenPort(f"{text.decode(errors='replace')[:200]}: {'; '.join(faults)}")
         return line
+
+    def ends(self) -> None:
+        """Waits for the port to close by itself."""
+        try:
+            status = self._process.wait(self._timeout)
+        except subprocess.TimeoutExpired:
+            raise BrokenPort(f"it still runs {self._timeout:g} s after it suspended") from None
+        if status:
+            raise BrokenPort(f"it ended with status {status} after it suspended")
 
     def leave(self) -> None:
         """Closes the socket, after which the game has to go on."""

@@ -509,6 +509,12 @@ void GuideMenuController::runGame(const std::string& id) {
         leave(hooks_.closeGame);
         return;
     }
+    if (id == suspendGameId && context_.suspendsItself) {
+        leave([this] {
+            static_cast<void>(hooks_.suspendGame());
+        });
+        return;
+    }
     if (id == suspendGameId) {
         close();
         if (hooks_.suspendGame()) {

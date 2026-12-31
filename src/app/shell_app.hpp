@@ -465,7 +465,13 @@ class ShellApp final {
     /// The header of the resume state Save and close left of `game` on the built-in runner.
     [[nodiscard]] std::optional<retro::ResumeHeader> resumeOf(const library::Game& game) const;
     /// Throws that state away for Start fresh: empty when it is gone, else why not.
-    [[nodiscard]] std::string startFresh(const library::Game& game) const;
+    [[nodiscard]] std::string startFresh(const library::Game& game);
+    /// Whether the running `game` can write down where it is and close, now.
+    [[nodiscard]] bool suspendsItself(const library::Game& game) const;
+    /// Suspends the game `id` running here: has it suspend itself where it can, else holds it in
+    /// memory. False when it cannot be.
+    bool suspendGameHere(const std::string& id);
+    void followSuspension(const PortSession::Suspension& suspension);
     /// Takes the library down from over the running game, which has the input again.
     void resumeGame();
     /// Marks the library's games with the player's default versions and shows it again.
@@ -3388,7 +3394,9 @@ class ShellApp final {
                         .loginSession = settings_.loginSession,
                         .sessionInstalled =
                             !settings_.loginSession && host_.session && host_.session->installed(),
-                        .suspends = here && launches_.canSuspend(launches_.front().id),
+                        .suspends = here && (launches_.canSuspend(launches_.front().id) ||
+                                             suspendsItself(launches_.front())),
+                        .suspendsItself = here && suspendsItself(launches_.front()),
                         .takesGuests = here && lan_.node() != nullptr && remotePlay_.takesGuests(),
                         .invitable = here ? remotePlay_.notGuests(lan_.announced())
                                           : std::vector<lan::Peer>{},
@@ -3493,7 +3501,7 @@ class ShellApp final {
                 },
             .suspendGame =
                 [this] {
-                    return launches_.suspend(launches_.front().id);
+                    return suspendGameHere(launches_.front().id);
                 },
             .openGameSettings =
                 [this] {

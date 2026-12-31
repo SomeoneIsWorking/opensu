@@ -33,6 +33,11 @@ and starts its online games, however the port was installed. A port started with
    on, turns them on and off and tells why one does not load; `orderMods` is for a port where the order matters. Which are on is
    kept by the port, whose own mod menu keeps working: call `modsChanged()` when it changes something.
 
+8. A port that can write down where the game is, and start from it again, fills `suspend` and `resume` and sets `saves().suspend`
+   while that is possible. `suspend` writes to the port's own folder; close the port once `poll()` has returned. `resume` comes in the
+   first `poll()` of the next start. Then a suspended game takes no memory and outlives a restart of the machine. Without them
+   openSU holds the game in memory instead.
+
 The port stays the owner: `set` keeps the value where the port always keeps it, and the saves are the port's own files. An
 option's id stays the same between versions.
 
@@ -43,6 +48,7 @@ On Windows, a build of its own or one under Wine, `Link` does nothing.
     uv run --frozen python -m tools.port_check -- PROGRAM ARGS...
 
 plays openSU's side against the port and changes nothing. `--set` sets every option to another value and back, and `--saves`
-makes a quick save, loads it and undoes the load; give those a port whose settings and saves may be written. `--online` hosts a
+makes a quick save, loads it and undoes the load; give those a port whose settings and saves may be written. `--suspend` has it suspend itself
+and starts it again from there. `--online` hosts a
 game until there is a code, looks for the files it shares, leaves it and gives a code that is none. `--mods FILE` reads the file
 it describes its mods in and names the mods that lie there; `--set-mods` turns the first one over and back.

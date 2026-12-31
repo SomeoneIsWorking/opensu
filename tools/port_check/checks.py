@@ -22,6 +22,7 @@ class Trying:
     saves: bool = False
     online: bool = False
     mods: bool = False
+    suspend: bool = False
 
 
 def _need(holds: bool, fault: str) -> None:
@@ -121,6 +122,18 @@ def _check_saves(port: StartedPort, report: Report) -> None:
         report("the load is undone")
 
 
+def _check_suspend(start: Start, report: Report) -> None:
+    port = start([])
+    saves = port.result("saves")
+    _need(saves.get("suspend"), f"it cannot suspend itself now: {saves.get('reason', 'no reason')}")
+    port.result("suspend")
+    port.ends()
+    resumed = start([], True)
+    _need("refused" not in resumed.hello, f"it does not go on: {resumed.hello.get('refused')}")
+    resumed.close()
+    report("it suspends itself, closes and goes on at its next start")
+
+
 def _online(port: StartedPort) -> dict | None:
     """Where its online game stands; nothing for a port without one."""
     line = port.ask("online")
@@ -215,7 +228,7 @@ def check(start: Start, trying: Trying, report: Report) -> None:
         _refused(port.ask("set", wrong), "bad_params", f"a value {option['id']} does not allow")
         report("an unknown option and a wrong value are refused")
     saves = port.result("saves")
-    able = [name for name in ("save", "load", "undo_load") if saves[name]]
+    able = [name for name in ("save", "load", "undo_load", "suspend") if saves.get(name)]
     report(f"saves: {', '.join(able) or saves.get('reason', 'nothing now, without a reason')}")
     online = _online(port)
     report(f"online: {online['state'] if online else 'it has none'}")
@@ -234,6 +247,8 @@ def check(start: Start, trying: Trying, report: Report) -> None:
     port.leave()
     port.close()
     report("goes on when openSU closes the socket")
+    if trying.suspend:
+        _check_suspend(start, report)
     if trying.options:
         _check_kept(start, rows)
         report("a change made while it was closed holds, and is kept")

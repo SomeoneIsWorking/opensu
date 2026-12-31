@@ -3,7 +3,7 @@ id: 650
 title: A running game set aside to disk and resumed later
 status: in-progress
 created: 2026-12-30
-updated: 2026-12-30
+updated: 2026-12-31
 ---
 
 # A running game set aside to disk and resumed later
@@ -110,4 +110,6 @@ itself, so that the whole of its memory need not be kept.
 - The Ally has compressed memory for swap and no swap on disk, so a game held there frees less than it had. A swap file is openSU
   OS's to make.
 - Left of the proof: a pad's seat over a hold, holds of hours, a real game through openSU itself. Astro Bot asked of its session.
-- Left to build: Steam-client games, and a game that suspends itself (the SDK).
+- 2026-12-31: step 5 for the SDK, shown in a hidden openSU with the example port: the contract's `suspend` and `resume`, the example port, `port_check --suspend`, Suspend
+  game and Start fresh. Left of it: a guest leaving, a real port, and openSU's own runner behind Suspend game.
+- Left to build: Steam-client games.
