@@ -23,8 +23,9 @@ fallback to holding in memory:
 
 Element 3 written 2026-12-31: the host tells its guest whether the game can be suspended (`PacketKind::Suspend`), the guest asks
 with the same packet, and the session ends once the game has. Close game always closes. Only a guest whose device went quiet and
-did not come back within the seat's two minutes leaves the game suspended, or closed where it cannot be. Not seen in the
-product yet.
+did not come back within the seat's two minutes leaves the game suspended, or closed where it cannot be. Seen with two
+hidden openSUs and the example port: suspended from the guest's Guide, resumed, closed. Installed on the Ally 2026-12-31; on the PC at
+its next start.
 
 Written 2026-12-31: 1 to 3. The page says when it resumes from and offers Start fresh, as after Save and close. A tile in a grid has
 a moon where a game playing on its host has its triangle; the layouts with plain covers say Suspended under the title. Now playing
@@ -43,10 +44,11 @@ Trials on a graphics card wait until nobody plays on that machine.
 
 All three came back on the Ally, 2026-12-31, hidden, each written to disk, ended and restored on the same boot, its pictures looked at:
 the window (81 MB; the step before had left Xwayland out, and SELinux refuses Xwayland's own label), a native Super Metroid port with
-its sound (290 MB), and Cuphead FPS, a Unity game under GE-Proton11-20 with DXVK (609 MB; it had no sound output in the trial). Wine watches
+its sound (290 MB), and Cuphead FPS, a Unity game under GE-Proton11-20 with DXVK (609 MB), with its music and also on ntsync. Wine watches
 its written memory through a userfaultfd, which the plugin now makes again. Left before it can be in openSU:
 
-1. Sound of a Windows game; Wine's fsync, and ntsync where the kernel has it; a big game; after a restart of the computer.
+1. A big game (Supraland was tried and quits by itself in the trial's bare prefix, before anything is saved); Wine's fsync; after a
+   restart of the computer.
 2. The game in openSU's own picture and sound rather than in a hidden Gamescope and sound server of its own: these are saved with the
    game, so they have to let go of the screen and the speakers before and take hold again after.
 3. A process number that is taken when the game comes back: a PID namespace per game.
