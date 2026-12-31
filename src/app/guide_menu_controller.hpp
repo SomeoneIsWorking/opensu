@@ -208,6 +208,8 @@ class GuideMenuController final : public ui::RowActions {
     /// The row the menu opens on: Answer while a message waits, the place shown, or the game's
     /// first.
     [[nodiscard]] std::string firstFocus() const;
+    /// The highlight goes from an answered message to where the menu would open without one.
+    void leaveMessage();
     /// Sleep, Restart, Shut down and the way out of openSU.
     [[nodiscard]] std::vector<ui::SettingsRow> power() const;
     /// The paired openSUs on the LAN that are not in the game here.

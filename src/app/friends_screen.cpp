@@ -323,7 +323,7 @@ void FriendScreen::addPerson(tk::Column& column, const tk::Theme& theme, const F
     if (way == Way::Install) {
         muted(column, "Install the game to join.");
     } else if (way == Way::NotOwned) {
-        muted(column, "The game isn't in your library, so you can't join.");
+        muted(column, "Joining takes the game, which is not in the library.");
     }
     if (game == nullptr) {
         addSilence(column);
@@ -353,7 +353,7 @@ void FriendScreen::addSilence(tk::Column& column) {
     const bool silenced = controller_.silenced(who_);
     column.add<tk::Toggle>(
         "friend/notify",
-        tk::Item::Text{"Notify me of messages", silenced ? "" : "New ones show in the corner"},
+        tk::Item::Text{"New messages in the corner", ""},
         !silenced, [this, silenced](bool) {
             controller_.silence(who_, !silenced);
         });

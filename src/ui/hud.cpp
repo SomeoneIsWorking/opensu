@@ -502,6 +502,11 @@ void Hud::drawHints(Canvas& canvas) {
                  });
 }
 
+std::optional<float> Hud::endHintsTop() const {
+    const std::optional<PromptPanel> panel = promptPanel(endPrompts(hints_), true);
+    return panel ? std::optional{panel->body.y} : std::nullopt;
+}
+
 std::optional<Hud::PromptPanel> Hud::promptPanel(const std::vector<Prompt>& prompts,
                                                  bool atEnd) const {
     if (prompts.empty()) {

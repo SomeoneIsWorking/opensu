@@ -183,6 +183,8 @@ class Hud {
     void drawTopBar(Canvas& canvas, const TopBarHover& hover);
     /// The corner prompts, kept in a layer over their panels.
     void drawHints(Canvas& canvas);
+    /// The top of the hints at the right; nothing while there are none.
+    [[nodiscard]] std::optional<float> endHintsTop() const;
     /// The toast, centred low on the screen and kept above `floor`, the top of what the shell
     /// draws along the bottom edge (the dock).
     void drawToast(Canvas& canvas, float floor) const;

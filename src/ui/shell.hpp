@@ -452,7 +452,8 @@ class Shell {
     /// The volume display, while shown or fading out, over the shell or a game.
     void drawVolume(Canvas& canvas, Point size);
     /// The notice up.
-    void drawNotice(Canvas& canvas, Point size);
+    /// Over the button hints when they are `hinted` there.
+    void drawNotice(Canvas& canvas, Point size, bool hinted);
     /// The held modifier's chords, while shown or fading out.
     void drawChordHint(Canvas& canvas, Point size);
     /// A remote game's picture over black, whole and centred, and the pad's pointer over it.

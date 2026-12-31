@@ -343,9 +343,13 @@ void Shell::drawVolume(Canvas& canvas, Point size) {
     }
 }
 
-void Shell::drawNotice(Canvas& canvas, Point size) {
+void Shell::drawNotice(Canvas& canvas, Point size, bool hinted) {
     if (notices_.visible(now_)) {
-        noticePainter_.paint(canvas, notices_.shown(), size, dp(), safe_, notices_.look(now_));
+        gpu2d::ui::Insets clear = safe_;
+        if (const std::optional<float> top = hud_.endHintsTop(); hinted && top) {
+            clear.bottom = size.y - *top;
+        }
+        noticePainter_.paint(canvas, notices_.shown(), size, dp(), clear, notices_.look(now_));
     }
 }
 
@@ -515,7 +519,7 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
         navigator.paintChrome(canvas, mappingChrome_);
         navigator.paintChrome(canvas, keyboardChrome_);
         drawVolume(canvas, size);
-        drawNotice(canvas, size);
+        drawNotice(canvas, size, navigator.pagesVisible());
         drawChordHint(canvas, size);
         navigator.paintChrome(canvas, edgeGuide_);
         hud_.drawToast(canvas, keyboardChrome_.top());
@@ -547,7 +551,7 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
     navigator.paintChrome(canvas, mappingChrome_);
     navigator.paintChrome(canvas, keyboardChrome_);
     drawVolume(canvas, size);
-    drawNotice(canvas, size);
+    drawNotice(canvas, size, true);
     drawChordHint(canvas, size);
     navigator.paintChrome(canvas, edgeGuide_);
     hud_.drawToast(canvas, toastFloor);

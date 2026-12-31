@@ -112,7 +112,11 @@ bool GuideMenuController::inFront() const {
 void GuideMenuController::service() {
     const bool front = inFront();
     if (covered_ && front) {
+        const bool told = context_.message.has_value();
         context_ = hooks_.context();
+        if (told && !context_.message) {
+            leaveMessage();
+        }
         read();
     }
     covered_ = isOpen() && !front;
@@ -355,6 +359,11 @@ std::string GuideMenuController::firstFocus() const {
     return place == nullptr ? std::string{} : rowOf(*place);
 }
 
+void GuideMenuController::leaveMessage() {
+    // Else the row that comes to stand where the message was has it: Suspend game.
+    static_cast<void>(navigator_.focus(context_.inGame ? std::string{resumeId} : firstFocus()));
+}
+
 std::vector<SettingsRow> GuideMenuController::power() const {
     std::vector<SettingsRow> rows;
     if (context_.turnsScreenOff) {
@@ -487,6 +496,7 @@ void GuideMenuController::run(const std::string& id, int step) {
     if (id == markReadId && context_.message) {
         hooks_.markRead(context_.message->friendId);
         context_.message.reset();
+        leaveMessage();
     } else if (id == resumeId) {
         leave(hooks_.resume);
     } else if (id == keyboardId) {
