@@ -83,6 +83,7 @@ def main() -> None:
     if fault == "ends":
         sys.exit(3)
     line = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    starting = fault in ("still-starting", "never-ready")
     if fault != "stays-away":
         line.connect(os.environ["OPENSU_PORT_SOCKET"])
         for text in line.makefile("r", encoding="utf-8"):
@@ -93,7 +94,13 @@ def main() -> None:
                 continue
             line.sendall(b'{"changed": "saves"}\n')
             said = {"id": asked["id"], **answer(fault, kept, asked)}
+            early = starting and asked["request"] == "saves"
+            if early:
+                said["result"] |= {"suspend": False, "reason": "The game is still starting."}
             line.sendall(json.dumps(said).encode() + b"\n")
+            if early and fault == "still-starting":
+                starting = False
+                line.sendall(b'{"changed": "saves"}\n')
             if "start" in asked.get("params", {}) and fault != "never-tells":
                 line.sendall(b'{"changed": "resume"}\n')
             if asked["request"] == "suspend":

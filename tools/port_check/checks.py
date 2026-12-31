@@ -122,10 +122,26 @@ def _check_saves(port: StartedPort, report: Report) -> None:
         report("the load is undone")
 
 
+def _await_suspendable(port: StartedPort) -> None:
+    """Until it can suspend itself, which a game that still starts tells with `changed: saves`."""
+    reason = ""
+
+    def can(saves: dict) -> bool:
+        nonlocal reason
+        reason = saves.get("reason", "no reason")
+        return bool(saves.get("suspend"))
+
+    try:
+        port.until("saves", port.result("saves"), can)
+    except BrokenPort as error:
+        if not reason:
+            raise
+        raise BrokenPort(f"it cannot suspend itself: {reason} ({error})") from error
+
+
 def _check_suspend(start: Start, report: Report) -> None:
     port = start([])
-    saves = port.result("saves")
-    _need(saves.get("suspend"), f"it cannot suspend itself now: {saves.get('reason', 'no reason')}")
+    _await_suspendable(port)
     port.result("suspend")
     refused = port.told("suspend")
     _need(not refused, f"it does not suspend itself: {refused}")

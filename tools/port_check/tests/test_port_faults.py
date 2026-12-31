@@ -21,6 +21,16 @@ def test_a_sound_port_passes(tmp_path: Path) -> None:
     assert run("none", tmp_path) == 0
 
 
+def test_a_port_that_can_suspend_only_once_started_passes(tmp_path: Path) -> None:
+    assert (
+        main(
+            ["--timeout", "2", "--suspend", "--", sys.executable, str(PORT), "still-starting"]
+            + [str(tmp_path / "options.json")]
+        )
+        == 0
+    )
+
+
 @pytest.mark.parametrize(
     ("fault", "told"),
     [
@@ -48,6 +58,7 @@ def test_a_sound_port_passes(tmp_path: Path) -> None:
         ("starts-over", "does not go on"),
         ("never-tells", "the end of resume"),
         ("disk-full", "The disk is full."),
+        ("never-ready", "The game is still starting."),
     ],
 )
 def test_a_fault_is_found(
