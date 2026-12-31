@@ -803,6 +803,7 @@ struct Rig {
                                       .nightLight = app::nightLightSupported(),
                                       .blocksSleep = false,
                                       .turnsScreenOff = false,
+                                      .suspendsGames = false,
                                       .loginSession = false,
                                       .onCharger = {},
                                       .shownScreen =

@@ -249,6 +249,8 @@ class RemotePlay {
     [[nodiscard]] bool takesGuests() const;
     /// The guests of the game here, in join order. Main loop only.
     [[nodiscard]] std::vector<lan::Peer> guests() const;
+    /// When one of them last played, of those whose stream runs. Main loop only.
+    [[nodiscard]] std::optional<std::chrono::steady_clock::time_point> guestsPlayed() const;
     /// `peers` without the guests of the game here. Main loop only.
     [[nodiscard]] std::vector<lan::Peer> notGuests(std::vector<lan::Peer> peers) const;
     /// Whether the one guest there is had the game started for it, so it closes as it goes. Main
@@ -584,6 +586,9 @@ class RemotePlay {
     /// Suspends the hosted game once no one plays it, moving it to `suspended_`, and has it go on
     /// once someone does. Holding `hostMutex_`.
     void followPlayers();
+    /// When a guest whose stream runs last played; nothing without one. Holding `hostMutex_`.
+    [[nodiscard]] static std::optional<std::chrono::steady_clock::time_point>
+    lastPlayed(const Hosted& hosted);
     /// Suspends the hosted game once its players let it be for `Hooks::idleLimit`, their streams
     /// ended and their seats held, and warns them before; whether it did. Holding `hostMutex_`.
     [[nodiscard]] bool suspendIdle(Hosted& hosted);

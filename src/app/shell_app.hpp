@@ -90,6 +90,7 @@
 #include "host_services.hpp"
 #include "hosted_input.hpp"
 #include "hosted_picture.hpp"
+#include "idle_game.hpp"
 #include "input/keyboard_bindings.hpp"
 #include "install_elsewhere.hpp"
 #include "install_games_controller.hpp"
@@ -364,6 +365,8 @@ class ShellApp final {
     /// Takes the pass's pad events and lets the screen go off or come back: a touch that only
     /// wakes it is dropped before anything but Swap screens acts on it.
     void followScreenOff();
+    /// Asks whether anyone still plays the game here, and suspends it when nobody answers.
+    void followIdleGame(bool touched);
     /// Pad events, noting the pad as the device in use.
     void handlePads();
     /// The window's pointer this frame. Main loop only.
@@ -1719,6 +1722,9 @@ class ShellApp final {
                            openNightLightOutput(settings_.loginSession,
                                                 environment_.insideGamescope,
                                                 environment_.gamescopeWaylandDisplay)};
+    IdleGame idleGame_{shell_.screens().navigator(), sounds_, [this](const std::string& id) {
+                           return suspendGameHere(id);
+                       }};
     SuspendedMemory suspendedMemory_{[this](const std::string& id) {
         return launches_.groupFolder(id);
     }};
@@ -3306,6 +3312,7 @@ class ShellApp final {
                                  .nightLight = nightLightSupported(),
                                  .blocksSleep = host_.sleep != nullptr,
                                  .turnsScreenOff = screenOff_.offered(),
+                                 .suspendsGames = hostsGames_,
                                  .loginSession = settings_.loginSession,
                                  .onCharger =
                                      [this] {

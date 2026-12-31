@@ -314,7 +314,7 @@ std::optional<ui::SettingsCategory> SettingsController::machinePage(std::string_
              SystemControl::Screen});
     } else if (page == devicesPerformancePage) {
         add({SystemControl::PowerProfile, SystemControl::KeepAwake, SystemControl::ScreenOffAfter,
-             SystemControl::Readings});
+             SystemControl::SuspendIdle, SystemControl::Readings});
     }
     if (rows.empty()) {
         return std::nullopt;

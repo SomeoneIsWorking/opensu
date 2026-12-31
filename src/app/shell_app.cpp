@@ -1324,8 +1324,21 @@ void ShellApp::typeIntoField(const input::TextInput& typed) {
     }
 }
 
+void ShellApp::followIdleGame(bool touched) {
+    IdleGame::Pass pass{.touched = touched, .guest = remotePlay_.guestsPlayed()};
+    // One played from another device is timed by its stream (`RemotePlay::suspendIdle`).
+    if (hostsGames_ && launches_.running() && !remotePlay_.streaming() &&
+        remotePlay_.playedFrom().empty()) {
+        pass.gameId = launches_.front().id;
+        pass.title = launches_.front().title;
+        pass.limit = std::chrono::minutes{preferences_.values().suspendIdleHere};
+    }
+    idleGame_.follow(pass, IdleGame::Clock::now());
+}
+
 void ShellApp::followScreenOff() {
     padEvents_ = pads_->takeEvents();
+    followIdleGame(window_->touched() || std::ranges::any_of(padEvents_, &gamepad::Event::pressed));
     const ScreenOff::Pass pass{.pads = padEvents_,
                                .touched = window_->touched(),
                                .held = window_->held(),

@@ -15,8 +15,8 @@ It stands on suspending a running game ([650](suspend-a-running-game.md)), which
 
 ## Design
 
-- Two settings beside each other, each Off or a time: **Suspend idle streamed games** and **Suspend idle games on this device**. The
-  first is the host's own, for the games it runs for others. The second starts as Off.
+- Two settings, each Off or a time: **Suspend idle streamed games** (Network › Streaming), the host's own, for the games it runs
+  for others, and **Suspend idle games** (Performance), for those played on the device itself, which starts as Off.
 - Idle is no input from any player of the game: buttons, sticks past their dead zone, touch, mouse, keyboard. One player who still plays
   keeps it going for all.
 - A minute before, the screen says so, on the friend's device as well, and any press keeps the game going. That press does not reach the game.
@@ -30,5 +30,6 @@ It stands on suspending a running game ([650](suspend-a-running-game.md)), which
 - Streamed games, 2026-12-30: built, 15 minutes to start with (`suspendIdleStreamed`, Settings › Network › Streaming); how it works is
   in [lan.md](../design/lan.md), "An idle game".
 - Not known to it: somebody at the host who plays along on a pad there in a game started for a guest.
-- Left: games on this device. openSU counts the pads' input there (`input::LastDevice::inputs`), but a keyboard and mouse go straight to
-  the game's own window, so it cannot tell yet that somebody plays with those.
+- Games on this device, 2026-12-31 (`suspendIdleHere`, `app/idle_game`): openSU's window has the keyboard, the mouse and the
+  fingers of a game on its stage, and it hears every pad. A minute before, "Still playing?" comes up over the game, which gets
+  nothing of the press that answers it. Guests in the game count as players. Offered where openSU has its stage (Linux).

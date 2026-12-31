@@ -37,6 +37,8 @@ enum class SystemControl : std::uint8_t {
     KeepAwake,
     /// When the untouched screen turns off by itself.
     ScreenOffAfter,
+    /// When an idle game played here is suspended.
+    SuspendIdle,
     /// What the machine runs at now and the power limits in force, as Info rows.
     Readings,
     InterfaceSize,
@@ -63,6 +65,8 @@ class SystemControls final : public ui::RowActions {
         bool blocksSleep;
         /// openSU can turn the screen off (`ScreenOff::offered`).
         bool turnsScreenOff;
+        /// openSU can suspend a game, and hears every input of one played here.
+        bool suspendsGames;
         /// openSU is the login session, where its own night light shows.
         bool loginSession;
         /// Whether the machine is on its charger; nothing for one without a battery.
@@ -121,6 +125,7 @@ class SystemControls final : public ui::RowActions {
     bool nightLight_;
     bool blocksSleep_;
     bool turnsScreenOff_;
+    bool suspendsGames_;
     bool loginSession_;
     std::function<SizedScreen()> shownScreen_;
     Hooks hooks_;

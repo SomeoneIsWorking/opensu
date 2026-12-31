@@ -6,6 +6,7 @@
 #include <iterator>
 #include <utility>
 
+#include "idle_times.hpp"
 #include "interface_size_setting.hpp"
 #include "lucent/log.h"
 #include "screen_orientation.hpp"
@@ -24,6 +25,7 @@ constexpr const char* muteId = "system.mute";
 constexpr const char* brightnessId = "system.brightness";
 constexpr const char* keepAwakeId = "system.keepAwake";
 constexpr const char* screenOffAfterId = "system.screenOffAfter";
+constexpr const char* suspendIdleId = "system.suspendIdle";
 constexpr const char* scaleId = "system.scale";
 constexpr const char* nightLightId = "system.nightLight";
 constexpr const char* screenId = "system.screen";
@@ -31,18 +33,6 @@ constexpr std::string_view readingPrefix{"system.reading."};
 
 /// The minutes offered until the untouched screen turns off; 0 for never.
 constexpr std::array<int, 7> screenOffTimes{1, 2, 5, 10, 15, 30, 0};
-
-/// The time offered nearest to the saved one, which the settings file may hold as any other.
-int screenOffTimeOf(const settings::Settings& values) {
-    if (values.screenOffAfter == 0) {
-        return 0;
-    }
-    const auto end = screenOffTimes.end() - 1;
-    const auto found = std::find_if(screenOffTimes.begin(), end, [&values](int minutes) {
-        return minutes >= values.screenOffAfter;
-    });
-    return found == end ? *(end - 1) : *found;
-}
 
 std::string screenOffLabel(int minutes) {
     if (minutes == 0) {
@@ -99,8 +89,9 @@ SystemControls::SystemControls(Services services, Hooks hooks)
              {.refused = hooks.refused, .allowRootHelper = std::move(hooks.allowRootHelper)}},
       sensors_{services.sensors}, preferences_{services.preferences}, lights_{services.lights},
       nightLight_{services.nightLight}, blocksSleep_{services.blocksSleep},
-      turnsScreenOff_{services.turnsScreenOff}, loginSession_{services.loginSession},
-      shownScreen_{std::move(services.shownScreen)}, hooks_{std::move(hooks)} {
+      turnsScreenOff_{services.turnsScreenOff}, suspendsGames_{services.suspendsGames},
+      loginSession_{services.loginSession}, shownScreen_{std::move(services.shownScreen)},
+      hooks_{std::move(hooks)} {
 }
 
 std::vector<ui::SettingsRow> SystemControls::readingRows() const {
@@ -178,6 +169,8 @@ bool SystemControls::offered(SystemControl setting) const {
         return blocksSleep_;
     case SystemControl::ScreenOffAfter:
         return turnsScreenOff_;
+    case SystemControl::SuspendIdle:
+        return suspendsGames_;
     case SystemControl::Readings:
         return reading_.get().has_value() || (power && !power->limits.empty());
     case SystemControl::InterfaceSize:
@@ -225,11 +218,19 @@ std::vector<SettingsRow> SystemControls::rows(SystemControl setting) const {
         return {ui::makeToggle(keepAwakeId, "Keep awake",
                                "No sleep by itself. The screen still turns off", values.keepAwake)};
     case SystemControl::ScreenOffAfter:
-        return {
-            ui::makeChoice(screenOffAfterId, "Screen turns off",
-                           "When nobody touches the machine. What runs goes on, and the "
-                           "first touch only brings the screen back",
-                           ui::optionsOf(screenOffTimes, screenOffTimeOf(values), screenOffLabel))};
+        return {ui::makeChoice(screenOffAfterId, "Screen turns off",
+                               "When nobody touches the machine. What runs goes on, and the "
+                               "first touch only brings the screen back",
+                               ui::optionsOf(screenOffTimes,
+                                             offeredTime(screenOffTimes, values.screenOffAfter),
+                                             screenOffLabel))};
+    case SystemControl::SuspendIdle:
+        return {ui::makeChoice(
+            suspendIdleId, "Suspend idle games",
+            "A game played on this device, once nobody has touched it for this long. It asks a "
+            "minute before, and Resume goes on where it was",
+            ui::optionsOf(idleGameTimes, offeredTime(idleGameTimes, values.suspendIdleHere),
+                          idleGameLabel))};
     case SystemControl::Readings:
         return readingRows();
     case SystemControl::InterfaceSize:
@@ -273,7 +274,11 @@ void SystemControls::run(const std::string& id, int step) {
         preferences_.save();
     } else if (id == screenOffAfterId) {
         const std::vector<int> all{screenOffTimes.begin(), screenOffTimes.end()};
-        values.screenOffAfter = ui::stepped(all, screenOffTimeOf(values), step);
+        values.screenOffAfter = ui::stepped(all, offeredTime(all, values.screenOffAfter), step);
+        preferences_.save();
+    } else if (id == suspendIdleId) {
+        const std::vector<int> all{idleGameTimes.begin(), idleGameTimes.end()};
+        values.suspendIdleHere = ui::stepped(all, offeredTime(all, values.suspendIdleHere), step);
         preferences_.save();
     } else if (id == screenId) {
         values.portrait = !values.portrait;

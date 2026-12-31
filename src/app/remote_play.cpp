@@ -664,6 +664,21 @@ std::vector<lan::Peer> RemotePlay::guests() const {
     return peers;
 }
 
+std::optional<std::chrono::steady_clock::time_point> RemotePlay::guestsPlayed() const {
+    const std::lock_guard lock{hostMutex_};
+    return hosted_ ? lastPlayed(*hosted_) : std::nullopt;
+}
+
+std::optional<Clock::time_point> RemotePlay::lastPlayed(const Hosted& hosted) {
+    std::optional<Clock::time_point> played;
+    for (const std::unique_ptr<Guest>& guest : hosted.guests) {
+        if (guest->stream) {
+            played = std::max(played, std::optional{guest->watch.lastPlayed()});
+        }
+    }
+    return played;
+}
+
 std::vector<lan::Peer> RemotePlay::notGuests(std::vector<lan::Peer> peers) const {
     const std::vector<lan::Peer> playing = guests();
     std::erase_if(peers, [&playing](const lan::Peer& peer) {
@@ -1059,12 +1074,7 @@ bool RemotePlay::suspendIdle(Hosted& hosted) {
         return false;
     }
     const Clock::time_point now = Clock::now();
-    Clock::time_point played;
-    for (const std::unique_ptr<Guest>& guest : hosted.guests) {
-        if (guest->stream) {
-            played = std::max(played, guest->watch.lastPlayed());
-        }
-    }
+    const Clock::time_point played = lastPlayed(hosted).value_or(now);
     const std::chrono::minutes limit = hooks_.idleLimit();
     const stream::Idleness idleness = stream::idlenessOf(now - played, limit);
     if (idleness == stream::Idleness::Played ||

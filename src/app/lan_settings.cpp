@@ -1,12 +1,12 @@
 #include "lan_settings.hpp"
 
 #include <algorithm>
-#include <array>
 #include <memory>
 #include <vector>
 
 #include "gpu2d/ui/screen.hpp"
 
+#include "idle_times.hpp"
 #include "lan/dns_sd.hpp"
 #include "lan/peer_book.hpp"
 #include "lan_profiles.hpp"
@@ -27,31 +27,6 @@ constexpr std::string_view pairPrefix = "lan.pair.";
 constexpr std::string_view forgetPrefix = "lan.forget.";
 constexpr std::string_view copyPrefix = "lan.copy.";
 constexpr std::string_view nameCardId = "lan-name";
-
-/// The minutes offered until an idle streamed game is suspended; 0 for never.
-constexpr std::array<int, 6> idleTimes{10, 15, 30, 60, 120, 0};
-
-/// The time offered nearest to the saved one, which the settings file may hold as any other.
-int idleTimeOf(const settings::Settings& values) {
-    if (values.suspendIdleStreamed == 0) {
-        return 0;
-    }
-    const auto end = idleTimes.end() - 1;
-    const auto found = std::find_if(idleTimes.begin(), end, [&values](int minutes) {
-        return minutes >= values.suspendIdleStreamed;
-    });
-    return found == end ? *(end - 1) : *found;
-}
-
-std::string idleLabel(int minutes) {
-    if (minutes == 0) {
-        return "Off";
-    }
-    if (minutes < 60) {
-        return "After " + std::to_string(minutes) + " minutes";
-    }
-    return minutes == 60 ? "After an hour" : "After " + std::to_string(minutes / 60) + " hours";
-}
 
 std::string rowOf(std::string_view prefix, const std::string& peerId) {
     return std::string{prefix} + peerId;
@@ -147,7 +122,9 @@ ui::SettingsRow LanSettings::idleRow() const {
         std::string{idleId}, "Suspend idle streamed games",
         "A game another device plays from here, once nobody has touched it for this long. It "
         "warns a minute before, and Resume goes on where it was",
-        ui::optionsOf(idleTimes, idleTimeOf(preferences_.values()), idleLabel));
+        ui::optionsOf(idleGameTimes,
+                      offeredTime(idleGameTimes, preferences_.values().suspendIdleStreamed),
+                      idleGameLabel));
 }
 
 bool LanSettings::owns(const std::string& id) {
@@ -158,8 +135,9 @@ bool LanSettings::owns(const std::string& id) {
 void LanSettings::run(const std::string& id, int step) {
     if (id == idleId) {
         settings::Settings& values = preferences_.values();
-        const std::vector<int> all{idleTimes.begin(), idleTimes.end()};
-        values.suspendIdleStreamed = ui::stepped(all, idleTimeOf(values), step);
+        const std::vector<int> all{idleGameTimes.begin(), idleGameTimes.end()};
+        values.suspendIdleStreamed =
+            ui::stepped(all, offeredTime(all, values.suspendIdleStreamed), step);
         preferences_.save();
         return;
     }
