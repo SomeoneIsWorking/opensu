@@ -298,7 +298,7 @@ library: it is read each time the library loads, so a new file adds a game and a
 it. Settings › Library lists each folder with Remove, which forgets that one and leaves its files. On Windows it takes the `.lnk` and `.url` shortcuts in the folder and one `.exe` from each
 immediate subfolder; on Linux its `.desktop` entries and programs, and one program, Windows `.exe`s
 included, from each immediate subfolder; on macOS its `.app` bundles and those one folder down. A
-game is named by its shortcut, else by its folder or the program's version info. Hide game works on
+game is named by its shortcut, else by its folder or the program's version info. Hide game, under More on every game's page, works on
 these, and so does Rename (every game has it in Game settings, under Name and artwork); Change file and Remove do not, as the file is what keeps
 the game there.
 

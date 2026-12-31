@@ -154,6 +154,16 @@ struct Fixture {
         // A download left with most of it never written.
         write(root / "PSX CHD" / "Mega Man 8 (USA).chd");
         fs::resize_file(root / "PSX CHD" / "Mega Man 8 (USA).chd", 1U << 20U);
+        // Copies of unfinished downloads: one ends before its block map at 0x4000, one starts
+        // blank.
+        std::string header(4096, '\1');
+        header.replace(0, 56,
+                       std::string{"MComprHD\0\0\0\x7c\0\0\0\5", 16} + std::string(40, '\0'));
+        header[46] = '\x40';
+        header[55] = '\x7c';
+        std::ofstream{root / "PSX CHD" / "Croc 2 (USA).chd", std::ios::binary} << header;
+        std::ofstream{root / "PSX CHD" / "Strider (USA).chd", std::ios::binary}
+            << std::string(4096, '\0');
         write(root / "GameBoy" / "Final Fantasy Adventure (USA).gb");
         write(root / "GameBoy" / "Final Fantasy Adventure DX (USA).ips");
         write(root / "Switch" / "Kirby Star Allies" /
@@ -351,6 +361,8 @@ void providerLists(const Fixture& f) {
            "an empty file, not downloaded yet, is no game, and neither is a hidden one");
     expect(find(games, "Mega Man 8") == nullptr,
            "a compressed image with holes, a download not finished, is no game");
+    expect(find(games, "Croc 2") == nullptr && find(games, "Strider") == nullptr,
+           "nor is a disc image cut off before its end, or one that starts blank");
     const Game* returns = find(games, "Donkey Kong Country Returns");
     const Game* galaxy = find(games, "Super Mario Galaxy");
     const Game* unreadDisc = find(games, "Unread");

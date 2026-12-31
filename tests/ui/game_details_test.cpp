@@ -62,12 +62,12 @@ bool settingsOffer(const GameDetails& details, std::string_view gameId,
     });
 }
 
-/// Whether More has only what installs a version, lists the ports, or takes one away.
+/// Whether More has only what installs a version, lists the ports, hides the game or removes one.
 bool moreChoosesAddsOrRemoves(const GameDetails& details) {
     return std::ranges::all_of(details.more, [](const SettingsRow& row) {
         const std::string id = copyRowOf(row.id).id;
         return id == detailsDefaultId || id == detailsInstallId || id == detailsPortsId ||
-               id == detailsUninstallId || id == detailsRemoveId;
+               id == detailsHiddenId || id == detailsUninstallId || id == detailsRemoveId;
     });
 }
 
@@ -98,6 +98,7 @@ Game kirby(bool edenInstalled) {
     game.id = "rom:/r/Kirby.nsp";
     game.source = Source::Rom;
     game.sourceId = "switch";
+    game.file = "/r/Kirby.nsp";
     game.title = "Kirby";
     game.installed = true;
     game.emulatorOptions = {
@@ -148,7 +149,7 @@ void ownedInTwoStores() {
     const GameDetails details =
         detailsOf(steam, GameMarks{.hidden = false}, now, {}, false, {}, copies);
     expect(details.launch.label == "Play (Steam)", "the top copy's Play leads");
-    expect(moreChoosesAddsOrRemoves(details) && details.more.size() == 2,
+    expect(moreChoosesAddsOrRemoves(details) && details.more.size() == 3,
            "More installs the one that is not here and uninstalls the one that is");
     expect(settingsOffer(details, steam.id,
                          {detailsMatchId, detailsArtworkId, detailsRenameId, detailsVerifyId}),
@@ -164,7 +165,7 @@ void ownedInTwoStores() {
     const GameDetails nothing =
         detailsOf(away, GameMarks{.hidden = false}, now, {}, false, {}, uninstalled);
     expect(nothing.launch.label == "Install (Steam)" &&
-               labelsOf(nothing.more) == std::vector<std::string>{"Install (Epic)"},
+               labelsOf(nothing.more) == std::vector<std::string>{"Install (Epic)", "Hide game"},
            "with nothing installed More offers the other version's Install and nothing to remove");
     epic.installed = true;
     epic.updateAvailable = true;
@@ -186,7 +187,7 @@ void ownedInTwoStores() {
     otherRom.id = "rom:other";
     const GameDetails discs =
         detailsOf(rom, GameMarks{}, now, {}, false, {}, {{rom, false, {}}, {otherRom, false, {}}});
-    expect(discs.more.size() == 1 && copyRowOf(discs.more[0].id).id == detailsDefaultId &&
+    expect(copyRowOf(discs.more[0].id).id == detailsDefaultId &&
                copyRowOf(discs.more[0].id).gameId == "rom:other" &&
                actionOf(discs, detailsMoreId) != nullptr,
            "More makes another version the default where nothing can be installed or removed");
@@ -205,8 +206,8 @@ void storeGame() {
     expect(valueOf(details, "Play time") == "2 h 5 min", "play time");
     expect(factOf(details, "Emulator") == nullptr, "a store game has no emulator fact");
     expect(details.launch.label == "Play", "an installed game plays");
-    expect(moreChoosesAddsOrRemoves(details) && details.more.size() == 1,
-           "a one-store game's More only uninstalls it");
+    expect(moreChoosesAddsOrRemoves(details) && details.more.size() == 2,
+           "a one-store game's More hides and uninstalls it");
     GameSettingsView verifying;
     verifying.verifying = "30%";
     const GameDetails checking =
@@ -242,12 +243,10 @@ void states() {
     const GameDetails details = detailsOf(missing, GameMarks{.hidden = true}, now);
     expect(details.launch.label == "Install", "a game that is not installed offers Install");
     expect(valueOf(details, "Status") == "Not installed, hidden", "hidden shows");
-    expect(actionOf(details, detailsHiddenId)->label == "Show game",
+    expect(labelsOf(details.more) == std::vector<std::string>{"Show game"},
            "a hidden game offers to be shown");
     expect(actionOf(details, detailsHomeId)->label == "Add to Home",
            "a game off Home offers to be added");
-    expect(details.more.empty() && actionOf(details, detailsMoreId) == nullptr,
-           "a game that is not installed has nothing to uninstall, and no More");
     Game updatable = hades();
     updatable.updateAvailable = true;
     const GameDetails update = detailsOf(updatable, GameMarks{.hidden = false}, now);
@@ -262,8 +261,10 @@ void romEmulator() {
            "a ROM's badge is its system");
     expect(valueOf(details, "Emulator") == "Eden · installed",
            "the emulator fact names it and says it is installed");
-    expect(details.more.empty() && actionOf(details, detailsMoreId) == nullptr,
-           "a ROM is never uninstalled, so it has no More");
+    expect(actionOf(details, detailsMoreId) != nullptr &&
+               labelsOf(details.more) == std::vector<std::string>{"Hide game"},
+           "a ROM of one version has a More, which hides it");
+    expect(valueOf(details, "File") == kirby(true).file.string(), "and says where its file is");
     const GameDetails missing = detailsOf(kirby(false), GameMarks{.hidden = false}, now);
     expect(valueOf(missing, "Emulator") == "Eden · not installed",
            "an emulator that is not installed says so");
@@ -425,9 +426,9 @@ void bothBuildsOnThePage() {
     const GameDetails installed = pageOf(buildsOf(both));
     expect(buttons(installed) == std::vector<std::string>{"Play " + system, "Play Windows"},
            "with both here, both play");
-    expect(labelsOf(installed.more) == std::vector<std::string>{"Make default (Windows)",
-                                                                "Uninstall (" + system + ")",
-                                                                "Uninstall (Windows)"},
+    expect(labelsOf(installed.more) ==
+               std::vector<std::string>{"Make default (Windows)", "Hide game",
+                                        "Uninstall (" + system + ")", "Uninstall (Windows)"},
            "the other can be made the default, and each is uninstalled on its own");
     std::vector<Game> stores = buildsOf(both);
     stores.push_back(hades());
@@ -454,8 +455,8 @@ void ownGame() {
     const GameDetails details = detailsOf(game, GameMarks{.hidden = false}, now);
     expect(details.badge == "Your games" && valueOf(details, "File") == game.file.string(),
            "an added game says it is the player's and which file it starts");
-    expect(moreChoosesAddsOrRemoves(details) && details.more.size() == 1,
-           "More only takes it out of the library");
+    expect(moreChoosesAddsOrRemoves(details) && details.more.size() == 2,
+           "More hides it or takes it out of the library");
     expect(settingsOffer(details, game.id, {detailsRenameId, detailsChangeFileId, detailsPortOfId}),
            "Game settings renames it, changes its file and says which game it is a port of");
     const std::vector<SettingsRow> kept = settingsPageRows(game, false);
@@ -525,9 +526,9 @@ void remoteBeside() {
     expect(details.launch.label == "Play on Desk: Steam",
            "what can be streamed now goes before installing it here");
     expect(labelsOf(details.actions) == std::vector<std::string>{"Install", "Copy to this device",
-                                                                 "Add to Home", "Hide game",
-                                                                 "Game settings", "Back"} &&
-               details.more.empty(),
+                                                                 "Add to Home", "Game settings",
+                                                                 "More", "Back"} &&
+               labelsOf(details.more) == std::vector<std::string>{"Hide game"},
            "Install comes right after what streams it, on the page itself");
     expect(!details.actions[0].streams && !details.actions[1].streams && details.launch.streams,
            "only the play on the other " OPENSU_DISPLAY_NAME " streams");

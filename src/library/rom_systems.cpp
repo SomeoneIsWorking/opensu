@@ -44,7 +44,7 @@ constexpr auto packedExtensions = std::to_array<std::string_view>(
 
 /// A file that holds data: not hidden (a `._` resource fork, a tool's own file), not empty (the
 /// name of a file a download has not filled yet) and, for a compressed image, written whole (a
-/// download still running or left unfinished leaves holes).
+/// download still running or left unfinished is not).
 bool holdsData(const RomNode& file) {
     if (file.name.starts_with('.') || file.size == 0) {
         return false;

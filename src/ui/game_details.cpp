@@ -266,10 +266,10 @@ std::vector<SettingsRow> factsOf(const library::Game& game, const GameMarks& mar
     if (game.playtimeMinutes > 0) {
         facts.push_back(detailsFact("Play time", minutesText(game.playtimeMinutes)));
     }
+    if (!game.file.empty()) {
+        facts.push_back(detailsFact("File", game.file.string()));
+    }
     if (own) {
-        if (!game.file.empty()) {
-            facts.push_back(detailsFact("File", game.file.string()));
-        }
         facts.push_back(
             detailsFact("Steam app", game.artworkKey.empty() ? "None matched" : game.artworkKey));
     }
@@ -806,8 +806,6 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     }
     actions.push_back(withIcon(
         action(detailsHomeId, marks.onHome ? "Remove from Home" : "Add to Home"), Icon::House));
-    actions.push_back(
-        withIcon(action(detailsHiddenId, marks.hidden ? "Show game" : "Hide game"), Icon::Eye));
     std::ranges::move(settingsRows(page), std::back_inserter(actions));
     for (const PageCopy& copy : page) {
         if (const std::optional<std::string>& unlocked = copy.settings.achievements) {
@@ -831,7 +829,7 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
     }
     std::vector<SettingsRow>& more = details.more;
     // More is for making another version the default, for those that can still be installed and, at
-    // its bottom, for what removes.
+    // its bottom, for what hides or removes.
     for (const PageCopy& copy : others) {
         if (installed(copy) || library::hasTwoBuilds(copy.game)) {
             more.push_back(
@@ -848,15 +846,14 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
             makePage(std::string{detailsPortsId}, "Fan ports", {}, std::to_string(ports.size())),
             Icon::Puzzle));
     }
+    more.push_back(
+        withIcon(action(detailsHiddenId, marks.hidden ? "Show game" : "Hide game"), Icon::Eye));
     for (const PageCopy& copy : page) {
         add(more, copy, uninstallRows(copy.game));
     }
     details.libraryRows = libraryCategories(page);
     details.settingsRows = settingsPageRows(page);
-    if (!more.empty()) {
-        actions.push_back(
-            withIcon(makePage(std::string{detailsMoreId}, "More", {}, {}), Icon::More));
-    }
+    actions.push_back(withIcon(makePage(std::string{detailsMoreId}, "More", {}, {}), Icon::More));
     actions.push_back(withIcon(action(detailsBackId, "Back"), Icon::Back));
     return details;
 }

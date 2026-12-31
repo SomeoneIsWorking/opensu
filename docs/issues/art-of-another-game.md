@@ -30,3 +30,7 @@ fetch them again.
 cover, wide picture and logo, and Dark Alliance's logo without the sequel's number. The Ally fetches its own when they are next shown.
 
 2026-12-29: dc464d68a installed on the Mac and the same pictures deleted there. It fetches its own when they are next shown.
+
+2026-12-31, on the Ally: Toy Story Racer still had the cover of Brave, fetched on the 23rd and the 26th before the fix. Deleting by hand only
+reached the games someone had noticed. `lookupKey` now marks what was searched by its name, so every cover kept from such a search before the
+fix is fetched again on every device.

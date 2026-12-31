@@ -25,8 +25,8 @@ struct RomNode {
     bool local{true};
     /// When it last changed, in the tree's own clock; 0 when the tree does not say.
     std::int64_t modified{0};
-    /// Part of it was never written (a hole), as a download still running or left unfinished
-    /// leaves; false when the tree cannot tell.
+    /// Part of it was never written (a hole, a blank start, a disc image without its end), as a
+    /// download still running or left unfinished leaves; false when the tree cannot tell.
     bool unwritten{false};
 };
 

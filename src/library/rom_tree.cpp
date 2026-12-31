@@ -1,6 +1,7 @@
 #include "rom_tree.hpp"
 
 #include <algorithm>
+#include <array>
 #include <fstream>
 #include <system_error>
 
@@ -61,6 +62,35 @@ bool hasHole(const fs::path& path, std::uintmax_t size) {
 #endif
 }
 
+/// Whether the `size` bytes of `path` start blank, as a copy of a download that never got its first
+/// piece does, or are a disc image that ends before the block map its header points to.
+bool cutOff(const fs::path& path, std::uintmax_t size) {
+    // A CHD's header, big-endian: the version at 12, where the map and the metadata start at 40.
+    constexpr std::string_view magic{"MComprHD"};
+    constexpr std::uint64_t mappedVersion = 5;
+    std::array<char, 56> header{};
+    if (size < header.size()) {
+        return false;
+    }
+    std::ifstream in{path, std::ios::binary};
+    if (!in.read(header.data(), header.size())) {
+        return false;
+    }
+    const std::string_view bytes{header.data(), header.size()};
+    if (bytes.find_first_not_of('\0') == std::string_view::npos) {
+        return true;
+    }
+    const auto number = [bytes](std::size_t at, std::size_t width) {
+        std::uint64_t value = 0;
+        for (const char byte : bytes.substr(at, width)) {
+            value = value << 8U | static_cast<unsigned char>(byte);
+        }
+        return value;
+    };
+    return bytes.starts_with(magic) && number(12, 4) == mappedVersion &&
+           (number(40, 8) >= size || number(48, 8) >= size);
+}
+
 } // namespace
 
 RomNode FileTree::node(const fs::path& path) {
@@ -69,7 +99,7 @@ RomNode FileTree::node(const fs::path& path) {
     if (!node.folder) {
         const std::uintmax_t size = fs::file_size(path, ec);
         node.size = ec ? 0 : size;
-        node.unwritten = node.size > 0 && hasHole(path, node.size);
+        node.unwritten = node.size > 0 && (hasHole(path, node.size) || cutOff(path, node.size));
         const fs::file_time_type modified = fs::last_write_time(path, ec);
         node.modified = ec ? 0 : static_cast<std::int64_t>(modified.time_since_epoch().count());
     }

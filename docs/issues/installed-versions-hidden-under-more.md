@@ -30,3 +30,5 @@ before. More is not shown when it would be empty. A category without settings of
 default.
 
 Tests: `game_details`, `details_page_flow`, `library_tools`.
+
+2026-12-31: More holds Hide game as well and is never left out ([675](wrong-page-of-a-rom.md)).

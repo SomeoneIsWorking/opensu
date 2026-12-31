@@ -449,7 +449,7 @@ void aRowPerStoreCopy(const fs::path& dir) {
     expect(rig.calls == std::vector<std::string>{"launch epic:h"}, "which plays that copy");
     rig.calls.clear();
 
-    rig.press({Action::Down, Action::Down, Action::Down});
+    rig.press({Action::Down, Action::Down});
     expect(rig.focused() == ui::detailsSettingsId &&
                ui::actionOf(*rig.controller.details(), ui::detailsSettingsId)->label ==
                    "Game settings",
@@ -465,7 +465,7 @@ void aRowPerStoreCopy(const fs::path& dir) {
     expect(rig.top() == "details.more" &&
                rig.focused() == ui::copyRowId("epic:h", ui::detailsDefaultId),
            "with every version here, More makes the other one the default");
-    rig.press({Action::Down});
+    rig.press({Action::Down, Action::Down});
     expect(rig.focused() == ui::copyRowId("steam:1", ui::detailsUninstallId),
            "and has each one's Uninstall");
     rig.press({Action::Down});
@@ -748,7 +748,7 @@ void uninstallAsksFirst(const fs::path& dir) {
     Rig rig{dir};
     rig.game = fortnite();
     rig.open();
-    rig.press({Action::Down, Action::Down, Action::Down, Action::Down, Action::Accept});
+    rig.press({Action::Down, Action::Down, Action::Down, Action::Accept, Action::Down});
     expect(rig.top() == "details.more" && rig.focused() == ui::detailsUninstallId,
            "a one-store game's Uninstall is on More");
     rig.press({Action::Accept});

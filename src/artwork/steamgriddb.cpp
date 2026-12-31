@@ -63,7 +63,9 @@ SteamGridDbGame steamGridDbGameOf(const library::Game& game) {
 
 std::string lookupKey(const SteamGridDbGame& game) {
     return game.steamAppId + "\t" + game.title + (game.portOf.empty() ? "" : "\t" + game.portOf) +
-           (game.gameId.empty() ? "" : "\tgame " + game.gameId);
+           (game.gameId.empty() ? "" : "\tgame " + game.gameId) +
+           // Sets these apart from pictures kept while a search's first answer was taken unread.
+           (game.steamAppId.empty() && game.gameId.empty() ? "\tby its name" : "");
 }
 
 // A portrait is under 4:5, a landscape over 5:4.
