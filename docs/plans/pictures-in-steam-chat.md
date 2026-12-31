@@ -33,3 +33,6 @@ Shape:
   picture only at Steam's own hosts. Its test uses the markup as it is known; the account here has no message with any.
 - An emoticon's picture is at `https://community.fastly.steamstatic.com/economy/emoticonlarge/<name>` without a sign-in
   (tried 2026-12-31). Where a sticker's is has yet to be found: `economy/sticker/<name>` answered 404 for a guessed name.
+- 2026-12-31: the design was drawn and sent to the player, nothing of it is built. A + left of the writing line opens a panel over the
+  lower chat with the tabs Pictures, Emoticons and Stickers (LB and RB change them). An emoticon goes into the message, a sticker and a picture are
+  messages of their own without a bubble, and a picture is shown once more, with Send and Cancel, before it goes out.
