@@ -85,12 +85,14 @@ bool GuestFit::take(Counts totals, bool pyroWave, std::uint64_t nowUs) {
     if (priority_ == StreamPriority::Fluidity) {
         // Every frame is kept: the host's rate and picture give way instead.
         steppedDown_.reset();
+        burst_.reset();
         calm_ = 0;
         return std::exchange(step_, 0) != 0;
     }
     if (const std::optional<StepDown> before = std::exchange(steppedDown_, std::nullopt);
         before && missed_ > before->missed / 2) {
         step_ = before->from;
+        burst_.reset();
         calm_ = 0;
         heldOff_ = holdFor_;
         holdFor_ = std::min(holdFor_ * 2, mostHeldOffWindows);
@@ -102,6 +104,7 @@ bool GuestFit::take(Counts totals, bool pyroWave, std::uint64_t nowUs) {
     }
     if (missed_ > behindLimit) {
         calm_ = 0;
+        held_ = 0;
         if (heldOff) {
             return false;
         }
@@ -117,11 +120,29 @@ bool GuestFit::take(Counts totals, bool pyroWave, std::uint64_t nowUs) {
         }
         if (raised_) {
             calmNeeded_ = std::min(calmNeeded_ * 2, mostCleanWindows);
+            burst_.reset();
+        } else {
+            burst_ = Burst{.from = burst_ ? burst_->from : step_};
         }
         raised_ = false;
         steppedDown_ = StepDown{.from = step_, .missed = missed_};
         step_ = lower;
         return true;
+    }
+    if (raised_ && ++held_ >= calmNeeded_) {
+        raised_ = false;
+        calmNeeded_ = cleanWindows;
+    }
+    if (burst_ && missed_ < behindCalm) {
+        step_ = burst_->from;
+        burst_.reset();
+        calm_ = 0;
+        raised_ = true;
+        held_ = 0;
+        return true;
+    }
+    if (burst_ && --burst_->left <= 0) {
+        burst_.reset();
     }
     if (missed_ >= behindCalm || step_ == 0) {
         calm_ = 0;
@@ -132,6 +153,7 @@ bool GuestFit::take(Counts totals, bool pyroWave, std::uint64_t nowUs) {
     }
     calm_ = 0;
     raised_ = true;
+    held_ = 0;
     --step_;
     return true;
 }

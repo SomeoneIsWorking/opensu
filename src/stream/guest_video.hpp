@@ -110,6 +110,11 @@ class GuestVideo {
     [[nodiscard]] std::uint8_t framesPerSecondFit() const noexcept {
         return framesPerSecondFit_.load();
     }
+    /// Whether that is for a link that does not carry more, not for a stall (`GuestFit::slowed`).
+    /// Any thread.
+    [[nodiscard]] bool slowed() const noexcept {
+        return slowed_.load();
+    }
     /// What the stream gives up first, which the fit follows from its next window. Any thread.
     void prefer(StreamPriority priority) noexcept {
         priority_ = priority;
@@ -184,6 +189,7 @@ class GuestVideo {
     GuestFit fit_;
     std::atomic<bool> pyroWaveGivenUp_{false};
     std::atomic<std::uint8_t> framesPerSecondFit_{0};
+    std::atomic<bool> slowed_{false};
     std::atomic<StreamPriority> priority_{StreamPriority::Balanced};
     std::atomic<double> scaleFit_{1.0};
     /// The decoded frames' rate, on the decoding thread.

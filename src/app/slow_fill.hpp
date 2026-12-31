@@ -1,6 +1,7 @@
 // slow_fill — when openSU's frame generator fills in for a remote stream that slowed: it starts
-// once the guest asks the host for fewer frames to keep up, and stops once the guest asks for all
-// of them again, since a generator left running holds every picture back a frame for nothing.
+// once the guest asks the host for fewer frames because the link does not carry more, and stops
+// once the guest asks for all of them again, since a generator left running holds every picture
+// back a frame for nothing.
 #pragma once
 
 #include <cstdint>
@@ -19,13 +20,15 @@ struct SlowFillState {
     bool otherwiseBusy{false};
     /// The frame rate the guest asks for; 0 is all of them.
     std::uint8_t framesPerSecond{0};
+    /// It asks for fewer for more than a passing stall (`stream::GuestFit::slowed`).
+    bool slowed{false};
 };
 
 [[nodiscard]] constexpr SlowFill slowFill(const SlowFillState& state) noexcept {
     if (state.running) {
         return state.filling && state.framesPerSecond == 0 ? SlowFill::Stop : SlowFill::Keep;
     }
-    if (!state.allowed || state.otherwiseBusy || state.framesPerSecond == 0) {
+    if (!state.allowed || state.otherwiseBusy || state.framesPerSecond == 0 || !state.slowed) {
         return SlowFill::Keep;
     }
     return SlowFill::Start;

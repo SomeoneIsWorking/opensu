@@ -1342,14 +1342,40 @@ void aGuestThatLosesFramesAsksForFewer() {
     expect(window(60) && fit.framesPerSecond() == 45, "20% lost steps down to 45");
     expect(!window(6) && fit.framesPerSecond() == 45, "a step that halved the loss is kept");
     expect(window(60) && fit.framesPerSecond() == 30, "losing a fifth again steps down to 30");
-    expect(!window(9) && fit.framesPerSecond() == 30, "and that step helped too");
+    expect(!window(9) && !window(9) && !window(9) && fit.framesPerSecond() == 30,
+           "and that step helped too");
     expect(!window(0) && !window(0), "two calm windows are not enough to step up");
     expect(window(0) && fit.framesPerSecond() == 45, "the third steps back up to 45");
-    expect(window(60) && fit.framesPerSecond() == 30, "losing frames again takes the raise back");
+    expect(window(60) && fit.framesPerSecond() == 30 && fit.slowed(),
+           "losing frames again takes the raise back");
     expect(!window(0) && !window(0) && !window(0) && !window(0) && !window(0),
            "a raise taken back needs twice the calm windows");
     expect(window(0) && fit.framesPerSecond() == 45, "the sixth calm window steps up");
     expect(!fit.take(counts, true, now + 10 * second), "a codec change starts a new stretch");
+    // A radio away for some seconds (issue 630): the rate is back in the first window without loss,
+    // every time it happens, and a link that then loses again is slow after all.
+    stream::GuestFit away;
+    stream::GuestFit::Counts seen;
+    std::uint64_t when = 0;
+    const auto after = [&](std::size_t lost) {
+        seen.decoded += 300 - lost;
+        seen.dropped += lost;
+        when += 5 * second;
+        return away.take(seen, false, when);
+    };
+    static_cast<void>(away.take(seen, false, when));
+    for (int burst = 0; burst < 4; ++burst) {
+        expect(after(69) && away.framesPerSecond() == 45 && !away.slowed(),
+               "a burst asks for fewer, not yet taken for a slow link");
+        expect(!after(20), "its end falls into the next window");
+        expect(after(0) && away.framesPerSecond() == 0, "the first calm window asks for all again");
+        for (int calm = 0; calm < 60; ++calm) {
+            expect(!after(0), "and all come until the next");
+        }
+    }
+    expect(after(69) && after(0) && after(69) && away.framesPerSecond() == 45 && away.slowed(),
+           "a link that loses as soon as all are asked for again is slow");
+    expect(!after(0) && away.framesPerSecond() == 45, "so it waits before it asks for more");
     // A Wi-Fi stall loses as much at a lower rate: the step is taken back and not tried again soon.
     stream::GuestFit stalled;
     stream::GuestFit::Counts stalls;

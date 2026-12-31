@@ -1257,6 +1257,13 @@ void RemotePlay::serviceGuest() {
 }
 
 void RemotePlay::settingsChanged() {
+    if (guest_ && hooks_.priority) {
+        if (const stream::StreamPriority wanted = hooks_.priority(game_); wanted != priority_) {
+            priority_ = wanted;
+            guest_->prefer(priority_);
+            video_->prefer(priority_);
+        }
+    }
     if (!guest_ || !chooseFrameGen()) {
         return;
     }
@@ -1376,7 +1383,8 @@ void RemotePlay::fillSlowed() {
                   .running = frameGen_ != nullptr,
                   .filling = filling_,
                   .otherwiseBusy = modulesAsked_ || gated_ || !frameGenOff_.empty(),
-                  .framesPerSecond = video_->framesPerSecondFit()});
+                  .framesPerSecond = video_->framesPerSecondFit(),
+                  .slowed = video_->slowed()});
     if (step == SlowFill::Stop) {
         lucent::info("framegen", "the stream comes at its full rate again: generation stops");
         stopFrameGen();
@@ -1385,8 +1393,11 @@ void RemotePlay::fillSlowed() {
     if (step != SlowFill::Start) {
         return;
     }
+    // One between two: a handheld's GPU has more of them ready late, which holds every picture
+    // back.
     generation_ = settings::FrameGenSettings{.mode = settings::FrameGenMode::Adaptive,
-                                             .generator = settings::FrameGenGenerator::OpenSU};
+                                             .generator = settings::FrameGenGenerator::OpenSU,
+                                             .maxGenerated = 1};
     startFrameGen(std::string{}, {}, OPENSU_DISPLAY_NAME ", since the stream slowed");
     filling_ = frameGen_ != nullptr;
 }

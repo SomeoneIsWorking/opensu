@@ -12,6 +12,8 @@
 // again, twice as many each time a raise had to be taken back. A step down whose next window did
 // not halve the share lost is taken back at once, and no step down is tried for `heldOffWindows`
 // windows, twice as long each time: a Wi-Fi stall loses as much at 45 frames a second as at 60.
+// A stall over within `burstWindows` windows was no fault of the rate either: the first calm window
+// after such a step goes back to the rate before it at once, unless that was tried and lost again.
 // Pure state with the time passed in.
 #pragma once
 
@@ -49,6 +51,8 @@ inline constexpr std::array<std::uint8_t, 4> frameRateSteps{0, 60, 45, 30};
 /// The calm windows in a row before the rate steps up, and the most that grows to.
 inline constexpr int cleanWindows = 3;
 inline constexpr int mostCleanWindows = 24;
+/// The windows after a step down in which a calm one goes back to the rate before it at once.
+inline constexpr int burstWindows = 3;
 /// The windows no step down is tried for after one did not help, and the most that grows to.
 inline constexpr int heldOffWindows = 12;
 inline constexpr int mostHeldOffWindows = 96;
@@ -91,6 +95,11 @@ class GuestFit {
     [[nodiscard]] std::uint8_t framesPerSecond() const noexcept {
         return frameRateSteps[step_];
     }
+    /// Whether fewer frames are asked for because the link does not carry them, rather than for a
+    /// stall that may be over at once.
+    [[nodiscard]] bool slowed() const noexcept {
+        return step_ != 0 && !burst_;
+    }
     /// The share of frames lost or late in the last window judged.
     [[nodiscard]] double missed() const noexcept {
         return missed_;
@@ -119,8 +128,16 @@ class GuestFit {
     std::size_t step_{0};
     int calm_{0};
     int calmNeeded_{cleanWindows};
-    /// The last change raised the rate, so stepping down now takes the raise back.
+    /// The last change raised the rate, so stepping down now takes the raise back; until it held
+    /// for `calmNeeded_` windows, `held_` of them so far.
     bool raised_{false};
+    int held_{0};
+    /// The rate before losses that may be a stall, and the windows left to tell.
+    struct Burst {
+        std::size_t from{0};
+        int left{burstWindows};
+    };
+    std::optional<Burst> burst_;
     /// The last step down, while its first window after is judged.
     struct StepDown {
         std::size_t from{0};

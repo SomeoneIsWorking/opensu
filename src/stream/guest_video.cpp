@@ -104,7 +104,9 @@ void GuestVideo::noteFit() {
         pyroWave = codec_ == nameOf(VideoCodec::PyroWave);
     }
     fit_.prefer(priority_.load());
-    if (!fit_.take(counts, pyroWave, wire::nowMicros())) {
+    const bool changed = fit_.take(counts, pyroWave, wire::nowMicros());
+    slowed_ = fit_.slowed();
+    if (!changed) {
         return;
     }
     std::string why;

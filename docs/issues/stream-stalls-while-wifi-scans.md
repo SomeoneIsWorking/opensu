@@ -40,3 +40,21 @@ The player asked for no scans while a game streams.
 To check on the Ally: `LastScan` of NetworkManager's device stays the same through a stream at -70 dBm, and no burst comes.
 
 Left: openSU OS could carry the helper, so nobody has to allow it. The rate after a burst that a lower rate did not cure.
+
+## 2026-12-31: again, with Astro Bot from the PC to the Ally
+
+The player found the stream lagging. Read from both logs, 18:47 to 19:40:
+
+- **The scans were never held.** The Ally has the root helper of 23 December, which does not know `wifi-scans`, and nobody was asked to
+  allow the new one: the row stands in Settings › Devices › Wi-Fi only. `bgscan` was still `simple:30:-70:86400`, the signal -69 dBm, and
+  `LastScan` lay beside a burst. In a burst the sound pauses some 160 ms every 250 ms, the radio's hops from channel to channel.
+- **The lag after a burst was openSU's own.** `GuestFit` took the 5 s burst for a slow link and asked for 30 frames a second. The next window
+  was calm because the burst was over, so the step counted as a cure. The way back took 3 calm windows a step, then 6, 12 and 24, as each
+  later burst counted against the raise before it, however long that had held. For those minutes `RemotePlay::fillSlowed` generated up
+  to three frames between two: the Ally's GPU had the first ready only after 33.9 ms, and `show` was 52 ms, `total` 69 ms.
+- Not the cause: a queue that never drains (`wait` was 0.06 ms), nor the host's Gamescope at 3840 x 2160: the game sees 1920 x 1080 and
+  Gamescope streams that size since the start. What its headless output costs at the larger size is not measured.
+
+Fix, written 2026-12-31: the first calm window after a burst asks for all frames again; a raise that held is no longer held against; the
+generator fills in only for a link that is really slow, one frame between two; Stream priority acts on a running stream.
+Left: asking the player to allow the Wi-Fi hold when a stream stalls, instead of a row they have to find; the output's size on the host.
