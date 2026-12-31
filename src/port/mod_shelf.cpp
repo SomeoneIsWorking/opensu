@@ -369,11 +369,13 @@ fs::path ModShelf::unpackedOf(const std::string& id) const {
     return plainName(name) ? folder_ / name : fs::path{};
 }
 
-void ModShelf::clear(const std::string& id, const std::vector<std::string>& files) const {
+void ModShelf::clear(const std::string& id, const std::vector<std::string>& files,
+                     GameNow now) const {
     takeAway(folder_, files);
     const fs::path unpacked = unpackedOf(id);
     std::error_code error;
-    if (!files.empty() && !unpacked.empty() && fs::is_directory(fs::symlink_status(unpacked))) {
+    if (now == GameNow::Closed && !unpacked.empty() &&
+        fs::is_directory(fs::symlink_status(unpacked))) {
         fs::remove_all(unpacked, error);
     }
     if (error) {
@@ -473,9 +475,10 @@ ModOffer ModShelf::look(const fs::path& file) const {
         if (!plainName(part.mod.id) || !ids.insert(lower(part.mod.id)).second) {
             throw Broken{name + " holds a mod without a usable name."};
         }
-        part.replaces = record.contains(part.mod.id);
+        const bool known = record.contains(part.mod.id);
+        part.replaces = known && fs::exists(fs::symlink_status(folder_ / part.mod.id, error));
         for (const fs::path& place : {folder_ / part.mod.id, unpackedOf(part.mod.id)}) {
-            if (!part.replaces && !place.empty() && fs::exists(fs::symlink_status(place, error))) {
+            if (!known && !place.empty() && fs::exists(fs::symlink_status(place, error))) {
                 throw Broken{place.filename().string() +
                              " is there already and was not installed by openSU."};
             }
@@ -484,7 +487,7 @@ ModOffer ModShelf::look(const fs::path& file) const {
     return offer;
 }
 
-void ModShelf::install(const ModOffer& offer) const {
+void ModShelf::install(const ModOffer& offer, GameNow now) const {
     try {
         fs::create_directories(folder_);
         if (const fs::space_info space = fs::space(folder_); space.available < offer.bytes) {
@@ -512,11 +515,13 @@ void ModShelf::install(const ModOffer& offer) const {
                     std::ranges::transform(going, std::back_inserter(written), &Placed::to);
                 }
                 Record record = readRecord(record_);
-                const std::vector<std::string> had = record.contains(part.mod.id)
-                                                         ? record[part.mod.id].files
-                                                         : std::vector<std::string>{};
+                const bool known = record.contains(part.mod.id);
+                const std::vector<std::string> had =
+                    known ? record[part.mod.id].files : std::vector<std::string>{};
                 refuseOthers(folder_, written, had);
-                clear(part.mod.id, had);
+                if (known) {
+                    clear(part.mod.id, had, now);
+                }
                 record[part.mod.id] = {.files = written, .origin = offer.origin};
                 writeRecord(record_, record);
                 for (const std::string& each : written) {
@@ -535,14 +540,19 @@ void ModShelf::install(const ModOffer& offer) const {
     }
 }
 
-void ModShelf::remove(const std::string& id) const {
+void ModShelf::remove(const std::string& id, GameNow now) const {
     Record record = readRecord(record_);
     const auto had = record.find(id);
     if (had == record.end()) {
         throw Broken{id + " was not installed by openSU."};
     }
-    clear(id, had->second.files);
-    record.erase(had);
+    clear(id, had->second.files, now);
+    if (const fs::path left = unpackedOf(id); !left.empty() && fs::exists(left)) {
+        // Still openSU's: the same mod may come again before the game took its folder away.
+        had->second = {};
+    } else {
+        record.erase(had);
+    }
     writeRecord(record_, record);
 }
 

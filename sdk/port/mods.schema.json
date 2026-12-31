@@ -27,7 +27,7 @@
       "minItems": 1,
       "items": { "type": "string", "pattern": "^\\.[a-z0-9.]+$" }
     },
-    "unpacked": { "description": "The game unpacks such a file itself, into a folder beside it that has its name without the ending. The file stays; openSU removes both. The mod's id is the file's name.", "type": "boolean" },
+    "unpacked": { "description": "The game unpacks such a file itself, into a folder beside it that has its name without the ending. The file stays; openSU removes both, but while the game runs only the file, whose folder the game then deletes at its next start. The mod's id is the file's name.", "type": "boolean" },
     "folders": {
       "description": "A mod can be a folder of its own, known by the file `about` in it; an archive that holds such a folder is unpacked.",
       "type": "object",

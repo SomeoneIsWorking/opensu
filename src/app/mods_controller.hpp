@@ -157,6 +157,8 @@ class ModsController {
     /// Reads the folder again and shows it with what the game says.
     void show();
     void follow();
+    /// Whether the game opened here runs, for what its mods may lose.
+    [[nodiscard]] port::GameNow gameNow() const;
     void followFetch();
     /// `kept` holds the offered file's folder until it is installed or refused.
     void ask(port::ModOffer offer, std::shared_ptr<const Fetched> kept = nullptr);

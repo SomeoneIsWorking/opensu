@@ -255,24 +255,28 @@ void ModsController::move(const std::string& id, std::size_t place) {
     parts_.ports.setMods(opened_->game, {.order = std::move(order)});
 }
 
+port::GameNow ModsController::gameNow() const {
+    return parts_.runs(opened_->game) ? port::GameNow::Runs : port::GameNow::Closed;
+}
+
 void ModsController::remove(const std::string& id) {
     const ModsView::Row* row = view_.find(id);
     if (row == nullptr || !view_.busy.empty()) {
         return;
     }
     const std::string name = row->mod.name;
-    work("Removing " + name,
-         [this, shelf = opened_->shelf, id, name](const std::stop_token& /*stop*/) {
-             shelf.remove(id);
-             return [this, name] {
-                 show();
-                 parts_.ports.modsPlaced(opened_->game);
-                 parts_.say(name + " removed", false);
-                 if (dynamic_cast<const ModScreen*>(parts_.navigator.top()) != nullptr) {
-                     parts_.navigator.pop();
-                 }
-             };
-         });
+    work("Removing " + name, [this, shelf = opened_->shelf, id, name,
+                              now = gameNow()](const std::stop_token& /*stop*/) {
+        shelf.remove(id, now);
+        return [this, name] {
+            show();
+            parts_.ports.modsPlaced(opened_->game);
+            parts_.say(name + " removed", false);
+            if (dynamic_cast<const ModScreen*>(parts_.navigator.top()) != nullptr) {
+                parts_.navigator.pop();
+            }
+        };
+    });
 }
 
 void ModsController::chooseFile() {
@@ -400,30 +404,31 @@ void ModsController::install(const ModOffer& offer, std::shared_ptr<const Fetche
     if (!opened_ || !view_.busy.empty()) {
         return;
     }
-    work("Installing " + namesOf(offer), [this, shelf = opened_->shelf, offer,
-                                          kept = std::move(kept)](const std::stop_token& /*stop*/) {
-        shelf.install(offer);
-        return [this, offer] {
-            show();
-            if (!browsing_) {
-                focusNext_ = std::string{modItemPrefix} + offer.parts.front().mod.id;
-            }
-            parts_.ports.modsPlaced(opened_->game);
-            port::ModChanges on;
-            for (const ModOffer::Part& part : offer.parts) {
-                if (!part.replaces) {
-                    on.on.emplace(part.mod.id, true);
-                }
-            }
-            if (view_.tells && !on.empty()) {
-                parts_.ports.setMods(opened_->game, std::move(on));
-            }
-            const bool later = opened_->shelf.rules().restart && parts_.runs(opened_->game);
-            parts_.say(namesOf(offer) + " installed" +
-                           (later ? ". It takes effect at the game's next start." : ""),
-                       false);
-        };
-    });
+    work("Installing " + namesOf(offer),
+         [this, shelf = opened_->shelf, offer, kept = std::move(kept),
+          now = gameNow()](const std::stop_token& /*stop*/) {
+             shelf.install(offer, now);
+             return [this, offer] {
+                 show();
+                 if (!browsing_) {
+                     focusNext_ = std::string{modItemPrefix} + offer.parts.front().mod.id;
+                 }
+                 parts_.ports.modsPlaced(opened_->game);
+                 port::ModChanges on;
+                 for (const ModOffer::Part& part : offer.parts) {
+                     if (!part.replaces) {
+                         on.on.emplace(part.mod.id, true);
+                     }
+                 }
+                 if (view_.tells && !on.empty()) {
+                     parts_.ports.setMods(opened_->game, std::move(on));
+                 }
+                 const bool later = opened_->shelf.rules().restart && parts_.runs(opened_->game);
+                 parts_.say(namesOf(offer) + " installed" +
+                                (later ? ". It takes effect at the game's next start." : ""),
+                            false);
+             };
+         });
 }
 
 void ModsController::browse(bool sites) {

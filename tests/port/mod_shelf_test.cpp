@@ -152,6 +152,13 @@ void removesWhatTheGameUnpacked() {
     expect(!fs::exists(mods / "Costumes 1.2") && !fs::exists(mods / "Costumes 1.2.7z"),
            "a removed mod is gone from the game too");
     expect(fs::exists(mods / "Mine/files/a"), "and the player's own stays");
+    shelf.install(shelf.look(scratch.path() / "Costumes 1.2.7z"));
+    put(mods / "Costumes 1.2/files/hero", "in use");
+    shelf.remove("Costumes 1.2.7z", port::GameNow::Runs);
+    expect(fs::exists(mods / "Costumes 1.2/files/hero") && shelf.mods().empty(),
+           "a running game keeps the files it plays with");
+    shelf.install(shelf.look(scratch.path() / "Costumes 1.2.7z"));
+    expect(shelf.mods().size() == 1, "and the mod can come back");
     put(scratch.path() / "Mine.zip", "packed");
     bool refused = false;
     try {

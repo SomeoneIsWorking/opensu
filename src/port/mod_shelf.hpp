@@ -64,6 +64,10 @@ struct ModOffer {
     std::vector<std::string> programs{};
 };
 
+/// Whether the game runs, which may have the files it unpacked open: it then takes those away
+/// itself once it can (sdk/port/README.md).
+enum class GameNow : std::uint8_t { Closed, Runs };
+
 /// Throws `Broken` (messages.hpp), in words for the player, where something cannot be done.
 class ModShelf {
   public:
@@ -75,10 +79,10 @@ class ModShelf {
     /// What `file` would bring; nothing is written.
     [[nodiscard]] ModOffer look(const std::filesystem::path& file) const;
     /// Puts all of `offer` there; one that fails leaves its place as it was.
-    void install(const ModOffer& offer) const;
+    void install(const ModOffer& offer, GameNow now = GameNow::Closed) const;
     /// Takes away the files openSU put there for the mod `id` and what the game unpacked from them;
     /// what the game or the player added beside them stays.
-    void remove(const std::string& id) const;
+    void remove(const std::string& id, GameNow now = GameNow::Closed) const;
 
     [[nodiscard]] const ModRules& rules() const noexcept {
         return rules_;
@@ -88,7 +92,7 @@ class ModShelf {
     /// Where the game unpacks the mod `id`, one file; empty when it does not.
     [[nodiscard]] std::filesystem::path unpackedOf(const std::string& id) const;
     /// Takes away `files`, which openSU put there for the mod `id`, and what came of them.
-    void clear(const std::string& id, const std::vector<std::string>& files) const;
+    void clear(const std::string& id, const std::vector<std::string>& files, GameNow now) const;
 
     ModRules rules_;
     std::filesystem::path folder_;
