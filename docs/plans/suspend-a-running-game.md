@@ -21,9 +21,9 @@ fallback to holding in memory:
    replaces what was written before, where ending remote play left the game suspended.
 4. A real port.
 
-Written 2026-12-31: 1 to 3. The page says when it resumes from and offers Start fresh, as after Save and close. The tile has a moon
-where a game playing on its host has its triangle, and says Suspended under the title; Now playing lists it with Resume (mockup
-sent 2026-12-31). Left: a look in the product, a real port.
+Written 2026-12-31: 1 to 3. The page says when it resumes from and offers Start fresh, as after Save and close. A tile in a grid has
+a moon where a game playing on its host has its triangle; the layouts with plain covers say Suspended under the title. Now playing
+lists it with Resume. Seen in a hidden openSU with the example port, openSU restarted in between. Left: a real port.
 
 **A whole game on disk is tried after all (user, 2026-12-31),** in steps, each shown before the next and none of it in the
 product until a real game comes back. The findings below rule out CRIU as it is, not the idea:
@@ -42,8 +42,7 @@ that writes and reads its state, and both openSU's `suspend` and `resume` and le
 - The aim is the exact moment, as an emulator's save state gives, not the nearest checkpoint or save.
 - openSU asks: the port writes the state and closes. Android sends the app to the background: the port writes the same state and
   stays, since Android may end it later without a word; its next start goes on from there.
-- The contract stays as it is (judged from its text, no real port has used it): writing and closing are separate steps in it already.
-  When openSU starts the port, what `start` says decides, not a state found on disk. A state the port can no longer read, for example
+- When openSU starts the port, what `start` says decides, not a state found on disk. A state the port can no longer read, for example
   after an update, is refused with a reason and kept.
 - `suspend` and `resume` only ask; the port does it when its game can and tells the end of each (`suspendDone`, `resumeDone`). Until it
   tells that it went on, the game is still suspended, so a crash on the way loses nothing. Written 2026-12-31, the C++ not built yet.
@@ -52,12 +51,12 @@ that writes and reads its state, and both openSU's `suspend` and `resume` and le
   public, MIT), which openSU's session owns. Written 2026-12-31 with the answers of Zelda 3D, psxport and Borderlands 2 worked in: the
   state file, parts written and read in pieces, asking the game at a frame boundary, a leave with a fallback, the start that goes on.
   Its tests pass on the PC; no game and no Android device has used it. Left: Android's foreground service, only changed pages.
-  X-Men Legends II (its plan 307) and Borderlands 2 (its plan 0061) plan for the exact moment too, and psxport for every PS1 title in its
+- X-Men Legends II (its plan 307) and Borderlands 2 (its plan 0061) plan for the exact moment too, and psxport for every PS1 title in its
   framework. The trials below go on for games that are not ports.
 
 **Holding a game in memory was dropped 2026-12-31 (user):** a suspended game has to be on disk, and what was built only held it in memory, so a restart of
-openSU closed it. That was taken out whole (0ad5aab5a, 96d5c63e0 with the SDK's `suspend`, 442c577a6, e4b912c4c). An image on disk
-is not possible for real games with what there is:
+openSU closed it. That was taken out whole (0ad5aab5a, 96d5c63e0 with the SDK's `suspend`, 442c577a6, e4b912c4c). What a
+whole program on disk takes:
 
 - CRIU 4.3.1 on the Ally wrote a plain program of 300 MB to disk in 0.2 s, and it went on from there.
 - A Vulkan program: the save stopped at the `amdgpu` plugin's GEM_LIST_HANDLES call (ENOTTY). Not the driver's doing: the plugin
@@ -65,8 +64,13 @@ is not possible for real games with what there is:
   is 10:258). It then saves buffers only: no GPU contexts, no sync objects. Both can be asked for by handle and made again.
 - A CRIU plugin of its own (local repository `~/repo/criu-game-state`, 2026-12-31) saves and makes again, at the same numbers, buffers with
   their contents and addresses, contexts, sync objects, and buffers and sync objects shared between files or held as descriptors.
-  Shown without CRIU on the PC's card: saved, closed, restored, compared (`make check`). Not yet through CRIU on a running program:
-  `tools/try_on_disk.sh` and `tools/try_window.sh` (a hidden Gamescope with a window, saved whole) wait in the Ally's queue.
+  Shown first without CRIU (`make check`), then through it on the Ally, 2026-12-31, each written to disk, ended and restored:
+  - a Vulkan program (`try_on_disk.sh`, 135 MB): goes on counting where it was, its graphics memory right;
+  - a sound server of its own with a player and a recorder in it (`try_sound.sh`, 9.5 MB): not one sample lost;
+  - a hidden Gamescope with its Xwayland and a Vulkan window (`try_window.sh`, 36 MB): restored, but Gamescope loses its Xwayland at
+    once and gives up. Being looked into.
+  Memory lent through /dev/udmabuf is lent again from the same memfd. A connection to a program outside the image (D-Bus) comes back
+  closed at its other end. CRIU wants a log file as long as it was, so a game's log is cut back first.
   Missing: user memory as buffers, sparse memory, ntsync, waits registered on a sync object's eventfd.
 - The way round the outside sockets: the game's own Gamescope, Xwayland and a sound server are saved with it; only Gamescope's
   link to the desktop and the sound server's to the speakers have to let go before and take hold after.
