@@ -1,7 +1,7 @@
 ---
 id: 676
 title: Damaged ROMs are listed as games
-status: investigating
+status: resolved
 symptom: The Ally lists Toy Story Racer, a disc image of 190 KB cut off from 139 MB, as an installed game
 state_items: []
 tags: [roms, library]
@@ -23,7 +23,6 @@ downloads. A copy has no holes, so `FileTree::node` took them as whole.
 
 `rom_tree.cpp:cutOff` marks both kinds as unwritten, so they are no games. Test: `roms`.
 
-## Left
-
-A file damaged in its middle still passes. Wanted: each file is read whole once, in the background, and checked against the checksums it carries
-(a CHD's blocks and its SHA-1, a zip's CRC-32), the verdict kept until the file's size or time changes, and a damaged one left out.
+The rest is [677](../plans/roms-checked-by-checksum.md), installed 2026-12-31: every CHD and zip is read whole and checked against its own
+checksums. On the Ally 33 of 71 files are damaged and out of the library. `chdman verify` gives the same answer for all 66 CHDs, Mega Man 8 included,
+whose damage only the checksum shows.

@@ -25,3 +25,8 @@ Asked 2026-12-31 on the Ally, and before that without a record: a ROM whose data
 
 A small CHD and zip with one byte changed in the middle are left out, and whole again once the byte is back. On the Ally the verdicts agree with
 `chdman verify` over the same discs.
+
+## Progress
+
+Built and installed 2026-12-31 (0.7.2-1340). The Ally checked its 71 files in about 45 minutes beside other work: 38 whole, 33 damaged, the same as
+`chdman verify` for all 66 CHDs. Left: a look at the list in Settings › Library.
