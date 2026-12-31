@@ -263,6 +263,7 @@ changes such a file to make it fit: it can be a save, a setting or a shader cach
 game can be started as usual. Only logs that openSU itself writes for the game are put back to their size. The trials on the Ally never
 resized a file of a real game: each was restored at the first attempt.
 
-- 2026-12-31, where it stands (stopped here, on branch `stages-650`): a game openSU starts itself gets a stage of its own, and the host tells of a
-  game lost with its connection. Neither has been built, tested or seen. Next: build, `stage_return`, `game_stage`, `handoff`, `lost_games` and
-  `task_board` tests, a hidden look at two games, then `main`.
+- 2026-12-31: a game openSU starts itself has a stage of its own, and the host tells of a game lost with its connection. The tests `stage_return`,
+  `game_stage`, `handoff`, `lost_games` and `task_board` pass. Looked at in a hidden openSU with two programs: each keeps its picture beside the
+  other, Now playing brings either to the front, closing one leaves the other. Not looked at: the notice on the host, pads and sound with a real
+  game. Next: a game with its stage saved to disk and brought back by openSU itself.
