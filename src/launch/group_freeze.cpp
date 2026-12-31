@@ -27,10 +27,6 @@ std::filesystem::path freezeFile(std::string_view cgroup, std::string_view scope
     return {};
 }
 
-std::filesystem::path groupFolder(ProcessId member, std::string_view scope) {
-    return freezeFile(procfs::read(member, "cgroup"), scope, "/sys/fs/cgroup").parent_path();
-}
-
 bool freezeGroup(ProcessId member, std::string_view scope, bool frozen) {
     const std::filesystem::path file =
         freezeFile(procfs::read(member, "cgroup"), scope, "/sys/fs/cgroup");

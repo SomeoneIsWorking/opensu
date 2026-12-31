@@ -655,7 +655,7 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
                playError) &&
                playError == "its player declined",
            "a guest the host's player declines is told so");
-    host.node.playing({{listed.sourceId, {.profiles = {ana.id}}}});
+    host.node.playing(listed.sourceId, {.profiles = {ana.id}});
     std::string closeError;
     expect(!guest.node.askToClose(std::stop_token{}, host.node.id(), "own:unlisted", ana.id,
                                   closeError),
@@ -678,7 +678,7 @@ void pairedNodesListEachOthersGames(const fs::path& root) {
                                   closeError) &&
                closeError == "not saved: no space",
            "a game that does not close says why");
-    host.node.playing({});
+    host.node.playing({}, {});
     std::string inviteError;
     expect(host.node.invite(std::stop_token{}, guest.node.id(),
                             lan::wire::Invitation{"game-1", "Host game"}, inviteError),
@@ -1830,14 +1830,13 @@ void theListingSaysSinceWhenAGameRuns() {
             .count();
     };
     const std::int64_t before = seconds();
-    library.playing({{"own:1", {.profiles = {"ana"}}}});
+    library.playing("own:1", {.profiles = {"ana"}});
     const std::int64_t since = library.listing().games.front().since;
     expect(since >= before && since <= seconds(), "a game starting is listed as started now");
-    library.playing({{"own:1", {.profiles = {"ana", "ben"}, .suspended = true}},
-                     {"own:2", {.profiles = {"ben"}}}});
+    library.playing("own:1", {.profiles = {"ana", "ben"}});
     expect(library.listing().games.front().since == since,
            "a seat taken in it keeps when it started");
-    library.playing({});
+    library.playing({}, {});
     expect(library.listing().games.front().since == 0, "a game that ended says nothing");
 }
 
@@ -1952,8 +1951,7 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
     seated.seats = {.profiles = {"profile"},
                     .devices = {{.id = "deck", .name = "Deck"}, {.id = "mac", .name = "Mac"}},
                     .atHost = true,
-                    .full = true,
-                    .suspended = true};
+                    .full = true};
     seated.since = 1'800'000'000;
     const auto seats = lan::wire::readListing(lan::wire::write(lan::wire::Listing{{seated}}));
     expect(seats && seats->games.front().seats == seated.seats,
@@ -1962,8 +1960,7 @@ void signedRequestsAreCheckedOnce(const fs::path& root) {
         lan::remoteVersions(lan::Peer{"desk", "Desk"}, seated, {}, {}, {}, std::nullopt, "mac")
             .front();
     expect(onMac.seats ==
-               library::HostSeats{
-                   .on = {"Deck"}, .there = true, .here = true, .full = true, .suspended = true},
+               library::HostSeats{.on = {"Deck"}, .there = true, .here = true, .full = true},
            "a device finds itself among them");
     expect(seats && seats->games.front().since == 1'800'000'000, "and since when");
     seated.since = 0;

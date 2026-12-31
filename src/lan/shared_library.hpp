@@ -27,18 +27,19 @@ class SharedLibrary {
     void share(const std::vector<library::Game>& games, std::string hosting,
                const std::vector<std::string>& home);
 
-    /// The games that run or wait suspended here. One not among them before is listed as started
-    /// now.
-    void playing(wire::OpenGames open);
+    /// The game `id` runs here, played as `seats` say; an empty id, none runs. A game not running
+    /// before is listed as started now.
+    void playing(std::string id, wire::Seats seats);
 
     [[nodiscard]] wire::Listing listing() const;
     /// The cover file `token` stands for; nothing for a token not shared now.
     [[nodiscard]] std::optional<std::filesystem::path> cover(std::string_view token) const;
 
   private:
-    wire::OpenGames open_;
-    /// When each of `open_` started, in seconds since the Unix epoch.
-    std::map<std::string, std::int64_t> since_;
+    std::string playingId_;
+    wire::Seats seats_;
+    /// When `playingId_` started, in seconds since the Unix epoch.
+    std::int64_t playingSince_{0};
     mutable std::mutex mutex_;
     std::vector<wire::ListedGame> games_;
     std::string hosting_;

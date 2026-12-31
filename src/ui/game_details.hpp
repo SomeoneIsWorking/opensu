@@ -25,8 +25,6 @@ inline constexpr std::string_view copyRowPrefix = "details.of:";
 /// On a game another openSU runs: a seat beside the others, and moving the game here.
 inline constexpr std::string_view detailsJoinId = "details.join";
 inline constexpr std::string_view detailsContinueId = "details.continue";
-/// Closes a suspended game, here or on the openSU it is suspended on.
-inline constexpr std::string_view detailsCloseId = "details.close";
 inline constexpr std::string_view detailsUpdateId = "details.update";
 inline constexpr std::string_view detailsInstallId = "details.install";
 inline constexpr std::string_view detailsDownloadId = "details.download";
@@ -157,8 +155,6 @@ lastPlayedText(const std::optional<std::chrono::system_clock::time_point>& at,
 
 /// The game's settings as the page shows them.
 struct GameSettingsView {
-    /// It is suspended here: its Play resumes it, and a row closes it.
-    bool suspended{false};
     /// Where the game's emulator comes from ("Automatic (romset)", "From Super Nintendo"), added
     /// to the Emulator fact; empty for none.
     std::string emulatorSource;

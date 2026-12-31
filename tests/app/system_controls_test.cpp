@@ -81,7 +81,6 @@ struct Rig {
                                               .nightLight = true,
                                               .blocksSleep = handheld,
                                               .turnsScreenOff = handheld,
-                                              .suspendsGames = true,
                                               .loginSession = true,
                                               .onCharger =
                                                   [this] {

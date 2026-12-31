@@ -32,9 +32,6 @@ class LanSettings {
     [[nodiscard]] ui::SettingsCategory page() const;
     /// Host games for other devices (`lanShareGames`), which Settings › Network › Streaming shows.
     [[nodiscard]] ui::SettingsRow hostingRow() const;
-    /// How long a game streamed from here goes unplayed before it is suspended
-    /// (`suspendIdleStreamed`), on the same page.
-    [[nodiscard]] ui::SettingsRow idleRow() const;
     [[nodiscard]] static bool owns(const std::string& id);
     /// Acts on row `id`: the name opens its card, Pair pairs, Remove asks first, Share saves
     /// turns over.

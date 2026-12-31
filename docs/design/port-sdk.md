@@ -38,7 +38,6 @@ another language writes its own. It draws nothing, and a port started without op
 | `set` | The rows as they are after it; the port saves them where it always does |
 | `saves` | Whether it can save, load and undo a load right now, and when the last quick save was made; else a short reason |
 | `save`, `load`, `undo_load` | Done, or why not, in words for the player |
-| `suspend` | Done, after which it closes by itself; or why not |
 
 The port says `changed` when its own menu changes an option or what can be saved changes, and openSU asks again.
 
@@ -130,12 +129,7 @@ does not report another version yet, which it has to first.
 - The game's details page, not running: the rows as the port last gave them. A change is kept and sent with `hello`
   at the next start (`<data>/ports/<game>.json`, with the rows). Before a first start openSU cannot know that a game has the
   SDK, so the page shows no rows for it.
-- Save and close is not offered: a quick save is not a resume point.
-- Suspend game, for a port whose `saves` has `suspend` (650): openSU asks `suspend`, the port writes where it is to its own folder,
-  answers and closes; one still open 10 s later is closed. The time is kept in `<data>/ports/<game>.json`, the page says when it
-  resumes from and offers Start fresh, and the next `hello` has the `start` `resume`. It outlives a restart of openSU and of the
-  machine. A port that refuses or does not answer is held in memory as any other game. One that cannot go on says why and starts as
-  always; openSU asks again at each start until Start fresh or the next suspend. A game left by its last guest is still held in memory.
+- Save and close is not offered: a quick save is not a resume point until the port says it can start from one.
 
 ## Mods
 

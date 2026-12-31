@@ -87,10 +87,8 @@ std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look) {
             .title = game.title,
             .cover = coverOf(game),
             .where = "Here",
-            .running = here.suspended ? std::string{"Suspended"}
-                       : here.paused  ? std::string{"Paused"}
-                                      : runningText(here.started, look.now),
-            .players = here.suspended ? std::string{} : playersText(players, look),
+            .running = here.paused ? std::string{"Paused"} : runningText(here.started, look.now),
+            .players = playersText(players, look),
             .cost = scope == look.scopes.end() ? std::string{}
                                                : costText(scope->cpuPercent, scope->memoryBytes),
             .actions = {NowPlayingAction::Resume, NowPlayingAction::Close}});
@@ -104,15 +102,10 @@ std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look) {
                               .title = game.title,
                               .cover = coverOf(game),
                               .where = "On " + game.hostName,
-                              .running = game.seats.suspended
-                                             ? std::string{"Suspended"}
-                                             : runningText(game.runningSince, look.now),
-                              .players = game.playingAs.empty() || game.seats.suspended
-                                             ? std::string{}
-                                             : playersText(game.playingAs, look),
-                              .actions = {game.seats.suspended ? NowPlayingAction::Resume
-                                                               : NowPlayingAction::PlayHere,
-                                          NowPlayingAction::Close}};
+                              .running = runningText(game.runningSince, look.now),
+                              .players = game.playingAs.empty() ? std::string{}
+                                                                : playersText(game.playingAs, look),
+                              .actions = {NowPlayingAction::PlayHere, NowPlayingAction::Close}};
         entries.push_back(std::move(entry));
     }
     for (const TaskSection section : {TaskSection::Apps, TaskSection::Services}) {
@@ -188,10 +181,6 @@ void NowPlayingController::service() {
     }
     tasks_.want(true, everyProcess_);
     board_ = tasks_.board();
-    refresh();
-}
-
-void NowPlayingController::refresh() {
     here_ = sources_.here();
     entries_ = nowPlayingEntries(NowPlayingLook{.here = here_,
                                                 .games = sources_.games(),
@@ -209,12 +198,12 @@ void NowPlayingController::press(const std::string& key, std::size_t action) {
     }
     switch (entry->actions[action]) {
     case NowPlayingAction::Resume:
+        hooks_.resume(key);
+        return;
     case NowPlayingAction::PlayHere: {
         const std::vector<library::Game>& games = sources_.games();
         const auto game = std::ranges::find(games, key, &library::Game::id);
-        if (runsHere(key)) {
-            hooks_.resume(key);
-        } else if (game != games.end()) {
+        if (game != games.end()) {
             hooks_.playHere(*game);
         }
         return;
@@ -225,20 +214,6 @@ void NowPlayingController::press(const std::string& key, std::size_t action) {
     case NowPlayingAction::Stop:
         stop(*entry);
         return;
-    }
-}
-
-bool NowPlayingController::runsHere(const std::string& id) const {
-    return std::ranges::any_of(here_, [&id](const NowPlayingHere& running) {
-        return running.game.id == id;
-    });
-}
-
-void NowPlayingController::askToClose(const std::string& id) {
-    refresh();
-    const auto entry = std::ranges::find(entries_, id, &NowPlayingEntry::key);
-    if (entry != entries_.end()) {
-        confirmClose(*entry);
     }
 }
 
@@ -285,8 +260,11 @@ void NowPlayingController::stop(const NowPlayingEntry& entry) {
 }
 
 void NowPlayingController::confirmClose(const NowPlayingEntry& entry) {
+    const bool here = std::ranges::any_of(here_, [&entry](const NowPlayingHere& running) {
+        return running.game.id == entry.key;
+    });
     std::optional<library::Game> there;
-    if (!runsHere(entry.key)) {
+    if (!here) {
         const std::vector<library::Game>& games = sources_.games();
         const auto game = std::ranges::find(games, entry.key, &library::Game::id);
         if (game == games.end()) {
@@ -294,7 +272,7 @@ void NowPlayingController::confirmClose(const NowPlayingEntry& entry) {
         }
         there = *game;
     }
-    std::string body = entry.players.empty() ? std::string{} : entry.players + ". ";
+    std::string body = entry.players + ". ";
     body +=
         there ? "The game closes on " + there->hostName + ", and anything it hasn't saved is lost."
               : std::string{"This closes the game, and anything it hasn't saved is lost."};

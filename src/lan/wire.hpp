@@ -87,14 +87,9 @@ struct Seats {
     bool atHost{false};
     /// It takes no more guests.
     bool full{false};
-    /// It is suspended there, and goes on for whoever comes back to it.
-    bool suspended{false};
 
     bool operator==(const Seats&) const = default;
 };
-
-/// The games running or suspended on an openSU, by id.
-using OpenGames = std::map<std::string, Seats>;
 
 /// One game of `GET /lan/library`.
 struct ListedGame {

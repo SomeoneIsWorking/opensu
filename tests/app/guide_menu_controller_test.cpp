@@ -63,11 +63,6 @@ struct Rig {
                              [this] {
                                  calls.emplace_back("closeGame");
                              },
-                         .suspendGame =
-                             [this] {
-                                 calls.emplace_back("suspendGame");
-                                 return true;
-                             },
                          .openGameSettings =
                              [this] {
                                  calls.emplace_back("gameSettings");
@@ -397,14 +392,6 @@ void gameStepsAskFirst() {
            "Game settings closes the menu and opens the game's Game settings");
 }
 
-void aGameIsSuspendedAtOnePress() {
-    Rig rig{app::GuideContext{.inGame = true, .title = "Roboquest", .suspends = true}};
-    rig.open();
-    rig.choose("guide.suspendGame");
-    expect(!rig.calls.empty() && rig.calls.front() == "suspendGame" && !rig.controller.isOpen(),
-           "Suspend game asks nothing, since nothing is lost, and the menu goes");
-}
-
 void theLibraryOpensOverAGameAndResumeLeavesIt() {
     Rig rig{app::GuideContext{.inGame = true, .title = "Roboquest"}};
     rig.open();
@@ -632,7 +619,6 @@ int main() try {
     aPressBesideItClosesIt();
     rowsAreReadAgainWhenAPageLeaves();
     gameStepsAskFirst();
-    aGameIsSuspendedAtOnePress();
     theLibraryOpensOverAGameAndResumeLeavesIt();
     keyboardTypesIntoTheGame();
     togetherPagesInviteAndKick();

@@ -1,11 +1,14 @@
 ---
 id: 667
 title: A game nobody has played for a while is suspended by itself
-status: in-progress
+status: dropped
 created: 2026-12-30
 ---
 
 # A game nobody has played for a while is suspended by itself
+
+**Dropped 2026-12-31** with [650](suspend-a-running-game.md), whose suspend it used: there is nothing an idle game could be put
+away with. Taken out: the settings, the warning and the idle count.
 
 Asked on 2026-12-30: the user's son sometimes stops playing without closing the game and leaves the device lying there. A setting has
 openSU suspend a game that has been idle for too long. Streamed games and games played on the device itself are set apart from each

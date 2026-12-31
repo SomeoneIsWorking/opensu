@@ -61,7 +61,6 @@ struct Saves {
     bool save{false};
     bool load{false};
     bool undoLoad{false};
-    bool suspend{false};
     /// Why not, for the player: "Not during a cutscene."
     std::string reason{};
     /// When the last quick save was made, in seconds since 1970.
@@ -137,11 +136,6 @@ struct Port {
     std::function<void()> save{};
     std::function<void()> load{};
     std::function<void()> undoLoad{};
-    /// A port that can suspend itself fills both. `suspend` writes where the game is to the port's
-    /// own folder; the port then closes by itself, once `poll` has returned. `resume` goes back
-    /// there; it comes in the first `poll`, before the first frame.
-    std::function<void()> suspend{};
-    std::function<void()> resume{};
     /// A port with online play fills these four. `host` and `join` go into the online game with no
     /// menu on the way. They may come in the first `poll`, before the first frame, and `join` to a
     /// host with a friend's reply.

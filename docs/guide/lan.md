@@ -221,13 +221,7 @@ Up to four openSUs can play one game at once, each with its own controller as it
   was started for also plays it with a keyboard and mouse.
 - The saves are the profile's the game was started as. Nothing syncs to you.
 - **Leave game** in the Guide takes you out and the game goes on. A game started for a guest
-  is suspended when its last guest leaves or drops out, and goes on where it was with **Resume** on
-  its page, on that device or on the openSU it runs on. **Close game** there closes it. It does not
-  outlast a restart of that openSU, and a game started through the Steam client closes instead.
-- Settings › Network › Streaming › **Suspend idle streamed games**, on the openSU the game runs on,
-  suspends a game nobody has touched for 15 minutes, or another time, or never. The device it is
-  played on says so a minute before, and any button keeps the game going. A game played on the device
-  itself has a time of its own, off at first: Settings › Performance › **Suspend idle games**.
+  closes when its last guest leaves.
 - Triggers are on or off, not pressure-sensitive, and the game uses the default controls, not a
   mapping you made for it.
 

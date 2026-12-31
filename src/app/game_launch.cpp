@@ -11,7 +11,6 @@
 
 #include "game_end.hpp"
 #include "game_overlay.hpp"
-#include "launch/group_freeze.hpp"
 #include "lucent/log.h"
 #include "retro_launch.hpp"
 
@@ -28,32 +27,13 @@ bool GameLaunch::running() const {
 
 std::size_t GameLaunch::count() const {
     const std::lock_guard lock{mutex_};
-    return static_cast<std::size_t>(std::ranges::count_if(slots_, plays));
-}
-
-bool GameLaunch::none() const {
-    const std::lock_guard lock{mutex_};
-    return std::ranges::none_of(slots_, &Slot::running);
-}
-
-bool GameLaunch::suspended(const std::string& id) const {
-    const std::lock_guard lock{mutex_};
-    return std::ranges::any_of(slots_, [&id](const Slot& slot) {
-        return slot.running && slot.suspended && slot.game.id == id;
-    });
-}
-
-GameLaunch::Running GameLaunch::runningOf(const Slot& slot) {
-    return {.game = slot.game,
-            .started = slot.started,
-            .group = slot.run.group(),
-            .suspended = slot.suspended};
+    return static_cast<std::size_t>(std::ranges::count(slots_, true, &Slot::running));
 }
 
 bool GameLaunch::frontIsBlank() const {
     const std::lock_guard lock{mutex_};
     return std::ranges::any_of(slots_, [this](const Slot& slot) {
-        return plays(slot) && slot.blank && slot.game.id == front_.game.id;
+        return slot.running && slot.blank && slot.game.id == front_.game.id;
     });
 }
 
@@ -97,7 +77,8 @@ std::vector<GameLaunch::Running> GameLaunch::games() const {
     const std::lock_guard lock{mutex_};
     for (const Slot& slot : slots_) {
         if (slot.running) {
-            games.push_back(runningOf(slot));
+            games.push_back(
+                Running{.game = slot.game, .started = slot.started, .group = slot.run.group()});
         }
     }
     return games;
@@ -105,113 +86,28 @@ std::vector<GameLaunch::Running> GameLaunch::games() const {
 
 void GameLaunch::notePlaying() {
     std::vector<std::string> ids;
-    std::vector<std::string> waiting;
     {
         const std::lock_guard lock{mutex_};
         for (const Slot& slot : slots_) {
-            if (plays(slot)) {
+            if (slot.running) {
                 ids.push_back(slot.game.id);
-            } else if (slot.running && slot.suspended) {
-                waiting.push_back(slot.game.id);
             }
         }
     }
     playing_.set(std::move(ids));
-    waiting_.set(std::move(waiting));
 }
 
 bool GameLaunch::bringToFront(const std::string& id) {
-    bool goesOn = false;
-    {
-        const std::lock_guard lock{mutex_};
-        Slot* slot = find(id);
-        if (slot == nullptr) {
-            return false;
-        }
-        goesOn = std::exchange(slot->suspended, false);
-        if (goesOn) {
-            hold(*slot, false);
-            lucent::info("launch", "{} goes on", slot->game.title);
-            tellShowing();
-        } else if (front_.game.id != id) {
-            lucent::info("launch", "{} is in front", slot->game.title);
-        }
-        front_ = runningOf(*slot);
-    }
-    if (goesOn) {
-        notePlaying();
-    }
-    return true;
-}
-
-bool GameLaunch::suspend(const std::string& id) {
-    {
-        const std::lock_guard lock{mutex_};
-        Slot* slot = find(id);
-        if (slot == nullptr || !slot->shown || !hold(*slot, true)) {
-            return false;
-        }
-        slot->suspended = true;
-        lucent::info("launch", "{} is suspended", slot->game.title);
-        tellShowing();
-        frontMovesOn();
-    }
-    notePlaying();
-    return true;
-}
-
-bool GameLaunch::canSuspend(const std::string& id) {
-    {
-        const std::lock_guard lock{mutex_};
-        const Slot* slot = find(id);
-        if (slot == nullptr || !slot->shown || slot->runner) {
-            return slot != nullptr && slot->shown;
-        }
-    }
-    return !groupFolder(id).empty();
-}
-
-std::filesystem::path GameLaunch::groupFolder(const std::string& id) {
     const std::lock_guard lock{mutex_};
-    Slot* slot = find(id);
-    if (slot == nullptr || slot->runner) {
-        return {};
+    const Slot* slot = find(id);
+    if (slot == nullptr) {
+        return false;
     }
-    for (const launch::ProcessId member : slot->run.processes(slot->game)) {
-        if (std::filesystem::path folder = launch::groupFolder(member, slot->run.group());
-            !folder.empty()) {
-            return folder;
-        }
+    if (front_.game.id != id) {
+        lucent::info("launch", "{} is in front", slot->game.title);
     }
-    return {};
-}
-
-bool GameLaunch::hold(Slot& slot, bool held) {
-    if (!slot.runner) {
-        return slot.run.freeze(slot.game, held);
-    }
-    const std::string refused = retro_.hold(held);
-    if (!refused.empty()) {
-        lucent::info("launch", "{} is not held: {}", slot.game.title, refused);
-    }
-    return refused.empty();
-}
-
-void GameLaunch::tellShowing() {
-    mailbox_.postGameRunning(std::ranges::any_of(slots_, [](const Slot& slot) {
-        return plays(slot) && slot.shown;
-    }));
-}
-
-void GameLaunch::frontMovesOn() {
-    if (const Slot* slot = find(front_.game.id); slot != nullptr && plays(*slot)) {
-        return;
-    }
-    const auto last = std::ranges::find_if(slots_.rbegin(), slots_.rend(), plays);
-    if (last != slots_.rend()) {
-        front_ = runningOf(*last);
-        lucent::info("launch", "{} is in front", front_.game.title);
-    }
+    front_ = Running{.game = slot->game, .started = slot->started, .group = slot->run.group()};
+    return true;
 }
 
 std::vector<launch::ProcessId> GameLaunch::processes() {
@@ -274,7 +170,7 @@ bool GameLaunch::start(library::Game game, std::vector<std::string> environment,
         slot->runner = onRunner;
         slot->settings = settings;
         slot->started = std::chrono::system_clock::now();
-        front_ = runningOf(*slot);
+        front_ = Running{.game = slot->game, .started = slot->started, .group = {}};
     }
     // The thread owns copies because it outlives this call.
     slot->thread = std::jthread{[this, slot, environment = std::move(environment),
@@ -291,7 +187,8 @@ void GameLaunch::shown(Slot& slot, bool shows) {
         return;
     }
     slot.shown = shows;
-    tellShowing();
+    showing_ = shows ? showing_ + 1 : showing_ - 1;
+    mailbox_.postGameRunning(showing_ > 0);
     if (shows) {
         mailbox_.postShown();
     }
@@ -474,7 +371,14 @@ std::optional<library::Game> GameLaunch::takeEnded() {
         }
         ended = std::move(ended_.front());
         ended_.pop_front();
-        frontMovesOn();
+        if (find(front_.game.id) == nullptr) {
+            const auto last = std::ranges::find_if(slots_.rbegin(), slots_.rend(), &Slot::running);
+            if (last != slots_.rend()) {
+                front_ = Running{
+                    .game = last->game, .started = last->started, .group = last->run.group()};
+                lucent::info("launch", "{} is in front", front_.game.title);
+            }
+        }
     }
     notePlaying();
     return ended;

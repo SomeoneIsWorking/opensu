@@ -63,9 +63,7 @@ std::vector<ShowcaseFact> splitFacts(const Tile& tile) {
         out.push_back({.text = std::to_string(game->releaseYear)});
     }
     out.push_back({.text = badgeOf(*game)});
-    if (game->seats.suspended) {
-        out.push_back({.text = "Suspended", .tone = Tone::Notice});
-    } else if (library::runsOnItsHost(*game)) {
+    if (library::runsOnItsHost(*game)) {
         out.push_back({.text = "Playing now", .tone = Tone::Notice});
     } else if (game->installed && (game->updateAvailable || game->updateOnCopy)) {
         out.push_back({.text = "Update available", .tone = Tone::Notice});

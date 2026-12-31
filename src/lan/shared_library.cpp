@@ -94,26 +94,25 @@ void SharedLibrary::share(const std::vector<library::Game>& games, std::string h
     covers_ = std::move(covers);
 }
 
-void SharedLibrary::playing(wire::OpenGames open) {
+void SharedLibrary::playing(std::string id, wire::Seats seats) {
     const std::lock_guard lock{mutex_};
-    std::erase_if(since_, [&open](const auto& started) {
-        return !open.contains(started.first);
-    });
-    for (const auto& [id, seats] : open) {
-        since_.try_emplace(id, std::chrono::duration_cast<std::chrono::seconds>(
-                                   std::chrono::system_clock::now().time_since_epoch())
-                                   .count());
+    if (id != playingId_) {
+        playingSince_ = id.empty() ? 0
+                                   : std::chrono::duration_cast<std::chrono::seconds>(
+                                         std::chrono::system_clock::now().time_since_epoch())
+                                         .count();
     }
-    open_ = std::move(open);
+    playingId_ = std::move(id);
+    seats_ = std::move(seats);
 }
 
 wire::Listing SharedLibrary::listing() const {
     const std::lock_guard lock{mutex_};
     wire::Listing listing{.games = games_, .hosting = hosting_, .home = home_};
     for (wire::ListedGame& game : listing.games) {
-        if (const auto open = open_.find(game.id); open != open_.end()) {
-            game.seats = open->second;
-            game.since = since_.at(game.id);
+        if (game.id == playingId_) {
+            game.seats = seats_;
+            game.since = playingSince_;
         }
     }
     return listing;

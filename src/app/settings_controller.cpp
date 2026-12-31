@@ -314,7 +314,7 @@ std::optional<ui::SettingsCategory> SettingsController::machinePage(std::string_
              SystemControl::Screen});
     } else if (page == devicesPerformancePage) {
         add({SystemControl::PowerProfile, SystemControl::KeepAwake, SystemControl::ScreenOffAfter,
-             SystemControl::SuspendIdle, SystemControl::Readings});
+             SystemControl::Readings});
     }
     if (rows.empty()) {
         return std::nullopt;
@@ -359,7 +359,6 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
     }
     if (in.lan) {
         pages.push_back(layers_.streamingPage());
-        headWith(pages.back(), lan_.idleRow());
         headWith(pages.back(), lan_.hostingRow());
     }
     addMachine({devicesBluetoothPage, devicesControllersPage, devicesButtonsPage, devicesPairedPage,

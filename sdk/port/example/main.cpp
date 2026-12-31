@@ -90,7 +90,6 @@ class Game {
         return {.save = true,
                 .load = any,
                 .undoLoad = before_.has_value(),
-                .suspend = true,
                 .reason = any ? "Nothing was loaded yet." : "There is no quick save yet.",
                 .saved = any ? std::optional{quick.value("saved", std::int64_t{0})} : std::nullopt};
     }
@@ -106,23 +105,6 @@ class Game {
     }
     void undoLoad() {
         place_ = std::exchange(before_, std::nullopt).value_or(place_);
-    }
-
-    /// Writes the place down, and has the port close.
-    void suspend() {
-        write("suspended.json", {{"place", place_}});
-        closes_ = true;
-    }
-    void resume() {
-        const nlohmann::json kept = read("suspended.json");
-        if (!kept.contains("place")) {
-            throw Refused{"There is nothing to resume."};
-        }
-        place_ = kept.value("place", place_);
-        std::filesystem::remove(folder_ / "suspended.json");
-    }
-    [[nodiscard]] bool closes() const {
-        return closes_;
     }
 
     [[nodiscard]] Online online() const {
@@ -252,7 +234,6 @@ class Game {
     /// What `detail_` was at the start, which is what shows until the next one.
     bool drawsFrame_{false};
     double place_{0};
-    bool closes_{false};
     std::optional<double> before_;
     static constexpr std::string_view invitation = "CROSSING-1";
     static constexpr std::string_view level = "level.json";
@@ -286,14 +267,6 @@ Port portOf(Game& game) {
             .undoLoad =
                 [&game] {
                     game.undoLoad();
-                },
-            .suspend =
-                [&game] {
-                    game.suspend();
-                },
-            .resume =
-                [&game] {
-                    game.resume();
                 },
             .online =
                 [&game] {
@@ -351,7 +324,7 @@ bool playInWindow(Game& game, Link& link) {
         return false;
     }
     SDL_SetRenderVSync(renderer, 1);
-    for (bool open = true; open && !game.closes();) {
+    for (bool open = true; open;) {
         SDL_Event event;
         while (SDL_PollEvent(&event)) {
             open = open && event.type != SDL_EVENT_QUIT;
@@ -368,9 +341,9 @@ bool playInWindow(Game& game, Link& link) {
     return true;
 }
 
-/// Until the program is ended or suspends itself.
-void playUnseen(Game& game, Link& link) {
-    while (!game.closes()) {
+/// Until the program is ended.
+[[noreturn]] void playUnseen(Game& game, Link& link) {
+    while (true) {
         playFrame(game, link);
         std::this_thread::sleep_for(frameTime);
     }
@@ -397,7 +370,6 @@ int main(int argc, char** argv) try {
     game.start();
     if (unseen) {
         opensu::port::example::playUnseen(game, link);
-        return EXIT_SUCCESS;
     }
     return opensu::port::example::playInWindow(game, link) ? EXIT_SUCCESS : EXIT_FAILURE;
 } catch (const std::exception& error) {

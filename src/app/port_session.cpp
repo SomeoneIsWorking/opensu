@@ -30,8 +30,6 @@ constexpr std::string_view rowPrefix = "port.option:";
 constexpr double mostStops = 1000;
 /// A port connects as it starts, before its first screen.
 constexpr std::chrono::seconds longestStart{30};
-/// How long a port that suspended itself may take to close.
-constexpr std::chrono::seconds longestClosing{10};
 
 bool whole(double number) {
     return std::floor(number) == number && std::abs(number) < 1e6;
@@ -147,9 +145,6 @@ const PortSession::Kept& PortSession::keptOf(const std::string& gameId) const {
                 kept.mods = port::readMods(whole);
                 kept.modChanges = port::readModChanges(whole.at("modChanges"));
             }
-            if (whole.contains("suspended")) {
-                kept.suspended = whole.at("suspended").get<std::int64_t>();
-            }
         } catch (const std::exception& error) {
             lucent::warn("ports", "{}: {}; left out until the port gives its options again",
                          file.string(), error.what());
@@ -173,9 +168,6 @@ void PortSession::keep(const std::string& gameId, Kept kept) {
         file.update(port::modsJson(*kept.mods));
         file["modChanges"] = port::modChangesJson(kept.modChanges);
     }
-    if (kept.suspended) {
-        file["suspended"] = *kept.suspended;
-    }
     std::string error;
     if (!fileio::writeWhole(fileOf(gameId), file.dump(2), error)) {
         lucent::error("ports", "cannot keep the options of {}: {}", kept.name, error);
@@ -192,10 +184,6 @@ std::optional<std::string> PortSession::begin(const library::Game& game,
     std::vector<port::Change> changes = keptOf(game.id).changes;
     port::ModChanges mods = keptOf(game.id).modChanges;
     const bool goes = start.has_value();
-    const bool resumes = !goes && keptOf(game.id).suspended.has_value();
-    if (resumes) {
-        start = port::Go{.way = port::Go::Way::Resume, .code = {}};
-    }
     std::unique_ptr<port::PortLink> link = port::PortLink::listen(
         socket, {.options = changes, .mods = mods, .start = std::move(start)});
     if (link == nullptr) {
@@ -207,7 +195,6 @@ std::optional<std::string> PortSession::begin(const library::Game& game,
                 .waiting = std::move(changes),
                 .modsWaiting = std::move(mods),
                 .title = game.title,
-                .resumes = resumes,
                 .startBy = goes ? std::optional{std::chrono::steady_clock::now() + longestStart}
                                 : std::nullopt,
                 .told = {}});
@@ -237,38 +224,18 @@ void PortSession::service() {
                     running.link->setMods(mods);
                 }
             }
-            keep(gameId,
-                 {.name = state->port.name,
-                  .options = std::move(state->options),
-                  .changes = {},
-                  .mods = std::move(state->mods),
-                  .modChanges = {},
-                  .suspended = std::exchange(running.resumes, false) && state->startRefused.empty()
-                                   ? std::nullopt
-                                   : keptOf(gameId).suspended});
+            keep(gameId, {.name = state->port.name,
+                          .options = std::move(state->options),
+                          .changes = {},
+                          .mods = std::move(state->mods)});
         }
-        tell(gameId, running);
-        if (running.closeBy && std::chrono::steady_clock::now() > *running.closeBy) {
-            running.closeBy.reset();
-            suspensions_.push_back({.gameId = gameId, .title = running.title, .stillOpen = true});
-        }
+        tell(running.link->takeOutcomes());
     }
 }
 
-void PortSession::tell(const std::string& gameId, Running& running) {
-    for (const port::PortLink::Outcome& outcome : running.link->takeOutcomes()) {
-        if (outcome.act == Act::Suspend) {
-            if (outcome.refused.empty()) {
-                Kept kept = keptOf(gameId);
-                kept.suspended = std::chrono::duration_cast<std::chrono::seconds>(
-                                     std::chrono::system_clock::now().time_since_epoch())
-                                     .count();
-                keep(gameId, std::move(kept));
-                running.closeBy = std::chrono::steady_clock::now() + longestClosing;
-            }
-            suspensions_.push_back(
-                {.gameId = gameId, .title = running.title, .refused = outcome.refused});
-        } else if (!outcome.refused.empty()) {
+void PortSession::tell(const std::vector<port::PortLink::Outcome>& outcomes) const {
+    for (const port::PortLink::Outcome& outcome : outcomes) {
+        if (!outcome.refused.empty()) {
             say_(outcome.refused, true);
         } else if (outcome.act) {
             say_(*outcome.act == Act::Save   ? "State saved"
@@ -342,23 +309,6 @@ bool PortSession::act(const library::Game& game, Act act) {
     }
     running->second.link->act(act);
     return true;
-}
-
-std::vector<PortSession::Suspension> PortSession::takeSuspensions() {
-    return std::exchange(suspensions_, {});
-}
-
-std::optional<std::chrono::system_clock::time_point>
-PortSession::suspendedAt(const library::Game& game) const {
-    const std::optional<std::int64_t> kept = keptOf(game.id).suspended;
-    return kept ? std::optional{std::chrono::system_clock::time_point{std::chrono::seconds{*kept}}}
-                : std::nullopt;
-}
-
-void PortSession::startFresh(const library::Game& game) {
-    Kept kept = keptOf(game.id);
-    kept.suspended.reset();
-    keep(game.id, std::move(kept));
 }
 
 std::optional<std::vector<port::ModState>> PortSession::mods(const library::Game& game) const {

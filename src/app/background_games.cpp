@@ -30,11 +30,6 @@ void BackgroundGames::follow(const Look& look, Clock::time_point now) {
     });
     std::vector<Level> levels;
     for (const Game& game : look.games) {
-        if (game.suspended) {
-            paused_.erase(game.id);
-            levels.push_back({.id = game.id, .level = 0.0f});
-            continue;
-        }
         const bool behind = game.id != look.front && !look.guests;
         const settings::Behind way =
             behind ? settings::resolveBehind(layers_, game.keys) : settings::Behind::Plays;

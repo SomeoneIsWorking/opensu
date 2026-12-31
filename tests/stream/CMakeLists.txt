@@ -7,11 +7,6 @@ add_test(NAME stream COMMAND stream_test)
 # PyroWave codes on 16-lane subgroups or wider; lavapipe's lanes follow llvmpipe's vector width.
 set_tests_properties(stream PROPERTIES ENVIRONMENT "LP_NATIVE_VECTOR_WIDTH=512")
 
-add_executable(player_watch_test player_watch_test.cpp)
-target_link_libraries(player_watch_test PRIVATE opensu::stream)
-opensu_warnings(player_watch_test)
-add_test(NAME player_watch COMMAND player_watch_test)
-
 add_executable(decoded_picture_test decoded_picture_test.cpp)
 target_link_libraries(decoded_picture_test PRIVATE opensu::stream gpu2d::render)
 target_compile_definitions(decoded_picture_test PRIVATE

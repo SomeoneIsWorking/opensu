@@ -1,8 +1,8 @@
-// close_asks — a paired openSU's asks to close a game running or suspended here (`/lan/close`). The
+// close_asks — a paired openSU's asks to close the game running here (`/lan/close`). The
 // profile playing it closes it from any device as if it sat here, nobody asked: a profile linked
 // with one in its seats. Another profile is refused; it may ask to join instead. The game is closed
 // on the loop through `close`, saved first when it runs on a built-in core, and the asker hears
-// "closed" once it no longer runs here, or why it did not close.
+// "closed" once nothing runs here, or why it did not close.
 #pragma once
 
 #include <functional>
@@ -17,14 +17,14 @@ namespace opensu::app {
 
 class CloseAsks {
   public:
-    /// Closes the game `id` here, saving it first where it can; why it did not, or empty.
-    using Close = std::function<std::string(const std::string& id)>;
+    /// Closes the game running here, saving it first where it can; why it did not, or empty.
+    using Close = std::function<std::string()>;
 
     explicit CloseAsks(Close close) : close_{std::move(close)} {
     }
 
-    /// The titles of the games running or suspended here now, by id. Main loop.
-    void playing(std::map<std::string, std::string> open);
+    /// The game running here now (an empty id, none) and its title. Main loop.
+    void playing(std::string id, std::string title);
 
     /// `peer` closes `gameId`; how that stands. Listener thread.
     [[nodiscard]] lan::wire::PlayVerdict ask(const lan::Peer& peer, const std::string& gameId);
@@ -35,16 +35,12 @@ class CloseAsks {
   private:
     Close close_;
     mutable std::mutex mutex_;
-    std::map<std::string, std::string> open_;
-    /// A close a peer waits for, with why it failed once it did.
-    struct Waiting {
-        std::string gameId;
-        std::string why;
-        /// Asked for and not yet begun.
-        bool due{true};
-    };
-    /// By the peer's id.
-    std::map<std::string, Waiting> waiting_;
+    std::string runningId_;
+    std::string runningTitle_;
+    /// The peers waiting for the close, by id, each with why it failed once it did.
+    std::map<std::string, std::string> waiting_;
+    /// A close asked for and not yet done.
+    bool closing_{false};
 };
 
 } // namespace opensu::app

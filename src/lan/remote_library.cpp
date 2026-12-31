@@ -95,9 +95,7 @@ std::vector<library::Game> remoteVersions(const Peer& host, const wire::ListedGa
     game.hostId = host.id;
     game.hostName = host.name;
     game.playingAs = listed.seats.profiles;
-    game.seats = library::HostSeats{.there = listed.seats.atHost,
-                                    .full = listed.seats.full,
-                                    .suspended = listed.seats.suspended};
+    game.seats = library::HostSeats{.there = listed.seats.atHost, .full = listed.seats.full};
     for (const wire::Seats::Device& device : listed.seats.devices) {
         if (device.id == self) {
             game.seats.here = true;

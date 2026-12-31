@@ -107,7 +107,6 @@ bool DetailsController::hasRow(std::string_view id) const {
 
 ui::GameSettingsView DetailsController::jobsOf(const library::Game& game) const {
     ui::GameSettingsView view;
-    view.suspended = hooks_.suspended(game);
     view.installing = hooks_.installing(game);
     view.transfer = hooks_.transfer(game);
     view.updating = hooks_.updating(game);
@@ -152,14 +151,13 @@ ui::GameSettingsView DetailsController::settingsOf(const library::Game& game) co
     if (const std::optional<std::vector<std::string>> changed = hooks_.gameSettings(game)) {
         view.gameSettings = changedText(*changed);
     }
-    if (const std::optional<retro::ResumeHeader> kept = hooks_.resume(game)) {
+    if (const std::optional<retro::ResumeHeader> kept =
+            game.source == library::Source::Rom ? hooks_.resume(game) : std::nullopt) {
         const library::roms::EmulatorEntry* runner = builtInOf(game, catalog);
-        // A fan port that suspended itself has no core.
-        view.resume =
-            kept->core.empty() || (runner != nullptr && retro::coreName(runner->core) == kept->core)
-                ? "Resumes from " + ui::momentText(kept->saved)
-                : "Kept by " + (kept->coreLabel.empty() ? kept->core : kept->coreLabel) +
-                      ", which " + game.title + " does not start on";
+        view.resume = runner != nullptr && retro::coreName(runner->core) == kept->core
+                          ? "Resumes from " + ui::momentText(kept->saved)
+                          : "Kept by " + (kept->coreLabel.empty() ? kept->core : kept->coreLabel) +
+                                ", which " + game.title + " does not start on";
     }
     if (library::linkable(game)) {
         view.linked = true;
@@ -389,8 +387,6 @@ void DetailsController::run(const std::string& rowId, int step) {
         hooks_.sit(*game, RemoteSeat::Beside);
     } else if (id == ui::detailsContinueId) {
         hooks_.sit(*game, hooks_.continues(*game) ? RemoteSeat::Own : RemoteSeat::TakeOver);
-    } else if (id == ui::detailsCloseId) {
-        hooks_.askToClose(*game);
     } else if (id == ui::detailsUpdateId) {
         update_.request(*game);
     } else if (id == ui::detailsDefaultId) {

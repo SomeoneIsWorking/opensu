@@ -309,11 +309,6 @@ struct Settings {
     bool streamMeter{true};
     /// Whether paired openSUs see this one's games and may play them from here.
     bool lanShareGames{true};
-    /// The minutes a game another openSU plays here goes unplayed before it is suspended; 0 for
-    /// never.
-    int suspendIdleStreamed{15};
-    /// The same for a game played on this device.
-    int suspendIdleHere{0};
     /// Play online also dials over the embedded ZeroTier node, which reaches ZeroTier's roots.
     bool onlineZeroTier{true};
     /// Whether the interface theme's menu music plays behind the menus.

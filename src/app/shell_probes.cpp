@@ -308,12 +308,6 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         }
         return done({{"front", argument}});
     }
-    case Kind::SuspendGame: {
-        if (!suspendGameHere(argument)) {
-            return refused(409, "no game " + argument + " that can be suspended runs");
-        }
-        return done({{"suspended", argument}});
-    }
     case Kind::OpenThemes: {
         // As the player reaches it: Settings › Appearance, then its row.
         const std::string row{InterfaceThemeSettings::getMoreId};

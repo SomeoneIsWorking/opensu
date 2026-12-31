@@ -104,8 +104,6 @@ struct TileVisual {
     bool update{false};
     /// The game runs on the paired openSU it is listed from (`library::runsOnItsHost`).
     bool playing{false};
-    /// It waits suspended: the playing mark is a pause.
-    bool suspended{false};
     /// How far its install or update is, in percent: its art is dimmed under a ring that fills.
     std::optional<int> installing{};
     /// Whether the cover is on its way (downloading, queued or decoding): a spinner stands in for

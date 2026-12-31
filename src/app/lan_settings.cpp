@@ -6,7 +6,6 @@
 
 #include "gpu2d/ui/screen.hpp"
 
-#include "idle_times.hpp"
 #include "lan/dns_sd.hpp"
 #include "lan/peer_book.hpp"
 #include "lan_profiles.hpp"
@@ -22,7 +21,6 @@ using ui::RowKind;
 constexpr std::string_view nameId = "lan.name";
 constexpr std::string_view streamMeterId = "lan.streamMeter";
 constexpr std::string_view shareGamesId = "lan.shareGames";
-constexpr std::string_view idleId = "lan.suspendIdle";
 constexpr std::string_view pairPrefix = "lan.pair.";
 constexpr std::string_view forgetPrefix = "lan.forget.";
 constexpr std::string_view copyPrefix = "lan.copy.";
@@ -117,30 +115,12 @@ ui::SettingsRow LanSettings::hostingRow() const {
         preferences_.values().lanShareGames);
 }
 
-ui::SettingsRow LanSettings::idleRow() const {
-    return ui::makeChoice(
-        std::string{idleId}, "Suspend idle streamed games",
-        "A game another device plays from here, once nobody has touched it for this long. It "
-        "warns a minute before, and Resume goes on where it was",
-        ui::optionsOf(idleGameTimes,
-                      offeredTime(idleGameTimes, preferences_.values().suspendIdleStreamed),
-                      idleGameLabel));
-}
-
 bool LanSettings::owns(const std::string& id) {
-    return id == nameId || id == streamMeterId || id == shareGamesId || id == idleId ||
+    return id == nameId || id == streamMeterId || id == shareGamesId ||
            id.starts_with(pairPrefix) || id.starts_with(forgetPrefix) || id.starts_with(copyPrefix);
 }
 
 void LanSettings::run(const std::string& id, int step) {
-    if (id == idleId) {
-        settings::Settings& values = preferences_.values();
-        const std::vector<int> all{idleGameTimes.begin(), idleGameTimes.end()};
-        values.suspendIdleStreamed =
-            ui::stepped(all, offeredTime(all, values.suspendIdleStreamed), step);
-        preferences_.save();
-        return;
-    }
     if (step != 0) {
         return;
     }

@@ -210,7 +210,6 @@ Saves readSaves(const json& result) {
         Saves saves{.save = result.at("save").get<bool>(),
                     .load = result.at("load").get<bool>(),
                     .undoLoad = result.at("undo_load").get<bool>(),
-                    .suspend = result.value("suspend", false),
                     .reason = result.value("reason", std::string{}),
                     .saved = std::nullopt};
         if (result.contains("saved")) {
@@ -312,7 +311,7 @@ json joinJson(const Go& go) {
 
 json startJson(const Go& go) {
     if (go.way != Go::Way::Join) {
-        return json{{"play", go.way == Go::Way::Resume ? "resume" : "host"}};
+        return json{{"play", "host"}};
     }
     json start = joinJson(go);
     start["play"] = "join";

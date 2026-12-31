@@ -141,11 +141,7 @@ void BusyHost::service(const std::vector<library::Game>& games) {
         pending.closedAt = Clock::now();
         hooks_.say(host + " closed " + pending.running.title, false);
     }
-    const bool listed = std::ranges::any_of(games, [&pending](const library::Game& game) {
-        return game.hostId == pending.running.hostId && game.sourceId == pending.running.sourceId &&
-               library::runsOnItsHost(game);
-    });
-    if (!listed) {
+    if (library::playingOn(games, pending.running.hostId) == nullptr) {
         Pending done = std::move(pending);
         pending_.reset();
         if (done.wanted) {

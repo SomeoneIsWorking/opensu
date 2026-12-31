@@ -22,7 +22,6 @@ using ui::SettingsRow;
 constexpr const char* resumeId = "guide.resume";
 constexpr const char* keyboardId = "guide.keyboard";
 constexpr const char* closeGameId = "guide.closeGame";
-constexpr const char* suspendGameId = "guide.suspendGame";
 constexpr const char* saveAndCloseId = "guide.saveAndClose";
 constexpr const char* resumedId = "guide.resumed";
 constexpr const char* gameSettingsId = "guide.gameSettings";
@@ -169,10 +168,6 @@ std::vector<SettingsRow> GuideMenuController::places() const {
         if (context_.typesIntoGame) {
             rows.push_back(ui::withIcon(action(keyboardId, "Keyboard"), ui::Icon::Keyboard));
         }
-        if (context_.suspends && context_.guests.empty()) {
-            rows.push_back(
-                ui::withIcon(action(suspendGameId, "Suspend game"), ui::Icon::QuickMoon));
-        }
         if (!context_.windows.empty()) {
             rows.push_back(ui::withIcon(ui::makePage(std::string{windowsId}, "Windows", {},
                                                      std::to_string(context_.windows.size())),
@@ -187,10 +182,9 @@ std::vector<SettingsRow> GuideMenuController::places() const {
                 ui::Icon::Close));
         } else if (context_.remote) {
             rows.push_back(ui::withIcon(asking(closeGameId, "End remote play",
-                                               "The game is suspended on the " OPENSU_DISPLAY_NAME
-                                               " it runs on, to resume later. One that cannot be "
-                                               "suspended closes, and anything it hasn't saved is "
-                                               "lost.",
+                                               "The game closes on the " OPENSU_DISPLAY_NAME
+                                               " it runs on, and anything it hasn't "
+                                               "saved is lost.",
                                                "End"),
                                         ui::Icon::Close));
         } else {
@@ -470,9 +464,8 @@ void GuideMenuController::run(const std::string& id, int step) {
         leave(hooks_.resume);
     } else if (id == keyboardId) {
         leave(hooks_.openKeyboard);
-    } else if (id == closeGameId || id == suspendGameId || id == saveAndCloseId ||
-               id == saveStateId || id == loadStateId || id == undoLoadId || id == resetGameId ||
-               id == rotateScreenId) {
+    } else if (id == closeGameId || id == saveAndCloseId || id == saveStateId ||
+               id == loadStateId || id == undoLoadId || id == resetGameId || id == rotateScreenId) {
         runGame(id);
     } else if (id.starts_with(placePrefix)) {
         const auto place = std::ranges::find_if(context_.places, [&id](const ui::HomePlace& each) {
@@ -507,23 +500,6 @@ void GuideMenuController::run(const std::string& id, int step) {
 void GuideMenuController::runGame(const std::string& id) {
     if (id == closeGameId) {
         leave(hooks_.closeGame);
-        return;
-    }
-    if (id == suspendGameId && context_.suspendsItself) {
-        leave([this] {
-            static_cast<void>(hooks_.suspendGame());
-        });
-        return;
-    }
-    if (id == suspendGameId) {
-        close();
-        if (hooks_.suspendGame()) {
-            // The game goes on when it is resumed, not as this menu goes.
-            holding_ = false;
-            hooks_.say(context_.title + " is suspended and can be resumed", false);
-        } else {
-            hooks_.say(context_.title + " can't be suspended", true);
-        }
         return;
     }
     if (id == saveAndCloseId) {

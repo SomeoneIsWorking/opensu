@@ -39,8 +39,6 @@ struct NowPlayingHere {
     std::string scope;
     /// Held still behind another game.
     bool paused{false};
-    /// Suspended until someone resumes it.
-    bool suspended{false};
     /// The profiles playing a seat in it.
     std::vector<std::string> players;
 };
@@ -137,9 +135,6 @@ class NowPlayingController {
     }
     /// Does button `action` of the entry `key`.
     void press(const std::string& key, std::size_t action);
-    /// Asks whether to close the game `id`, running or suspended here or on a paired openSU, the
-    /// page open or not.
-    void askToClose(const std::string& id);
     /// Whether the advanced view lists every process.
     [[nodiscard]] bool everyProcess() const noexcept {
         return everyProcess_;
@@ -150,10 +145,6 @@ class NowPlayingController {
   private:
     /// Asks before closing `entry`'s game.
     void confirmClose(const NowPlayingEntry& entry);
-    /// Reads the running games again.
-    void refresh();
-    /// Whether the game `id` runs or is suspended here.
-    [[nodiscard]] bool runsHere(const std::string& id) const;
     /// Stops `entry`'s scope or process, asking first where work could be lost.
     void stop(const NowPlayingEntry& entry);
 

@@ -100,50 +100,6 @@ void aChangeMadeWhileClosedReachesThePort(const fs::path& dir) {
     expect(later.row("speed").level == 150, "and keeps it itself");
 }
 
-void aPortThatSuspendedItselfGoesOn(const fs::path& dir) {
-    Rig rig{dir};
-    rig.start();
-    expect(!rig.ports.suspendedAt(rig.game), "a running game is not suspended");
-    rig.ports.act(rig.game, app::PortSession::Act::Suspend);
-    std::vector<app::PortSession::Suspension> done;
-    waitUntil("it tells that it wrote down where it is", [&] {
-        rig.ports.service();
-        done = rig.ports.takeSuspensions();
-        return !done.empty();
-    });
-    expect(done.front().refused.empty(), "and did");
-    rig.close();
-
-    Rig later{dir};
-    expect(later.ports.suspendedAt(later.game).has_value(),
-           "another run of " OPENSU_DISPLAY_NAME " still knows");
-    later.start();
-    later.ports.service();
-    expect(!later.ports.suspendedAt(later.game) && later.said.empty() &&
-               !fs::exists(later.data / "suspended.json"),
-           "its next start goes on from there, once");
-    later.close();
-}
-
-void aPortThatCannotGoOnSaysWhy(const fs::path& dir) {
-    Rig rig{dir};
-    rig.start();
-    rig.ports.act(rig.game, app::PortSession::Act::Suspend);
-    waitUntil("it is suspended", [&] {
-        rig.ports.service();
-        return rig.ports.suspendedAt(rig.game).has_value();
-    });
-    rig.close();
-    fs::remove(rig.data / "suspended.json");
-    rig.start();
-    rig.ports.service();
-    expect(rig.said == std::vector<std::string>{"There is nothing to resume."} &&
-               rig.ports.suspendedAt(rig.game).has_value(),
-           "it starts as always, says why, and the player decides on Start fresh");
-    rig.ports.startFresh(rig.game);
-    expect(!rig.ports.suspendedAt(rig.game), "which forgets it");
-}
-
 void modsAreTurnedAndOrdered(const fs::path& dir) {
     fs::create_directories(dir);
     Rig rig{dir};
@@ -443,10 +399,6 @@ void aHostsLevelReachesTheInvitedFriend(const fs::path& dir) {
 int main() try {
     const test::ScratchDir options{OPENSU_TEST_SCRATCH, "port_options"};
     aChangeMadeWhileClosedReachesThePort(options.path());
-    const test::ScratchDir suspended{OPENSU_TEST_SCRATCH, "port_suspended"};
-    aPortThatSuspendedItselfGoesOn(suspended.path());
-    const test::ScratchDir lost{OPENSU_TEST_SCRATCH, "port_lost"};
-    aPortThatCannotGoOnSaysWhy(lost.path());
     const test::ScratchDir mods{OPENSU_TEST_SCRATCH, "port_mods"};
     modsAreTurnedAndOrdered(mods.path());
     const test::ScratchDir saves{OPENSU_TEST_SCRATCH, "port_saves"};

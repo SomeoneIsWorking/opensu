@@ -494,7 +494,7 @@ std::vector<std::string> homeGameIds(const std::vector<Game>& games, const HomeC
 
 const Game* playingOn(const std::vector<Game>& games, std::string_view hostId) {
     const auto found = std::ranges::find_if(games, [hostId](const Game& game) {
-        return game.hostId == hostId && runsOnItsHost(game) && !game.seats.suspended;
+        return game.hostId == hostId && runsOnItsHost(game);
     });
     return found == games.end() ? nullptr : &*found;
 }

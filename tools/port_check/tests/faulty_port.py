@@ -50,15 +50,12 @@ def answer(fault: str, kept: Path, asked: dict) -> dict:
             kept.write_text(json.dumps(now))
     if request == "hello":
         contract = 2 if fault == "wrong-contract" else 1
-        hello = {"contract": contract, "name": "Faulty", "version": "1"}
-        if fault == "starts-over" and "start" in params:
-            hello["refused"] = "Nothing is suspended."
-        return {"result": hello}
+        return {"result": {"contract": contract, "name": "Faulty", "version": "1"}}
     if request in ("options", "set"):
         return {"result": {"options": rows(fault, now)}}
-    if request in ("saves", "save", "load", "undo_load", "suspend"):
+    if request in ("saves", "save", "load", "undo_load"):
         saves = {"save": True, "load": fault != "cannot-load", "undo_load": True, "saved": 1}
-        return {"result": {**saves, "suspend": True}}
+        return {"result": saves}
     if request in ("online", "host", "leave"):
         hosting = request == "host" or (request == "leave" and fault == "never-leaves")
         state = {"state": "waiting", "code": "CODE"} if hosting else {"state": "idle"}
@@ -94,8 +91,6 @@ def main() -> None:
             line.sendall(b'{"changed": "saves"}\n')
             said = {"id": asked["id"], **answer(fault, kept, asked)}
             line.sendall(json.dumps(said).encode() + b"\n")
-            if asked["request"] == "suspend" and fault != "stays-open":
-                return
     if fault != "leaves":
         time.sleep(30)
 

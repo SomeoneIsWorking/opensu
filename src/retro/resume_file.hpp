@@ -18,11 +18,11 @@ namespace opensu::retro {
 
 struct ResumeHeader {
     /// The core's name as `coreName` gives it ("mgba"), which decides whether a core may load it.
-    std::string core{};
+    std::string core;
     /// What the core calls itself ("mGBA") and its version, for the player.
-    std::string coreLabel{};
-    std::string coreVersion{};
-    std::chrono::system_clock::time_point saved{};
+    std::string coreLabel;
+    std::string coreVersion;
+    std::chrono::system_clock::time_point saved;
     /// CRC-32 of the save RAM when the state was taken.
     std::uint32_t saveRam{0};
 };

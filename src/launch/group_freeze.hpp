@@ -14,9 +14,6 @@ namespace opensu::launch {
 [[nodiscard]] std::filesystem::path freezeFile(std::string_view cgroup, std::string_view scope,
                                                const std::filesystem::path& root);
 
-/// The cgroup folder of `scope`, found through its process `member`; empty when there is none.
-[[nodiscard]] std::filesystem::path groupFolder(ProcessId member, std::string_view scope);
-
 /// Holds `scope`, found through its process `member`, still or lets it go; whether it took.
 bool freezeGroup(ProcessId member, std::string_view scope, bool frozen);
 

@@ -239,8 +239,7 @@ takes it out; the hint at the bottom says which.
 Downloads and Settings open from the Guide menu over it: Back on their top level returns to
 the menu on the same row, over the game if one is running.
 
-Guide over a running game opens the menu over it: Resume, Suspend game (it stands still, takes no controls and gives its
-memory up, until Resume on its page or in Now playing; a restart of openSU or the machine ends it) or Close game (B or Guide resumes), Game
+Guide over a running game opens the menu over it: Resume or Close game (B or Guide resumes), Game
 settings, for a libretro core's game Save state, Load state and Reset game
 ([libretro.md](libretro.md)), for a fan port with the port SDK Save state, Load state and Undo load (its
 own quick saves; its options are in Game settings), then Downloads, Settings and Power. The game gets no

@@ -50,9 +50,8 @@ class HomeShelf {
 
     HomeShelf(Parts parts, Hooks hooks);
 
-    /// The games running here and those suspended here, by id, which lead every list.
-    void follow(const observe::Observable<std::vector<std::string>>& playing,
-                const observe::Observable<std::vector<std::string>>& waiting);
+    /// The games running here, by id, which lead every list.
+    void follow(const observe::Observable<std::vector<std::string>>& playing);
 
     /// Shows the shelf the browser is on, focusing `focus`.
     void show(std::size_t focus);
@@ -86,8 +85,6 @@ class HomeShelf {
     Hooks hooks_;
     /// The games running here, once followed.
     const observe::Observable<std::vector<std::string>>* playing_{nullptr};
-    /// The games suspended here, once followed.
-    const observe::Observable<std::vector<std::string>>* waiting_{nullptr};
     observe::Follows madeOf_;
 };
 

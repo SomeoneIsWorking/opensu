@@ -209,10 +209,6 @@ void theWordsSayWhatIsKnown() {
                facts[1].text == "12 hours" && facts[2].text == "Steam" &&
                facts[3].tone == Tone::Favourite,
            "when, how long, where from, and that it is a favourite");
-    played.seats.suspended = true;
-    tile.item = played;
-    expect(ui::showcaseFacts(tile, now).front().text == "Suspended",
-           "a game left waiting says so in place of when it was played");
     library::Game absent = game(2);
     absent.installed = false;
     tile.item = absent;

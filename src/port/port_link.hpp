@@ -22,15 +22,13 @@ class PortLink {
     /// The variable naming the socket in a game's environment.
     static constexpr const char* variable = "OPENSU_PORT_SOCKET";
 
-    enum class Act : unsigned char { Save, Load, UndoLoad, Suspend };
+    enum class Act : unsigned char { Save, Load, UndoLoad };
 
     /// The port as it last told of itself.
     struct State {
         Hello port;
         std::vector<Option> options;
         Saves saves;
-        /// Why it did not start where it was asked to; empty when it did.
-        std::string startRefused{};
         /// Nothing for a port without online play.
         std::optional<Online> online;
         /// What a friend may be given while there is a code.

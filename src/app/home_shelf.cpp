@@ -1,7 +1,5 @@
 #include "home_shelf.hpp"
 
-#include <algorithm>
-#include <iterator>
 #include <string_view>
 #include <utility>
 #include <variant>
@@ -16,12 +14,9 @@ HomeShelf::HomeShelf(Parts parts, Hooks hooks) : parts_{parts}, hooks_{std::move
     });
 }
 
-void HomeShelf::follow(const observe::Observable<std::vector<std::string>>& playing,
-                       const observe::Observable<std::vector<std::string>>& waiting) {
+void HomeShelf::follow(const observe::Observable<std::vector<std::string>>& playing) {
     playing_ = &playing;
-    waiting_ = &waiting;
     madeOf_.add(playing);
-    madeOf_.add(waiting);
 }
 
 HomeShelf::Chosen HomeShelf::chosen() const {
@@ -61,9 +56,6 @@ library::RowedShelf HomeShelf::shelf(library::ShelfBrowser& browser) const {
     if (playing_ != nullptr) {
         running.here = playing_->get();
     }
-    if (waiting_ != nullptr) {
-        std::ranges::copy(waiting_->get(), std::back_inserter(running.here));
-    }
     for (const library::Game& game : games) {
         if (library::runsOnItsHost(game)) {
             running.paired.push_back(game.id);
@@ -78,15 +70,6 @@ library::RowedShelf HomeShelf::shelf(library::ShelfBrowser& browser) const {
             ? shown(library::visibleRows)
             : library::RowedShelf{.items = shown(library::visibleShelf), .rows = {}};
     hooks_.dress(shelf.items);
-    if (waiting_ != nullptr) {
-        for (library::ShelfItem& item : shelf.items) {
-            auto* game = std::get_if<library::Game>(&item);
-            if (game != nullptr &&
-                std::ranges::find(waiting_->get(), game->id) != waiting_->get().end()) {
-                game->seats.suspended = true;
-            }
-        }
-    }
     return shelf;
 }
 

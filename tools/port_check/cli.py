@@ -4,8 +4,7 @@ Starts the port, a window included, and ends it again. Without --set, --saves an
 nothing of the port is changed: it is greeted, asked for its options and what can be saved, and
 asked for things it has to refuse. --set gives every option another value and then its own back,
 and starts the port twice more to see that a change is kept. --saves makes a quick save, which
-replaces the one that is there, loads it and undoes the load. --suspend has it suspend itself and
-starts it once more to go on from there. --online hosts an online game until
+replaces the one that is there, loads it and undoes the load. --online hosts an online game until
 there is a code for a friend, looks for the files it shares, leaves it, and gives the port a code
 that is none. --mods reads the file X-OpenSU-Mods names and names the mods that lie where it says.
 --set-mods turns the port's first mod over and back. Prints a line for each part; exits 1 at the
@@ -24,7 +23,6 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tools.port_check", description=__doc__)
     parser.add_argument("--set", action="store_true", help="change every option and change it back")
     parser.add_argument("--saves", action="store_true", help="make, load and undo a quick save")
-    parser.add_argument("--suspend", action="store_true", help="suspend it and go on from there")
     parser.add_argument("--online", action="store_true", help="host an online game and leave it")
     parser.add_argument("--mods", type=Path, metavar="FILE", help="how it takes mods")
     parser.add_argument("--set-mods", action="store_true", help="turn a mod over and back")
@@ -33,17 +31,14 @@ def main(argv: list[str] | None = None) -> int:
     options = parser.parse_args(argv)
     started: list[StartedPort] = []
 
-    def start(changes: list[dict], resumes: bool = False) -> StartedPort:
-        started.append(StartedPort(options.command, options.timeout, changes, resumes))
+    def start(changes: list[dict]) -> StartedPort:
+        started.append(StartedPort(options.command, options.timeout, changes))
         return started[-1]
 
     try:
         if options.mods:
             check_mods(options.mods, Path(options.command[0]).resolve().parent, print)
-        trying = Trying(
-            options.set, options.saves, options.online, options.set_mods, options.suspend
-        )
-        check(start, trying, print)
+        check(start, Trying(options.set, options.saves, options.online, options.set_mods), print)
     except BrokenPort as fault:
         print(f"FAULT: {fault}")
         return 1

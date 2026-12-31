@@ -206,8 +206,7 @@ bool isCoverToken(std::string_view text) noexcept {
 
 namespace {
 
-/// `playingAs`, `playingOn`, `playedThere`, `full` and `suspended`, each left out when it says
-/// nothing.
+/// `playingAs`, `playingOn`, `playedThere` and `full`, each left out when it says nothing.
 void writeSeats(json& entry, const Seats& seats) {
     if (!seats.profiles.empty()) {
         entry["playingAs"] = seats.profiles;
@@ -221,17 +220,13 @@ void writeSeats(json& entry, const Seats& seats) {
     if (seats.full) {
         entry["full"] = true;
     }
-    if (seats.suspended) {
-        entry["suspended"] = true;
-    }
 }
 
 Seats readSeats(const json& entry) {
     Seats seats{.profiles = textsField(entry, "playingAs"),
                 .devices = {},
                 .atHost = flagField(entry, "playedThere", false),
-                .full = flagField(entry, "full", false),
-                .suspended = flagField(entry, "suspended", false)};
+                .full = flagField(entry, "full", false)};
     const auto devices = entry.find("playingOn");
     if (devices == entry.end() || !devices->is_array()) {
         return seats;

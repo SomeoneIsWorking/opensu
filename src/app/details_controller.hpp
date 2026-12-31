@@ -53,10 +53,6 @@ class DetailsController final : public ui::RowActions {
         std::function<void(const library::Game& game)> launch;
         /// Plays `game`, which runs on another openSU, from `seat` there.
         std::function<void(const library::Game& game, RemoteSeat seat)> sit;
-        /// Whether `game` is suspended here.
-        std::function<bool(const library::Game& game)> suspended;
-        /// Asks whether to close `game`, suspended here or on another openSU.
-        std::function<void(const library::Game& game)> askToClose;
         /// Hides or shows `game`.
         std::function<void(const library::Game& game, bool hidden)> setHidden;
         /// Whether `game` is on Home.
@@ -100,8 +96,7 @@ class DetailsController final : public ui::RowActions {
         std::function<SharedSaves::View(const library::Game& game)> sharedSaves;
         /// That row: syncs now, or asks which save to keep.
         std::function<void(const library::Game& game)> syncSaves;
-        /// The header of the resume state Save and close left of `game`, or of a fan port that
-        /// suspended itself; or nothing.
+        /// The header of the resume state Save and close left of `game`, or nothing.
         std::function<std::optional<retro::ResumeHeader>(const library::Game& game)> resume;
         /// Throws that state away: empty when it is gone, else why not.
         std::function<std::string(const library::Game& game)> startFresh;

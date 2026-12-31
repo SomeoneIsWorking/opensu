@@ -214,9 +214,6 @@ struct HostSeats {
     bool here{false};
     /// It takes no more guests.
     bool full{false};
-    /// It is suspended, there or, on a game of the shelf, here: played by nobody until someone
-    /// resumes it.
-    bool suspended{false};
 
     bool operator==(const HostSeats&) const = default;
 };

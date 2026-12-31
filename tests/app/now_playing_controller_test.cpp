@@ -85,17 +85,6 @@ void entriesSayWhereHowLongAndWho() {
     expect(unnamed.size() == 1 && unnamed[0].running == "Just started" &&
                unnamed[0].players.empty(),
            "one whose player the host cannot name still runs, with nobody claimed");
-    app::NowPlayingHere waits = here;
-    waits.suspended = true;
-    unlinked.seats.suspended = true;
-    const std::vector<library::Game> waiting{unlinked};
-    const std::vector<app::NowPlayingEntry> suspended = app::nowPlayingEntries(app::NowPlayingLook{
-        .here = {&waits, 1}, .games = waiting, .profile = "ana", .nameOf = nameOf, .now = now});
-    expect(suspended.size() == 2 && suspended[0].running == "Suspended" &&
-               suspended[0].players.empty() && suspended[1].running == "Suspended" &&
-               suspended[1].actions ==
-                   std::vector<NowPlayingAction>{NowPlayingAction::Resume, NowPlayingAction::Close},
-           "a suspended game says so, here and there, and is resumed or closed");
     const std::vector<app::NowPlayingEntry> none = app::nowPlayingEntries(app::NowPlayingLook{
         .here = {}, .games = {}, .profile = "ana", .nameOf = nameOf, .now = now});
     expect(none.empty(), "nothing running, no entries");
