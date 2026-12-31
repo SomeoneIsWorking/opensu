@@ -8,6 +8,29 @@ updated: 2026-12-31
 
 # A running game set aside to disk and resumed later
 
+**Now (user, 2026-12-31):** suspending is part of the SDK, and only a game that supports it can be suspended. Such a game writes
+its state to disk, closes, and goes on from there at its next start, also after a restart of openSU or of the machine. Any
+other game shows no Suspend game and is never held in memory. Section "A game that suspends itself" is the design, without its
+fallback to holding in memory:
+
+1. The contract's `suspend` and `resume`, the example port and `port_check` (96d5c63e0) again, without the freezer.
+2. Suspend game in the Guide for a port that says it can now, or its reason why not; the tile, the page and Now playing say
+   Suspended, with Resume and Start fresh.
+3. A guest who ends remote play of such a game leaves it suspended; any other game closes as it always did.
+4. A real port.
+
+**Holding a game in memory was dropped 2026-12-31 (user):** a suspended game has to be on disk, and what was built only held it in memory, so a restart of
+openSU closed it. That was taken out whole (0ad5aab5a, 96d5c63e0 with the SDK's `suspend`, 442c577a6, e4b912c4c). An image on disk
+is not possible for real games with what there is:
+
+- CRIU 4.3.1 on the Ally wrote a plain program of 300 MB to disk in 0.2 s, and it went on from there.
+- A Vulkan program: the save stopped at the `amdgpu` plugin's GEM_LIST_HANDLES call (ENOTTY). Past that the plugin, as of
+  2026-12, saves buffers only: no GPU contexts, no sync objects.
+- CRIU refuses a program whose stream socket has its other end outside the image; a game holds such ones to Xwayland and the
+  sound server. Expedition 33 also holds some 1900 ntsync objects, which nothing seen there saves.
+
+Save and close on openSU's own runner is a save state on disk and stays. What follows is the plan as it stood.
+
 Asked 2026-12-30 (through the coordinator), ahead of the Ally's network wake-up: openSU should put a
 running game away to disk and bring it back later where it was. What matters most is remote play: the
 connection drops, or the handheld goes to sleep, and the player wants to go on instead of starting
@@ -18,6 +41,11 @@ It is a feature of its own and not only what happens when a stream ends (user, 2
 puts any running game aside, on the machine they sit at with no remote play involved, and resumes it
 later. The dropped connection is one more way into it. It is for every game openSU runs, whatever
 starts it, the Steam client's included.
+
+**Not met (user, 2026-12-31):** a suspended game is meant to be on disk, so that it is still there after openSU or the
+machine restarts. What was built holds the process still and lets the kernel swap its memory out, which ends with openSU: a
+restart for issue 669 closed a suspended Astro Bot. The freezer is a stopgap on the way and is not called suspend to disk.
+Steps 7 to 10 are what is owed.
 
 ## What happens today (2026-12-30, main d4c19637b)
 
@@ -91,6 +119,16 @@ itself, so that the whole of its memory need not be kept.
    its connection cut and its guest ended; then several real games
    of different kinds (native, Windows, an emulator, openSU's own runner), and Astro Bot, hidden, with the astrobot session's help and
    never the copy someone plays.
+
+7. A restart of openSU keeps every suspended game: its scope, its Gamescope and its sound sink outlive openSU, which finds
+   them again at its next start. Every update restarts openSU, so this comes first.
+8. A suspended game is an image on disk that a restart of the machine does not touch, for any game (user, 2026-12-31, said
+   again: on disk). Tried first with CRIU on small programs of growing kind: plain, a window in Gamescope, Vulkan, sound, Wine;
+   then a real native game and a Windows one. The note above that rules it out was never tried. CRIU's `amdgpu` plugin has
+   been given graphics memory (render nodes) to save since 2026-05; it needs root or CAP_CHECKPOINT_RESTORE.
+9. A port that can suspend itself (step 5) needs none of that. Astro Bot's session says (2026-12-31) that its whole state cannot
+   be written by the port, and that going back to the level's last checkpoint looks feasible (its plan 0025, no date).
+10. Where a game cannot be put on disk, the interface says so before it is suspended, and closing one always asks.
 
 ## Progress
 
