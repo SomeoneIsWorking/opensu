@@ -31,6 +31,9 @@ class SudoRootHelper final : public RootHelper {
         std::error_code error;
         return std::filesystem::is_regular_file(inPlace(), error);
     }
+    std::string version() const override {
+        return secrets::hexText(secrets::crypto::sha256(rootHelperScript));
+    }
     std::string installBlocker() const override {
         return rootStepBlocker(rootHelperInstallPlan(paths_));
     }
@@ -106,6 +109,9 @@ class ReadOnlyRootHelper final : public RootHelper {
     bool runs() const override {
         return inner_->runs();
     }
+    std::string version() const override {
+        return inner_->version();
+    }
     std::string installBlocker() const override {
         return inner_->installBlocker();
     }
@@ -142,10 +148,6 @@ class ReadOnlyRootHelper final : public RootHelper {
 };
 
 } // namespace
-
-std::string rootHelperVersion() {
-    return secrets::hexText(secrets::crypto::sha256(rootHelperScript));
-}
 
 RootStepPlan rootHelperInstallPlan(const RootHelperPaths& paths) {
     return RootStepPlan{.tag = "root-helper",

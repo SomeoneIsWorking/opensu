@@ -32,6 +32,9 @@ class FakeHelper final : public host::RootHelper {
     bool runs() const override {
         return isInstalled;
     }
+    std::string version() const override {
+        return "test";
+    }
     std::string installBlocker() const override {
         return {};
     }

@@ -24,9 +24,6 @@ inline constexpr const char* rootHelperRulePath = "/etc/sudoers.d/zz-opensu-root
 /// Where openSU OS's image carries the helper of its own openSU.
 inline constexpr const char* imageRootHelperPath = "/usr/libexec/opensu-root-helper";
 
-/// Which helper this openSU carries: another one's text gives another version.
-[[nodiscard]] std::string rootHelperVersion();
-
 struct RootHelperPaths {
     std::filesystem::path helper{rootHelperPath};
     std::filesystem::path imageHelper{imageRootHelperPath};
@@ -47,6 +44,8 @@ class RootHelper : public RootInstall {
   public:
     /// Whether a helper of any version is in place.
     [[nodiscard]] virtual bool runs() const = 0;
+    /// Which helper this openSU carries: another one's text gives another version.
+    [[nodiscard]] virtual std::string version() const = 0;
     /// Sets every stick ring to `rgb` (0xRRGGBB; 0 turns them off). Empty when done, else why not.
     virtual std::string ringLights(std::uint32_t rgb) = 0;
     /// The controller's own rainbow at `level`, 1 to 3. Empty when done, else why not.

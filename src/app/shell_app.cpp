@@ -2358,7 +2358,7 @@ void ShellApp::offerRootHelper() {
         return;
     }
     const auto& wifi = machine_.wifi().get();
-    const std::string version = host::rootHelperVersion();
+    const std::string version = host_.rootHelper->version();
     if (!wifi || !wifi->connected || preferences_.values().rootHelperAsked == version) {
         return;
     }

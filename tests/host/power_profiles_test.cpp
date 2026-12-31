@@ -100,6 +100,9 @@ class FakeHelper final : public opensu::host::RootHelper {
     bool runs() const override {
         return isInstalled || isOlder;
     }
+    std::string version() const override {
+        return "test";
+    }
     std::string installBlocker() const override {
         return {};
     }
