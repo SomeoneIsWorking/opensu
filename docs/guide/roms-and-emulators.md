@@ -12,6 +12,10 @@ Hidden files (a name starting with `.`, such as macOS `._` files), empty files (
 has not filled yet) and compressed images with parts never written (CHD, CSO, RVZ, zip, 7z and the
 like that a torrent is still filling, or left unfinished) are never listed as games.
 
+Disc images in CHD and zips carry checksums. openSU reads each such file whole once, in the background while no game runs and
+the device is on its charger, and leaves the damaged ones out. Settings › Library names them under ROM folders. No file is
+changed or deleted, and a file that was replaced is read again.
+
 A game file directly in a ROM root, with no console folder, is placed by an extension only one
 console uses: `.nes`, `.fds`, `.sfc`, `.smc`, `.gb`, `.gbc`, `.gba`, `.z64`, `.n64`, `.v64`,
 `.nds`, `.3ds`, `.cci`, `.cxi`, `.gcm`, `.wbfs`, `.wux`, `.wud`, `.wua`, `.nsp`, `.xci`, `.nsz`,
