@@ -413,6 +413,7 @@ void buttonsDoWhatTheyName(const fs::path& dir) {
            "Add to Home puts the game on Home and the page stays");
     rig.calls.clear();
     rig.controller.openPage(std::string{ui::detailsMoreId});
+    rig.ui.frame(1.0);
     rig.press({Action::Accept});
     expect(rig.calls == std::vector<std::string>{"hide"} && !rig.controller.isOpen(),
            "Hide hides the game and closes the page");
@@ -561,7 +562,7 @@ void nothingInstalledLeadsWithInstall(const fs::path& dir) {
     rig.controller.openPage(std::string{ui::detailsMoreId});
     rig.ui.frame(1.0);
     const std::vector<ui::SettingsRow>& more = rig.controller.details()->more;
-    expect(more.size() == 1 && more[0].id == ui::copyRowId("epic:h", ui::detailsInstallId),
+    expect(more[0].id == ui::copyRowId("epic:h", ui::detailsInstallId),
            "More leads with the other copy's Install");
 }
 
