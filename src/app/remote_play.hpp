@@ -106,9 +106,9 @@ class RemotePlay {
             launch;
         /// Closes game `id` started here, or ends its wait to start.
         std::function<void(const std::string& id)> close;
-        /// Its last player's device went quiet: game `id` is suspended where it can be, else
+        /// Its last player's `device` went quiet: game `id` is suspended where it can be, else
         /// closed.
-        std::function<void(const std::string& id)> lost;
+        std::function<void(const std::string& id, const std::string& device)> lost;
         /// Whether game `id` that runs here can be suspended, and has it do so; false when it
         /// cannot be asked.
         std::function<bool(const std::string& id)> suspends;
@@ -474,6 +474,8 @@ class RemotePlay {
         bool launched{false};
         /// Whether it closes once no one plays it.
         GameLeftEmpty leftEmpty;
+        /// The device whose held seat was given up last.
+        std::string lostDevice;
         /// When a guest asked for the game to be suspended, while it is being done.
         std::optional<std::chrono::steady_clock::time_point> suspending;
         /// The step its start is at, and when the guests last heard it.

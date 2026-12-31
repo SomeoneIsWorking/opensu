@@ -2427,23 +2427,38 @@ bool ShellApp::suspendGameHere(const std::string& id) {
            ports_.act(here->game, port::PortLink::Act::Suspend);
 }
 
-void ShellApp::leftByPlayers(const std::string& id) {
+void ShellApp::lostByPlayer(const std::string& id, const std::string& device) {
     if (suspendGameHere(id)) {
-        leftGames_.insert(id);
-    } else {
-        closeGameHere(id);
+        lostGames_.leaving(id, device);
+        return;
+    }
+    const library::Game* game = ownGame(id);
+    const std::string title = game == nullptr ? id : game->title;
+    if (closeGameHere(id)) {
+        lostGames_.ended(title, device, LostGames::End::Closed, shell_.inputDevice().inputs());
     }
 }
 
 void ShellApp::followSuspension(const PortSession::Suspension& suspension) {
-    const bool left = leftGames_.erase(suspension.gameId) > 0;
-    if (suspension.stillOpen || (left && !suspension.refused.empty())) {
+    const std::optional<std::string> lostFrom = lostGames_.take(suspension.gameId);
+    const std::uint64_t inputs = shell_.inputDevice().inputs();
+    if (suspension.stillOpen || (lostFrom && !suspension.refused.empty())) {
         closeGameHere(suspension.gameId);
+        if (lostFrom) {
+            lostGames_.ended(suspension.title, *lostFrom,
+                             suspension.refused.empty() ? LostGames::End::Suspended
+                                                        : LostGames::End::Closed,
+                             inputs);
+        }
         return;
     }
     if (!suspension.refused.empty()) {
         remotePlay_.notSuspended(suspension.gameId, suspension.refused);
         shell_.setToast(suspension.refused, true);
+        return;
+    }
+    if (lostFrom) {
+        lostGames_.ended(suspension.title, *lostFrom, LostGames::End::Suspended, inputs);
         return;
     }
     shell_.setToast(suspension.title + " is suspended and can be resumed", false);
@@ -4033,6 +4048,7 @@ int ShellApp::run() {
                                                                : std::string{});
         hostFiles_.service(remotePlay_.streaming() ? remotePlay_.game().hostId : std::string{});
         closeAsks_.service();
+        lostGames_.service(shell_.inputDevice().inputs());
         batteryWarning_.service(machine_.battery().get(), std::chrono::steady_clock::now());
         busyHost_.service(library_.games());
         installElsewhere_.service();

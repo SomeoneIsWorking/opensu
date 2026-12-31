@@ -52,6 +52,9 @@ class BusError {
     sd_bus_error error_{};
 };
 
+/// The user's session bus, connected. Throws std::runtime_error when there is none.
+[[nodiscard]] Bus openSession();
+
 /// How long `poll` may wait for `bus`'s next timeout, in milliseconds; -1 for none.
 [[nodiscard]] int pollTimeout(sd_bus* bus);
 

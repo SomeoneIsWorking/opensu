@@ -19,6 +19,7 @@
 #include "host/bluetooth.hpp"
 #include "host/desktop_activity.hpp"
 #include "host/desktop_idle.hpp"
+#include "host/desktop_notices.hpp"
 #include "host/file_requests.hpp"
 #include "host/idle_sleep.hpp"
 #include "host/logind_block.hpp"
@@ -80,6 +81,9 @@ struct HostServices {
     /// Tells the desktop the player is there while they use a pad; null off Linux, without a
     /// session bus, in a hidden run and in services made `over` fakes.
     std::unique_ptr<host::DesktopActivity> activity;
+    /// Notifications on the desktop; null off Linux, without a session bus, in openSU's own
+    /// session, in a hidden run and in services made `over` fakes.
+    std::unique_ptr<host::DesktopNotices> notices;
 
     /// The files programs ask for: Windows games' on Linux and Android, and on Linux what comes
     /// over the session bus (`session_file_requests`), in a hidden run only when it asks for that

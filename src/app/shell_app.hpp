@@ -145,6 +145,7 @@
 #include "look_parts.hpp"
 #include "loop_cost.hpp"
 #include "loop_rest.hpp"
+#include "lost_games.hpp"
 #include "lucent/log.h"
 #include "machine_status.hpp"
 #include "mapping_editor.hpp"
@@ -479,8 +480,8 @@ class ShellApp final {
     bool suspendGameHere(const std::string& id);
     /// Whether game `id` runs here and can suspend itself now.
     [[nodiscard]] bool suspendsHere(const std::string& id) const;
-    /// The last remote player of the game `id` left: it suspends itself, else it closes.
-    void leftByPlayers(const std::string& id);
+    /// The `device` the game `id` was played from went quiet: it suspends itself, else it closes.
+    void lostByPlayer(const std::string& id, const std::string& device);
     void followSuspension(const PortSession::Suspension& suspension);
     /// Takes the library down from over the running game, which has the input again.
     void resumeGame();
@@ -1455,8 +1456,18 @@ class ShellApp final {
                        [this](const std::string& text, bool error) {
                            shell_.setToast(text, error);
                        }};
-    /// The games asked to suspend themselves as their last remote player left.
-    std::set<std::string, std::less<>> leftGames_;
+    /// What this device's player is told of games whose remote player's device went quiet.
+    LostGames lostGames_{
+        LostGames::Hooks{.show =
+                             [this](ui::Notice notice) {
+                                 shell_.showNotice(std::move(notice));
+                             },
+                         .tellDesktop =
+                             [this](const std::string& title, const std::string& text) {
+                                 if (host_.notices && !window_->hasFocus()) {
+                                     host_.notices->tell(title, text);
+                                 }
+                             }}};
     DetailsController details_{
         DetailsController::Place{shell_.screens().navigator(), shell_.screens().chrome(),
                                  shell_.screens().images()},
@@ -1937,8 +1948,8 @@ class ShellApp final {
                     closeGameHere(id);
                 },
             .lost =
-                [this](const std::string& id) {
-                    leftByPlayers(id);
+                [this](const std::string& id, const std::string& device) {
+                    lostByPlayer(id, device);
                 },
             .suspends =
                 [this](const std::string& id) {

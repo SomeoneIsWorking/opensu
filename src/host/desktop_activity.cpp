@@ -1,7 +1,5 @@
 #include "desktop_activity.hpp"
 
-#include <stdexcept>
-
 #include <systemd/sd-bus.h>
 
 #include "lucent/log.h"
@@ -11,23 +9,9 @@ namespace opensu::host {
 
 namespace {
 
-sdbus::Bus openSessionBus() {
-    sd_bus* opened = nullptr;
-    if (const int code = sd_bus_open_user(&opened); code < 0) {
-        throw std::runtime_error{"no session bus: " + sdbus::BusError{}.text(code)};
-    }
-    sdbus::Bus bus{opened};
-    // The handshake is finished now: sd-bus closes one left unfinished past its timeout.
-    const char* name = nullptr;
-    if (const int code = sd_bus_get_unique_name(bus.get(), &name); code < 0) {
-        throw std::runtime_error{"no session bus: " + sdbus::BusError{}.text(code)};
-    }
-    return bus;
-}
-
 class ScreenSaverActivity final : public DesktopActivity {
   public:
-    ScreenSaverActivity() : bus_{openSessionBus()} {
+    ScreenSaverActivity() : bus_{sdbus::openSession()} {
     }
 
   private:

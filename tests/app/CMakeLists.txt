@@ -128,6 +128,11 @@ target_link_libraries(audio_devices_test PRIVATE opensu::app)
 opensu_warnings(audio_devices_test)
 add_test(NAME audio_devices COMMAND audio_devices_test)
 
+add_executable(lost_games_test lost_games_test.cpp)
+target_link_libraries(lost_games_test PRIVATE opensu::app)
+opensu_warnings(lost_games_test)
+add_test(NAME lost_games COMMAND lost_games_test)
+
 add_executable(battery_warning_test battery_warning_test.cpp)
 target_link_libraries(battery_warning_test PRIVATE opensu::app)
 opensu_warnings(battery_warning_test)

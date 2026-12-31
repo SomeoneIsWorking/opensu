@@ -1091,6 +1091,7 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
             }
             lucent::info("remote", "the seat {} held in {} is free", guest.peer.name, hosted.title);
             hosted.leftEmpty.lost();
+            hosted.lostDevice = guest.peer.name;
             it = free(hosted, it);
             continue;
         }
@@ -1126,7 +1127,11 @@ void RemotePlay::serviceHost(const library::Game* running, const std::string& pr
         const bool lost = hosted.leftEmpty.wasLost();
         lucent::info("remote", "no one plays {} any more: {}", hosted.title,
                      lost ? "its device went quiet" : "closing it");
-        (lost ? hooks_.lost : hooks_.close)(hosted.gameId);
+        if (lost) {
+            hooks_.lost(hosted.gameId, hosted.lostDevice);
+        } else {
+            hooks_.close(hosted.gameId);
+        }
     }
     for (Ask& ask : asks_) {
         if (hosted.forGuest && ask.verdict == Ask::Verdict::Waiting &&

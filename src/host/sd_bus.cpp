@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <stdexcept>
 
 #include <time.h>
 
@@ -22,6 +23,20 @@ std::uint64_t monotonicMicroseconds() {
 
 std::string BusError::text(int code) const {
     return error_.message != nullptr ? error_.message : std::strerror(-code);
+}
+
+Bus openSession() {
+    sd_bus* opened = nullptr;
+    if (const int code = sd_bus_open_user(&opened); code < 0) {
+        throw std::runtime_error{"no session bus: " + BusError{}.text(code)};
+    }
+    Bus bus{opened};
+    // The handshake is finished now: sd-bus closes one left unfinished past its timeout.
+    const char* name = nullptr;
+    if (const int code = sd_bus_get_unique_name(bus.get(), &name); code < 0) {
+        throw std::runtime_error{"no session bus: " + BusError{}.text(code)};
+    }
+    return bus;
 }
 
 int pollTimeout(sd_bus* bus) {

@@ -32,8 +32,9 @@ its next start.
 Seen on the PC with the version before this (0.7.2-1277), 2026-12-31: Clair Obscur, streamed to the Ally and ended there at 12:23, was
 held in memory for five hours although the player meant it closed. It kept 4.5 GB of graphics memory, and the 3.1 GB moved out went to
 zram first, so to main memory again. Element 3 and the end of holding in memory are the fix for both: closing closes, and a
-suspended game holds no memory. In effect on the PC once openSU starts anew there. Asked with it, and left: the host's own screen and
-desktop say plainly when a guest's game is closed or suspended after a lost connection.
+suspended game holds no memory. In effect on the PC once openSU starts anew there. Asked with it: the host's own screen and desktop say
+plainly when a guest's game is closed or suspended after a lost connection. Written 2026-12-31 (`app/lost_games`): a desktop
+notification at once unless openSU's window has the focus, and a card in openSU that waits until someone uses that device.
 
 Written 2026-12-31: 1 to 3. The page says when it resumes from and offers Start fresh, as after Save and close. A tile in a grid has
 a moon where a game playing on its host has its triangle; the layouts with plain covers say Suspended under the title. Now playing

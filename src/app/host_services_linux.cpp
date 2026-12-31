@@ -166,6 +166,13 @@ HostServices HostServices::detect(const config::Config& config, bool hidden, boo
         } catch (const std::runtime_error& refused) {
             lucent::info("idle", "openSU cannot tell the desktop of pad input: {}", refused.what());
         }
+        if (!loginSession) {
+            try {
+                services.notices = host::makeDesktopNotices();
+            } catch (const std::runtime_error& refused) {
+                lucent::info("host", "openSU shows no desktop notifications: {}", refused.what());
+            }
+        }
         if (loginSession) {
             services.powerButton = std::make_unique<host::LogindBlock>(host::Blocked::PowerButton);
             services.idleSleep = host::makeIdleSleep(services.backlight.get(), *services.power);
