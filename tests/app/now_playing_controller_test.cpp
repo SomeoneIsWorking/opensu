@@ -5,6 +5,7 @@
 
 #include <chrono>
 #include <cstdio>
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -88,6 +89,22 @@ void entriesSayWhereHowLongAndWho() {
     const std::vector<app::NowPlayingEntry> none = app::nowPlayingEntries(app::NowPlayingLook{
         .here = {}, .games = {}, .profile = "ana", .nameOf = nameOf, .now = now});
     expect(none.empty(), "nothing running, no entries");
+}
+
+void aSuspendedGameWaitsThereToBeResumed() {
+    const Clock::time_point now = Clock::now();
+    library::Game waits;
+    waits.id = "own:crossing";
+    waits.title = "Crossing";
+    library::Game other;
+    other.id = "own:other";
+    const std::vector<library::Game> games{other, waits};
+    const std::vector<app::NowPlayingEntry> entries = app::nowPlayingEntries(app::NowPlayingLook{
+        .here = {}, .suspended = {{waits.id, now}}, .games = games, .now = now});
+    expect(entries.size() == 1 && entries[0].key == waits.id &&
+               entries[0].running.starts_with("Suspended") &&
+               entries[0].actions == std::vector<NowPlayingAction>{NowPlayingAction::Resume},
+           "a suspended game is listed and can only be resumed, since it is closed");
 }
 
 void tasksFollowTheGames() {
@@ -179,6 +196,10 @@ struct Rig {
                          .here =
                              [this] {
                                  return here;
+                             },
+                         .suspended =
+                             [] {
+                                 return std::map<std::string, Clock::time_point>{};
                              },
                          .games = [this]() -> const std::vector<library::Game>& {
                              return games;
@@ -285,6 +306,7 @@ void buttonsReachTheirOwners() {
 
 int main() try {
     entriesSayWhereHowLongAndWho();
+    aSuspendedGameWaitsThereToBeResumed();
     tasksFollowTheGames();
     everyGameHereIsListed();
     buttonsReachTheirOwners();

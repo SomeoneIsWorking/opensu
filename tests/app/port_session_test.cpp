@@ -117,7 +117,10 @@ void aPortThatSuspendedItselfGoesOn(const fs::path& dir) {
     Rig later{dir};
     expect(later.ports.suspendedAt(later.game).has_value(),
            "another run of " OPENSU_DISPLAY_NAME " still knows");
+    expect(Rig{dir}.ports.suspended().contains(later.game.id),
+           "and its tile says so before anyone asked about the game");
     later.start();
+    expect(later.ports.suspended().empty(), "while it runs it is not listed as suspended");
     waitUntil("it tells that it went on", [&] {
         later.ports.service();
         return !later.ports.suspendedAt(later.game);

@@ -49,6 +49,7 @@ void showTile(TileVisual& visual, const Tile& tile) {
         visual.update = game->updateAvailable || game->updateOnCopy;
         visual.playing = library::runsOnItsHost(*game);
         visual.installing = tile.installing;
+        visual.suspended = tile.suspended;
         if (game->source == library::Source::Rom) {
             visual.console = game->sourceId;
         }

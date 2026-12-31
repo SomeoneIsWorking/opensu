@@ -21,8 +21,9 @@ fallback to holding in memory:
    replaces what was written before, where ending remote play left the game suspended.
 4. A real port.
 
-Written 2026-12-31: 1, Suspend game in the Guide, and 3. The page says when it resumes from and offers Start fresh, as after Save
-and close; the tile and Now playing say nothing yet. Left: those two, a look in the product, a real port.
+Written 2026-12-31: 1 to 3. The page says when it resumes from and offers Start fresh, as after Save and close. The tile has a moon
+where a game playing on its host has its triangle, and says Suspended under the title; Now playing lists it with Resume (mockup
+sent 2026-12-31). Left: a look in the product, a real port.
 
 **A whole game on disk is tried after all (user, 2026-12-31),** in steps, each shown before the next and none of it in the
 product until a real game comes back. The findings below rule out CRIU as it is, not the idea:

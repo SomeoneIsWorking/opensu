@@ -12,6 +12,7 @@
 #include "now_playing_screen.hpp"
 #include "ui/game_details.hpp"
 #include "ui/message_text.hpp"
+#include "ui/moment_text.hpp"
 
 namespace opensu::app {
 namespace {
@@ -92,6 +93,20 @@ std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look) {
             .cost = scope == look.scopes.end() ? std::string{}
                                                : costText(scope->cpuPercent, scope->memoryBytes),
             .actions = {NowPlayingAction::Resume, NowPlayingAction::Close}});
+    }
+    for (const library::Game& game : look.games) {
+        const auto suspended = look.suspended.find(game.id);
+        if (suspended == look.suspended.end()) {
+            continue;
+        }
+        entries.push_back(
+            NowPlayingEntry{.key = game.id,
+                            .section = TaskSection::Games,
+                            .title = game.title,
+                            .cover = coverOf(game),
+                            .where = "Here",
+                            .running = "Suspended " + ui::momentText(suspended->second),
+                            .actions = {NowPlayingAction::Resume}});
     }
     for (const library::Game& game : look.games) {
         if (!library::runsOnItsHost(game)) {
@@ -183,6 +198,7 @@ void NowPlayingController::service() {
     board_ = tasks_.board();
     here_ = sources_.here();
     entries_ = nowPlayingEntries(NowPlayingLook{.here = here_,
+                                                .suspended = sources_.suspended(),
                                                 .games = sources_.games(),
                                                 .profile = sources_.profile(),
                                                 .nameOf = sources_.nameOf,

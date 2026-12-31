@@ -120,6 +120,23 @@ std::string nameOf(std::string gameId) {
 
 } // namespace
 
+PortSession::PortSession(std::filesystem::path sockets, std::filesystem::path folder, Say say)
+    : sockets_{std::move(sockets)}, folder_{std::move(folder)}, say_{std::move(say)} {
+    // The files that name a suspended game are read now, so that its tile says so from the start.
+    std::error_code unread;
+    for (const auto& entry : std::filesystem::directory_iterator{folder_, unread}) {
+        if (entry.path().extension() != ".json") {
+            continue;
+        }
+        std::ifstream in{entry.path(), std::ios::binary};
+        const json file = json::parse(in, nullptr, false);
+        if (file.is_object() && file.contains("suspended") && file.contains("game") &&
+            file["game"].is_string()) {
+            static_cast<void>(keptOf(file["game"].get<std::string>()));
+        }
+    }
+}
+
 std::filesystem::path PortSession::fileOf(const std::string& gameId) const {
     return folder_ / (nameOf(gameId) + ".json");
 }
@@ -177,6 +194,7 @@ void PortSession::keep(const std::string& gameId, Kept kept) {
     }
     if (kept.suspended) {
         file["suspended"] = *kept.suspended;
+        file["game"] = gameId;
     }
     std::string error;
     if (!fileio::writeWhole(fileOf(gameId), file.dump(2), error)) {
@@ -366,6 +384,17 @@ PortSession::suspendedAt(const library::Game& game) const {
     const std::optional<std::int64_t> kept = keptOf(game.id).suspended;
     return kept ? std::optional{std::chrono::system_clock::time_point{std::chrono::seconds{*kept}}}
                 : std::nullopt;
+}
+
+std::map<std::string, std::chrono::system_clock::time_point> PortSession::suspended() const {
+    std::map<std::string, std::chrono::system_clock::time_point> games;
+    for (const auto& [id, kept] : kept_) {
+        if (kept.suspended && !running_.contains(id)) {
+            games.emplace(
+                id, std::chrono::system_clock::time_point{std::chrono::seconds{*kept.suspended}});
+        }
+    }
+    return games;
 }
 
 void PortSession::startFresh(const library::Game& game) {

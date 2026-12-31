@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -74,6 +75,8 @@ struct NowPlayingEntry {
 struct NowPlayingLook {
     /// The games running here, the one in front first.
     std::span<const NowPlayingHere> here{};
+    /// The games suspended here, by id, with when.
+    std::map<std::string, std::chrono::system_clock::time_point> suspended{};
     /// The library, paired openSUs' games among them.
     std::span<const library::Game> games{};
     /// The profile playing here.
@@ -86,8 +89,9 @@ struct NowPlayingLook {
     std::span<const ProcessTask> processes{};
 };
 
-/// The games running here first (each with its scope's cost), then each paired openSU's running
-/// game in library order, then the session's apps and services, then the processes.
+/// The games running here first (each with its scope's cost), then those suspended here, then each
+/// paired openSU's running game in library order, then the session's apps and services, then the
+/// processes.
 [[nodiscard]] std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look);
 
 class NowPlayingController {
@@ -95,6 +99,8 @@ class NowPlayingController {
     struct Sources {
         /// The games running here, the one in front first.
         std::function<std::vector<NowPlayingHere>()> here;
+        /// The games suspended here, by id, with when.
+        std::function<std::map<std::string, std::chrono::system_clock::time_point>()> suspended;
         std::function<const std::vector<library::Game>&()> games;
         /// The profile playing here.
         std::function<std::string()> profile;
@@ -103,7 +109,7 @@ class NowPlayingController {
     };
 
     struct Hooks {
-        /// Brings the game `id` running here into view, in front.
+        /// Brings the game `id` running here into view, in front, or starts one suspended here.
         std::function<void(const std::string& id)> resume;
         /// Ends the game `id` running here.
         std::function<void(const std::string& id)> closeHere;

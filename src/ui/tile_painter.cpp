@@ -214,7 +214,7 @@ std::uint64_t TileVisual::fingerprint() const noexcept {
         fold.add(each);
     }
     for (const bool each : {focused, selectionRing, chrome, placeholder, dark, runnerRemote, greyed,
-                            update, playing, loading}) {
+                            update, playing, suspended, loading}) {
         fold.add(each);
     }
     for (const void* each :
@@ -626,6 +626,8 @@ void TilePainter::paintContent(Canvas& canvas, const TileVisual& tile,
     }
     if (tile.playing) {
         paintPlaying(canvas, tile, content);
+    } else if (tile.suspended) {
+        paintSuspended(canvas, tile, content);
     }
 }
 
@@ -660,6 +662,20 @@ void TilePainter::paintPlaying(Canvas& canvas, const TileVisual& tile, const Rec
     canvas.triangle(Point{centre.x - reach * 0.7f, centre.y - reach},
                     Point{centre.x - reach * 0.7f, centre.y + reach},
                     Point{centre.x + reach * 1.1f, centre.y}, ink);
+}
+
+void TilePainter::paintSuspended(Canvas& canvas, const TileVisual& tile, const Rect& content) {
+    const Rect badge = playingBadge(content);
+    const Point centre{badge.centreX(), badge.centreY()};
+    canvas.fillCircle(centre, badge.width * 0.5f, withAlpha(remoteInk, tile.alpha));
+    const int pixels = std::max(static_cast<int>(std::lround(badge.width * badgeLogo)), 1);
+    const auto side = static_cast<float>(pixels);
+    if (const gpu2d::Texture* moon = icons_.mask(Icon::QuickMoon, pixels)) {
+        canvas.image(moon->view(), wholeOf(*moon),
+                     gpu2d::Rect{std::round(centre.x - side * 0.5f),
+                                 std::round(centre.y - side * 0.5f), side, side},
+                     withAlpha(playingInk, tile.alpha));
+    }
 }
 
 void TilePainter::paintUpdate(Canvas& canvas, const TileVisual& tile, const Rect& content) const {

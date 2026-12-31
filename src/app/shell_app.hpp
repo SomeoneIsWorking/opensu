@@ -4111,6 +4111,10 @@ class ShellApp final {
                     }
                     return here;
                 },
+            .suspended =
+                [this] {
+                    return ports_.suspended();
+                },
             .games = [this]() -> const std::vector<library::Game>& {
                 return library_.games();
             },
@@ -4126,7 +4130,15 @@ class ShellApp final {
         NowPlayingController::Hooks{
             .resume =
                 [this](const std::string& id) {
-                    resumeGameHere(id);
+                    if (resumeGameHere(id)) {
+                        return;
+                    }
+                    const std::vector<library::Game>& games = library_.games();
+                    const auto game = std::ranges::find(games, id, &library::Game::id);
+                    if (game != games.end() &&
+                        launch(*game, LaunchRequest{.profile = profiles_.book().active().id})) {
+                        closePages();
+                    }
                 },
             .closeHere =
                 [this](const std::string& id) {

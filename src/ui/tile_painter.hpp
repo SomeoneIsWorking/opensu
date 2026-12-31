@@ -104,6 +104,8 @@ struct TileVisual {
     bool update{false};
     /// The game runs on the paired openSU it is listed from (`library::runsOnItsHost`).
     bool playing{false};
+    /// The game suspended itself here; not drawn while it plays on its host.
+    bool suspended{false};
     /// How far its install or update is, in percent: its art is dimmed under a ring that fills.
     std::optional<int> installing{};
     /// Whether the cover is on its way (downloading, queued or decoding): a spinner stands in for
@@ -183,6 +185,7 @@ class TilePainter {
     void paintInstalling(Canvas& canvas, const TileVisual& tile, const RoundRect& content) const;
     void paintUpdate(Canvas& canvas, const TileVisual& tile, const Rect& content) const;
     void paintPlaying(Canvas& canvas, const TileVisual& tile, const Rect& content) const;
+    void paintSuspended(Canvas& canvas, const TileVisual& tile, const Rect& content);
 
     IconAtlas& icons_;
     ConsoleArt& consoleArt_;

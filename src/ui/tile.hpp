@@ -45,6 +45,8 @@ struct Tile {
     bool artDownloading{false};
     /// How far the game's install or update is, in percent, while one runs.
     std::optional<int> installing{};
+    /// The game suspended itself and goes on from there at its next start.
+    bool suspended{false};
     /// The tile's platform frame, or null for a game with no platform identity.
     const Platform* platform{nullptr};
 

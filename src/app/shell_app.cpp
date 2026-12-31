@@ -10,6 +10,7 @@
 #include <fstream>
 #include <iterator>
 #include <memory>
+#include <set>
 #include <stdexcept>
 #include <thread>
 #include <utility>
@@ -1174,6 +1175,11 @@ void ShellApp::showInstallsOnTiles() {
         }
     }
     shell_.shelf().setInstalling(std::move(percents));
+    std::set<std::string> suspended;
+    for (const auto& [id, when] : ports_.suspended()) {
+        suspended.insert(id);
+    }
+    shell_.shelf().setSuspended(std::move(suspended));
 }
 
 void ShellApp::handleKeyboard() {

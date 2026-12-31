@@ -57,6 +57,7 @@ void CoverPainter::paint(Canvas& canvas, const Tile& tile, const Look& look) {
         visual.runnerLetters = {};
         visual.update = false;
         visual.playing = false;
+        visual.suspended = false;
         fill(canvas, look.shape, raised(look));
     }
     visual.seconds = look.seconds;

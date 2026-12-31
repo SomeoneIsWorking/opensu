@@ -58,6 +58,8 @@ std::vector<ShowcaseFact> showcaseFacts(const Tile& tile,
     std::vector<ShowcaseFact> out;
     if (library::runsOnItsHost(*game)) {
         out.push_back({.text = "Playing now", .tone = Tone::Notice});
+    } else if (tile.suspended) {
+        out.push_back({.text = "Suspended", .tone = Tone::Notice});
     } else {
         out.push_back({.text = playedText(*game, now)});
     }

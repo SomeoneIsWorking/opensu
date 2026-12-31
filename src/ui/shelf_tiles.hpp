@@ -9,6 +9,7 @@
 #include <functional>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -92,6 +93,8 @@ class ShelfTiles {
     void artworkStarted(std::string_view gameId);
     /// Sets how far each game being installed or updated is, in percent, by its id.
     void setInstalling(std::map<std::string, int> percents);
+    /// Sets which games suspended themselves, by their ids.
+    void setSuspended(std::set<std::string> gameIds);
     /// Whether game `gameId`'s tile waits for artwork downloading or queued.
     [[nodiscard]] bool artworkDownloading(std::string_view gameId) const;
 
@@ -103,6 +106,8 @@ class ShelfTiles {
     void indexGames();
     /// Puts `installing_` on the tiles.
     void showInstalling();
+    /// Puts `suspended_` on the tiles.
+    void showSuspended();
     /// Runs `change` on each tile of game `gameId`: it can stand in several rows.
     void eachTileOf(std::string_view gameId, const std::function<void(Tile&)>& change);
 
@@ -118,6 +123,7 @@ class ShelfTiles {
     TileArtwork artwork_;
     bool libraryLoading_{false};
     std::map<std::string, int> installing_;
+    std::set<std::string> suspended_;
     Platforms platforms_;
 };
 

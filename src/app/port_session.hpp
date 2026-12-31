@@ -29,9 +29,7 @@ class PortSession {
     using Say = std::function<void(const std::string& text, bool error)>;
 
     /// The sockets go in `sockets`, what is kept of each port in `folder`.
-    PortSession(std::filesystem::path sockets, std::filesystem::path folder, Say say)
-        : sockets_{std::move(sockets)}, folder_{std::move(folder)}, say_{std::move(say)} {
-    }
+    PortSession(std::filesystem::path sockets, std::filesystem::path folder, Say say);
 
     /// Makes the socket for `game`'s launch, which goes straight into the online game `start`: the
     /// `NAME=value` for its environment, or nothing where there is none to make.
@@ -61,6 +59,8 @@ class PortSession {
     /// When `game`, closed since, suspended itself; its next start goes on from there.
     [[nodiscard]] std::optional<std::chrono::system_clock::time_point>
     suspendedAt(const library::Game& game) const;
+    /// Every game that is suspended and does not run, by id, with when.
+    [[nodiscard]] std::map<std::string, std::chrono::system_clock::time_point> suspended() const;
     /// Has the next start of `game` begin as always.
     void startFresh(const library::Game& game);
 

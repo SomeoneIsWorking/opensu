@@ -120,6 +120,7 @@ void ShelfTiles::indexGames() {
         }
     }
     showInstalling();
+    showSuspended();
 }
 
 void ShelfTiles::set(library::RowedShelf shelf) {
@@ -294,6 +295,21 @@ void ShelfTiles::showInstalling() {
             tile.installing = percent;
         });
     }
+}
+
+void ShelfTiles::showSuspended() {
+    for (Tile& tile : tiles_) {
+        const auto* game = std::get_if<library::Game>(&tile.item);
+        tile.suspended = game != nullptr && suspended_.contains(game->id);
+    }
+}
+
+void ShelfTiles::setSuspended(std::set<std::string> gameIds) {
+    if (gameIds == suspended_) {
+        return;
+    }
+    suspended_ = std::move(gameIds);
+    showSuspended();
 }
 
 void ShelfTiles::setInstalling(std::map<std::string, int> percents) {
