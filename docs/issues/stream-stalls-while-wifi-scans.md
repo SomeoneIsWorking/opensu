@@ -57,8 +57,6 @@ The player found the stream lagging. Read from both logs, 18:47 to 19:40:
 
 Fix, written 2026-12-31: the first calm window after a burst asks for all frames again; a raise that held is no longer held against; the
 generator fills in only for a link that is really slow, one frame between two; Stream priority acts on a running stream.
-- **Nobody was asked to allow the hold.** A stream that loses frames over Wi-Fi now shows a card, once a run of openSU, that names the row
-  (`LinkKeeper::asksToHold`).
 
 - **The host's hidden screen stays at 3840x2160, which costs no drawing.** Gamescope's `HeadlessBackend` presents nothing (`Present` returns
   at once), so a frame is composed only for the stream, at the guest's 1920x1080, which is also the size the game sees. Read from the code
@@ -74,3 +72,9 @@ openSU has for its helper, asked once at a fitting moment.
 
 Refined by the player shortly after: an on/off may stay among the advanced streaming settings, on by default and working untouched; not in the
 Wi-Fi list, and no card. The same evening the helper of cb92681fb was put on the Ally; its `wifi-scans off` and `on` work there.
+
+Done so: `Settings::steadyWifi`, on by default, is the only switch (Settings › Network › Streaming › Advanced). The helper of openSU's own version
+is taken from `/usr/local/libexec` or, on openSU OS, from the image's `/usr/libexec`. Where neither has it, openSU asks to install it once
+for each version of the helper, at home after a stream over Wi-Fi went without it (`ShellApp::offerRootHelper`).
+
+Left: a stream seen with it; the image that carries the helper (openSU OS).

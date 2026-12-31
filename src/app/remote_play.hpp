@@ -310,10 +310,6 @@ class RemotePlay {
     [[nodiscard]] bool streaming() const noexcept {
         return guest_ != nullptr;
     }
-    /// Whether the game streamed here lost so many frames that fewer are asked for. Main loop only.
-    [[nodiscard]] bool losesFrames() const noexcept {
-        return guest_ != nullptr && video_ && video_->framesPerSecondFit() != 0;
-    }
     /// Whether the host's picture has come, so the game is what shows. Main loop only.
     [[nodiscard]] bool showing() const noexcept {
         return guest_ != nullptr && pictured_;

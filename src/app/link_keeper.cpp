@@ -14,8 +14,8 @@ constexpr std::chrono::minutes holdAgain{2};
 
 } // namespace
 
-LinkKeeper::LinkKeeper(host::RootHelper* helper, std::function<bool()> streams)
-    : helper_{helper}, streams_{std::move(streams)} {
+LinkKeeper::LinkKeeper(host::RootHelper* helper, Hooks hooks)
+    : helper_{helper}, hooks_{std::move(hooks)} {
 }
 
 LinkKeeper::~LinkKeeper() {
@@ -34,13 +34,9 @@ bool LinkKeeper::canHoldScans() const {
     return helper_ != nullptr && helper_->installed();
 }
 
-bool LinkKeeper::asksToHold(bool stalls) {
-    if (asked_ || !stalls || helper_ == nullptr || helper_->installed() ||
-        !helper_->installBlocker().empty()) {
-        return false;
-    }
-    asked_ = true;
-    return true;
+bool LinkKeeper::missedHelper() const {
+    return missed_ && !held_ && helper_ != nullptr && !helper_->installed() &&
+           helper_->installBlocker().empty();
 }
 
 void LinkKeeper::service(Clock::time_point now) {
@@ -48,7 +44,7 @@ void LinkKeeper::service(Clock::time_point now) {
         return;
     }
     lookAt_ = now + lookEvery;
-    const bool wanted = streams_();
+    const bool wanted = hooks_.streams();
     if (wanted != held_) {
         held_ = wanted;
         stream::holdLink(wanted);
@@ -61,8 +57,12 @@ void LinkKeeper::service(Clock::time_point now) {
             lucent::warn("stream", "{}", why);
         }
     }
-    const bool scans = !wanted;
-    if ((scans_ == scans && (scans || now - askedAt_ < holdAgain)) || !canHoldScans()) {
+    const bool scans = !wanted || !hooks_.steady();
+    if (scans_ == scans && (scans || now - askedAt_ < holdAgain)) {
+        return;
+    }
+    if (!canHoldScans()) {
+        missed_ = missed_ || !scans;
         return;
     }
     if (scans_ != scans) {

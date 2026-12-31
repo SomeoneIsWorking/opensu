@@ -21,8 +21,15 @@ namespace opensu::host {
 inline constexpr const char* rootHelperPath = "/usr/local/libexec/opensu-root-helper";
 inline constexpr const char* rootHelperRulePath = "/etc/sudoers.d/zz-opensu-root-helper";
 
+/// Where openSU OS's image carries the helper of its own openSU.
+inline constexpr const char* imageRootHelperPath = "/usr/libexec/opensu-root-helper";
+
+/// Which helper this openSU carries: another one's text gives another version.
+[[nodiscard]] std::string rootHelperVersion();
+
 struct RootHelperPaths {
     std::filesystem::path helper{rootHelperPath};
+    std::filesystem::path imageHelper{imageRootHelperPath};
     /// Where the root step's files are put together: `<runtime dir>/root-helper-install`.
     std::filesystem::path stage;
     /// polkit's pkexec, as found on PATH; empty when there is none.

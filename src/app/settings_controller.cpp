@@ -360,6 +360,7 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
     if (in.lan) {
         pages.push_back(layers_.streamingPage());
         headWith(pages.back(), lan_.hostingRow());
+        std::ranges::move(lan_.advancedStreamingRows(), std::back_inserter(pages.back().rows));
     }
     addMachine({devicesBluetoothPage, devicesControllersPage, devicesButtonsPage, devicesPairedPage,
                 devicesDisplayPage, devicesAudioPage, devicesPerformancePage});

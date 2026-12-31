@@ -19,9 +19,15 @@ class LinkKeeper {
   public:
     using Clock = std::chrono::steady_clock;
 
-    /// `streams` says whether a game streams from or to this device. `helper` is null where there
-    /// is none.
-    LinkKeeper(host::RootHelper* helper, std::function<bool()> streams);
+    struct Hooks {
+        /// Whether a game streams from or to this device.
+        std::function<bool()> streams;
+        /// Whether Wi-Fi's scans are held then (`Settings::steadyWifi`).
+        std::function<bool()> steady;
+    };
+
+    /// `helper` is null where there is none.
+    LinkKeeper(host::RootHelper* helper, Hooks hooks);
     ~LinkKeeper();
     LinkKeeper(const LinkKeeper&) = delete;
     LinkKeeper& operator=(const LinkKeeper&) = delete;
@@ -31,18 +37,18 @@ class LinkKeeper {
     /// Holds the link or lets it go; each turn of the loop. Never blocks.
     void service(Clock::time_point now);
 
-    /// Whether the player is to be told that Wi-Fi scans can be stopped: `stalls` says that the
-    /// stream here lost frames over Wi-Fi, and the helper that stops them is not allowed yet. Once.
-    [[nodiscard]] bool asksToHold(bool stalls);
+    /// Whether a stream that is over went without the hold for want of this openSU's helper, which
+    /// can be installed here.
+    [[nodiscard]] bool missedHelper() const;
 
   private:
     [[nodiscard]] bool canHoldScans() const;
 
     host::RootHelper* helper_;
-    std::function<bool()> streams_;
+    Hooks hooks_;
     Clock::time_point lookAt_;
     bool held_{false};
-    bool asked_{false};
+    bool missed_{false};
     /// The scans as last asked for; nothing yet asked, an openSU that died may have left them off.
     std::optional<bool> scans_;
     Clock::time_point askedAt_;

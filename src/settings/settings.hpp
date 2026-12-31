@@ -315,6 +315,10 @@ struct Settings {
     bool streamMeter{true};
     /// Whether paired openSUs see this one's games and may play them from here.
     bool lanShareGames{true};
+    /// Wi-Fi looks for no other networks while a game streams (`app::LinkKeeper`).
+    bool steadyWifi{true};
+    /// The root helper openSU last asked to install after a stream went without it.
+    std::string rootHelperAsked;
     /// Play online also dials over the embedded ZeroTier node, which reaches ZeroTier's roots.
     bool onlineZeroTier{true};
     /// Whether the interface theme's menu music plays behind the menus.

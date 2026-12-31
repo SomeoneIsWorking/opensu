@@ -86,11 +86,17 @@ bool asked(app::LinkKeeper& keeper, const FakeHelper& helper,
 void aStreamHoldsTheScansAndGivesThemBack() {
     FakeHelper helper;
     bool streams = false;
+    bool steady = true;
     app::LinkKeeper::Clock::time_point now{1h};
     {
-        app::LinkKeeper keeper{&helper, [&streams] {
-                                   return streams;
-                               }};
+        app::LinkKeeper keeper{&helper, app::LinkKeeper::Hooks{.streams =
+                                                                   [&streams] {
+                                                                       return streams;
+                                                                   },
+                                                               .steady =
+                                                                   [&steady] {
+                                                                       return steady;
+                                                                   }}};
         expect(asked(keeper, helper, now, 1) && helper.scans().back(),
                "scans an openSU that died left off come back");
         streams = true;
@@ -102,6 +108,12 @@ void aStreamHoldsTheScansAndGivesThemBack() {
         expect(asked(keeper, helper, now, 4) && helper.scans().back(), "its end gives them back");
         streams = true;
         expect(asked(keeper, helper, now, 5), "the next stream holds them");
+        steady = false;
+        expect(asked(keeper, helper, now, 6) && helper.scans().back(),
+               "turned off in Settings they come back during the stream");
+        steady = true;
+        expect(asked(keeper, helper, now, 7) && !helper.scans().back(),
+               "and on again they are held");
     }
     expect(helper.scans().back(), "closing openSU in a stream gives them back");
 }
@@ -110,17 +122,26 @@ void nothingIsAskedWithoutTheHelper() {
     FakeHelper helper;
     helper.isInstalled = false;
     app::LinkKeeper::Clock::time_point now{1h};
-    app::LinkKeeper keeper{&helper, [] {
-                               return true;
-                           }};
+    bool streams = true;
+    app::LinkKeeper keeper{&helper, app::LinkKeeper::Hooks{.streams =
+                                                               [&streams] {
+                                                                   return streams;
+                                                               },
+                                                           .steady =
+                                                               [] {
+                                                                   return true;
+                                                               }}};
     for (int turn = 0; turn < 5; ++turn) {
         now += 1s;
         keeper.service(now);
     }
     expect(helper.scans().empty(), "a helper that is not this openSU's is left alone");
-    expect(!keeper.asksToHold(false), "nothing is said of a stream without stalls");
-    expect(keeper.asksToHold(true) && !keeper.asksToHold(true),
-           "a stall says once that the scans can be stopped");
+    expect(!keeper.missedHelper(), "the helper is not asked for during the stream");
+    streams = false;
+    now += 1s;
+    keeper.service(now);
+    expect(keeper.missedHelper(), "but once it is over");
+    streams = true;
     helper.isInstalled = true;
     expect(asked(keeper, helper, now, 1) && !helper.scans().back(),
            "once installed it holds the scans of the stream that plays");

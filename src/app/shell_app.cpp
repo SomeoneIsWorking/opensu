@@ -2343,6 +2343,22 @@ bool ShellApp::menusBlocked() {
            search_.isOpen();
 }
 
+void ShellApp::offerRootHelper() {
+    if (!rootHelperInstall_ || !linkKeeper_.missedHelper() || !preferences_.values().steadyWifi ||
+        shell_.inGame() || launches_.running() || menusBlocked() ||
+        shell_.screens().navigator().active()) {
+        return;
+    }
+    const auto& wifi = machine_.wifi().get();
+    const std::string version = host::rootHelperVersion();
+    if (!wifi || !wifi->connected || preferences_.values().rootHelperAsked == version) {
+        return;
+    }
+    preferences_.values().rootHelperAsked = version;
+    preferences_.save();
+    rootHelperInstall_->begin();
+}
+
 std::optional<FileRequestController::Asker> ShellApp::askerOf(launch::ProcessId process) {
     // Where no process can be looked up, the one game that runs is the one that asks.
     const bool only = !launch::ProcessTree::available() && launches_.count() == 1;
@@ -4012,15 +4028,7 @@ int ShellApp::run() {
         serviceUpdates(std::chrono::steady_clock::now());
         agentAccess_.service();
         linkKeeper_.service(std::chrono::steady_clock::now());
-        if (const auto wifi = machine_.wifi().get();
-            linkKeeper_.asksToHold(wifi && wifi->connected && remotePlay_.losesFrames())) {
-            shell_.showNotice({.heading = "Remote play",
-                               .title = "The Wi-Fi stalls",
-                               .text = "It looks for other networks during the game. "
-                                       "Settings › Devices › Wi-Fi can stop that",
-                               .icon = ui::Icon::WifiWeak,
-                               .subject = "stream:wifi"});
-        }
+        offerRootHelper();
         if (sessionInstall_) {
             static_cast<void>(sessionInstall_->service());
         }

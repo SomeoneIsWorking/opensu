@@ -20,6 +20,7 @@ using ui::RowKind;
 
 constexpr std::string_view nameId = "lan.name";
 constexpr std::string_view streamMeterId = "lan.streamMeter";
+constexpr std::string_view steadyWifiId = "lan.steadyWifi";
 constexpr std::string_view shareGamesId = "lan.shareGames";
 constexpr std::string_view pairPrefix = "lan.pair.";
 constexpr std::string_view forgetPrefix = "lan.forget.";
@@ -115,8 +116,19 @@ ui::SettingsRow LanSettings::hostingRow() const {
         preferences_.values().lanShareGames);
 }
 
+std::vector<ui::SettingsRow> LanSettings::advancedStreamingRows() const {
+    if (!holdsWifi_) {
+        return {};
+    }
+    return {ui::makeHeading("Advanced"),
+            ui::makeToggle(std::string{steadyWifiId}, "Keep Wi-Fi steady",
+                           "Wi-Fi looks for no other networks while a game streams, which would "
+                           "make the picture stall",
+                           preferences_.values().steadyWifi)};
+}
+
 bool LanSettings::owns(const std::string& id) {
-    return id == nameId || id == streamMeterId || id == shareGamesId ||
+    return id == nameId || id == streamMeterId || id == shareGamesId || id == steadyWifiId ||
            id.starts_with(pairPrefix) || id.starts_with(forgetPrefix) || id.starts_with(copyPrefix);
 }
 
@@ -130,6 +142,11 @@ void LanSettings::run(const std::string& id, int step) {
     }
     if (id == streamMeterId) {
         preferences_.values().streamMeter = !preferences_.values().streamMeter;
+        preferences_.save();
+        return;
+    }
+    if (id == steadyWifiId) {
+        preferences_.values().steadyWifi = !preferences_.values().steadyWifi;
         preferences_.save();
         return;
     }

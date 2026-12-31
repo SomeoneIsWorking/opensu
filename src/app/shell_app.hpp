@@ -575,6 +575,8 @@ class ShellApp final {
     /// Whether a menu cannot open now: a launch, a chooser, the search or a typed field has the
     /// buttons.
     [[nodiscard]] bool menusBlocked();
+    /// Asks once for this openSU's root helper, back at home after a stream that went without it.
+    void offerRootHelper();
     /// Ends the game in front from a menu.
     void closeRunningGame();
     /// Ends the running game `id` from a menu; false when no such game runs here.
@@ -2441,8 +2443,8 @@ class ShellApp final {
                                        lanProfiles_.unlink(profileId, peerId);
                                    }}};
     /// Settings › Network › LAN.
-    LanSettings lanSettings_{lan_, preferences_, shell_.screens().navigator(), keyboardPad_,
-                             sounds_};
+    LanSettings lanSettings_{lan_,         preferences_, shell_.screens().navigator(),
+                             keyboardPad_, sounds_,      host_.rootHelper != nullptr};
     /// Where a paired openSU's install copied here goes, and whether it can be taken over.
     CopyPlaces copyPlaces_{CopyPlaces::Places{
         .dataDir = environment_.dataDir,
@@ -3075,9 +3077,16 @@ class ShellApp final {
                                    }
                                }}};
     /// The link held steady while a game streams from or to this device.
-    LinkKeeper linkKeeper_{host_.rootHelper.get(), [this] {
-                               return remotePlay_.streaming() || !remotePlay_.guests().empty();
-                           }};
+    LinkKeeper linkKeeper_{host_.rootHelper.get(),
+                           LinkKeeper::Hooks{.streams =
+                                                 [this] {
+                                                     return remotePlay_.streaming() ||
+                                                            !remotePlay_.guests().empty();
+                                                 },
+                                             .steady =
+                                                 [this] {
+                                                     return preferences_.values().steadyWifi;
+                                                 }}};
     /// The screen and the stick lights off, picked or untouched for long.
     ScreenOff screenOff_{openScreenPower(settings_.loginSession && !settings_.hidden,
                                          environment_.insideGamescope,
@@ -3214,8 +3223,7 @@ class ShellApp final {
         shell_.screens().navigator(),
         DevicesController::Services{bluetooth_.get(), roster_, outputs_, screenSound_,
                                     padCalibration_, gyroCalibration_, host_.screens.get(),
-                                    backButtons_, wifi_.get(), &keyboardPad_,
-                                    host_.rootHelper.get(), &resolution_, &tv_},
+                                    backButtons_, wifi_.get(), &keyboardPad_, &resolution_, &tv_},
         sounds_,
         DevicesController::Hooks{
             [this](const std::string& text, bool isError) {
@@ -3277,12 +3285,7 @@ class ShellApp final {
                                      [this](const std::string& id) {
                                          pads_->rumble(id, identifyRumble);
                                      }}}
-                           : std::nullopt,
-            [this] {
-                if (rootHelperInstall_) {
-                    rootHelperInstall_->begin();
-                }
-            }}};
+                           : std::nullopt}};
     /// Installing session mode: its question and the root step through polkit. Null where there
     /// is no session mode.
     std::unique_ptr<RootInstallController> sessionInstall_{

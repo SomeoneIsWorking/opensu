@@ -8,6 +8,8 @@
 #include <utility>
 #include <vector>
 
+#include "secrets/crypto.hpp"
+#include "secrets/secret.hpp"
 #include "session_scripts.hpp"
 
 namespace opensu::host {
@@ -23,13 +25,11 @@ class SudoRootHelper final : public RootHelper {
     }
 
     bool installed() const override {
-        std::ifstream in{paths_.helper, std::ios::binary};
-        const std::string bytes{std::istreambuf_iterator<char>{in}, {}};
-        return bytes == rootHelperScript;
+        return isThisOne(paths_.helper) || isThisOne(paths_.imageHelper);
     }
     bool runs() const override {
         std::error_code error;
-        return std::filesystem::is_regular_file(paths_.helper, error);
+        return std::filesystem::is_regular_file(inPlace(), error);
     }
     std::string installBlocker() const override {
         return rootStepBlocker(rootHelperInstallPlan(paths_));
@@ -68,8 +68,25 @@ class SudoRootHelper final : public RootHelper {
     }
 
   private:
+    static bool isThisOne(const std::filesystem::path& file) {
+        std::ifstream in{file, std::ios::binary};
+        const std::string bytes{std::istreambuf_iterator<char>{in}, {}};
+        return bytes == rootHelperScript;
+    }
+    /// This openSU's helper, else the installed one of any version, else the image's.
+    std::filesystem::path inPlace() const {
+        if (isThisOne(paths_.helper)) {
+            return paths_.helper;
+        }
+        std::error_code error;
+        const bool images =
+            isThisOne(paths_.imageHelper) || (!std::filesystem::exists(paths_.helper, error) &&
+                                              std::filesystem::exists(paths_.imageHelper, error));
+        return images ? paths_.imageHelper : paths_.helper;
+    }
+
     std::string helper(std::vector<std::string> args, const std::string& what) {
-        args.insert(args.begin(), {"-n", paths_.helper.string()});
+        args.insert(args.begin(), {"-n", inPlace().string()});
         return refusalOf("sudo", run_("sudo", args), what);
     }
 
@@ -125,6 +142,10 @@ class ReadOnlyRootHelper final : public RootHelper {
 };
 
 } // namespace
+
+std::string rootHelperVersion() {
+    return secrets::hexText(secrets::crypto::sha256(rootHelperScript));
+}
 
 RootStepPlan rootHelperInstallPlan(const RootHelperPaths& paths) {
     return RootStepPlan{.tag = "root-helper",

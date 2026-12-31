@@ -657,7 +657,7 @@ struct Rig {
                                                .frameGenModules = {},
                                                .logins = {},
                                                .heard = {}}};
-    app::LanSettings lanSettings{lan, preferences, screens.navigator, pad, sounds};
+    app::LanSettings lanSettings{lan, preferences, screens.navigator, pad, sounds, true};
     app::LanRoms lanRoms{
         lan, paths, std::shared_ptr<const library::roms::RomTree>{library::roms::openRomTree()},
         config.home,
@@ -935,6 +935,11 @@ void streamingHasItsOwnPage(const fs::path& root) {
     expect(editor != nullptr && editor->title() == "Streaming" &&
                rig.focused().find("remote.priority") != std::string::npos,
            "it opens on Stream priority, under its own title");
+    rig.act(Button::B);
+    expect(rig.preferences.values().steadyWifi, "Wi-Fi is kept steady without being told to");
+    rig.focus("lan.steadyWifi");
+    rig.act(Button::A);
+    expect(!rig.preferences.values().steadyWifi, "and the page turns it off");
 }
 
 /// Network, Devices and Runners hold the pages that belong together: named on the entry, opened
