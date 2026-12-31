@@ -64,4 +64,10 @@ generator fills in only for a link that is really slow, one frame between two; S
   at once), so a frame is composed only for the stream, at the guest's 1920x1080, which is also the size the game sees. Read from the code
   and the logs, not measured.
 
-Left: none of this has been built or seen running yet.
+Built and installed on both the same evening; no stream has been seen with it yet.
+
+## 2026-12-31: no option for it
+
+Asked by the player: the Wi-Fi is held during a stream without any option. The row in Settings and the card that names it go. On openSU OS
+the image carries the helper that belongs to its openSU. Elsewhere an outdated helper is replaced through the one password question
+openSU has for its helper, asked once at a fitting moment.
