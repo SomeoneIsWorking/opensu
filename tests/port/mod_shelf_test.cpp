@@ -136,8 +136,35 @@ void refusesBadArchives() {
 
 } // namespace
 
+void removesWhatTheGameUnpacked() {
+    const opensu::test::ScratchDir scratch{OPENSU_TEST_SCRATCH, "mod-shelf-unpacked"};
+    const fs::path mods = scratch.path() / "mods";
+    const port::ModShelf shelf{
+        port::readModRules(R"({"mods": 1, "folder": {"in": "data", "path": "game/mods"},
+            "files": [".zip", ".7z"], "unpacked": true})"),
+        mods, scratch.path() / "list.json"};
+    put(scratch.path() / "Costumes 1.2.7z", "packed");
+    put(mods / "Mine/files/a", "the player's");
+    shelf.install(shelf.look(scratch.path() / "Costumes 1.2.7z"));
+    put(mods / "Costumes 1.2/files/hero", "unpacked by the game");
+    expect(shelf.mods().size() == 1, "the archive and its folder are one mod");
+    shelf.remove("Costumes 1.2.7z");
+    expect(!fs::exists(mods / "Costumes 1.2") && !fs::exists(mods / "Costumes 1.2.7z"),
+           "a removed mod is gone from the game too");
+    expect(fs::exists(mods / "Mine/files/a"), "and the player's own stays");
+    put(scratch.path() / "Mine.zip", "packed");
+    bool refused = false;
+    try {
+        static_cast<void>(shelf.look(scratch.path() / "Mine.zip"));
+    } catch (const port::Broken&) {
+        refused = true;
+    }
+    expect(refused, "an archive that would unpack over the player's own is refused");
+}
+
 int main() {
     installsUpdatesAndRemoves();
+    removesWhatTheGameUnpacked();
     takesFilesAndFlatArchives();
     leavesOthersAlone();
     refusesBadArchives();

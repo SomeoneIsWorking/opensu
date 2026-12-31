@@ -54,4 +54,5 @@ removing, and on, off and order over the socket.
 ModDB has no interface for programs. Browse lists, orders, searches and pages a site, and installs from a mod's page there; shown in
 a hidden run with a real mod of each site's list and one installed. A site's mods marked as unfit for all ages, withdrawn or
 replaced, and files its scan did not find clean, are left out. Installed mods are compared with the site only on the mod's page.
-Left: step 4.
+2026-12-31: X-Men Legends II's mods are archives from the internet that say nothing of themselves, and the port unpacks them itself:
+`unpacked` in the description, so that Remove takes the archive and the folder made from it. Left: step 4, that port's file.

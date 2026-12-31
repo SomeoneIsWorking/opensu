@@ -31,7 +31,9 @@ and starts its online games, however the port was installed. A port started with
    beside its program and names it with `X-OpenSU-Mods` in its `.desktop` entry. That is enough
    for openSU to install and remove mods, with or without the SDK. With `mods` and `turnMod` filled, openSU also shows which are
    on, turns them on and off and tells why one does not load; `orderMods` is for a port where the order matters. Which are on is
-   kept by the port, whose own mod menu keeps working: call `modsChanged()` when it changes something.
+   kept by the port, whose own mod menu keeps working: call `modsChanged()` when it changes something. A port that takes archives
+   from the internet and unpacks each into a folder of the same name says `files` with `unpacked`; openSU then puts the archive
+   there as it is, and takes both away again. `mods` is asked after each such change: unpack what is new, forget what is gone.
 
 8. A port that can write down where the game is, and start from it again, fills `suspend` and `resume` and sets `saves().suspend`
    while that is possible. Both only ask: do it when the game can, between two frames or once it is up. After `suspend`, write to the

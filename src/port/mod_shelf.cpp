@@ -356,6 +356,31 @@ ModShelf::ModShelf(ModRules rules, fs::path folder, fs::path record)
     : rules_{std::move(rules)}, folder_{std::move(folder)}, record_{std::move(record)} {
 }
 
+fs::path ModShelf::unpackedOf(const std::string& id) const {
+    if (!rules_.unpacked || !endsAs(id, rules_.files)) {
+        return {};
+    }
+    const std::string low = lower(id);
+    std::size_t ending = 0;
+    for (const std::string& each : rules_.files) {
+        ending = low.ends_with(each) ? std::max(ending, each.size()) : ending;
+    }
+    const std::string name = id.substr(0, id.size() - ending);
+    return plainName(name) ? folder_ / name : fs::path{};
+}
+
+void ModShelf::clear(const std::string& id, const std::vector<std::string>& files) const {
+    takeAway(folder_, files);
+    const fs::path unpacked = unpackedOf(id);
+    std::error_code error;
+    if (!files.empty() && !unpacked.empty() && fs::is_directory(fs::symlink_status(unpacked))) {
+        fs::remove_all(unpacked, error);
+    }
+    if (error) {
+        throw Broken{unpacked.filename().string() + " cannot be removed: " + error.message()};
+    }
+}
+
 std::vector<Mod> ModShelf::mods() const {
     const Record record = readRecord(record_);
     std::vector<Mod> found;
@@ -449,8 +474,11 @@ ModOffer ModShelf::look(const fs::path& file) const {
             throw Broken{name + " holds a mod without a usable name."};
         }
         part.replaces = record.contains(part.mod.id);
-        if (!part.replaces && fs::exists(fs::symlink_status(folder_ / part.mod.id, error))) {
-            throw Broken{part.mod.id + " is there already and was not installed by openSU."};
+        for (const fs::path& place : {folder_ / part.mod.id, unpackedOf(part.mod.id)}) {
+            if (!part.replaces && !place.empty() && fs::exists(fs::symlink_status(place, error))) {
+                throw Broken{place.filename().string() +
+                             " is there already and was not installed by openSU."};
+            }
         }
     }
     return offer;
@@ -488,7 +516,7 @@ void ModShelf::install(const ModOffer& offer) const {
                                                          ? record[part.mod.id].files
                                                          : std::vector<std::string>{};
                 refuseOthers(folder_, written, had);
-                takeAway(folder_, had);
+                clear(part.mod.id, had);
                 record[part.mod.id] = {.files = written, .origin = offer.origin};
                 writeRecord(record_, record);
                 for (const std::string& each : written) {
@@ -513,7 +541,7 @@ void ModShelf::remove(const std::string& id) const {
     if (had == record.end()) {
         throw Broken{id + " was not installed by openSU."};
     }
-    takeAway(folder_, had->second.files);
+    clear(id, had->second.files);
     record.erase(had);
     writeRecord(record_, record);
 }

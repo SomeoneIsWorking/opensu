@@ -37,6 +37,8 @@ struct ModRules {
     Folder folder{};
     /// Endings of a mod that is one file, each with its dot and in lower case.
     std::vector<std::string> files{};
+    /// The game unpacks such a file itself, into a folder named as the file without its ending.
+    bool unpacked{false};
     /// Nothing when a mod is never a folder.
     std::optional<About> folders{};
     bool ordered{false};

@@ -87,6 +87,7 @@ ModRules readModRules(std::string_view text) {
                       .restart = rules.value("restart", false)};
         if (rules.contains("files")) {
             read.files = readEndings(rules.at("files"));
+            read.unpacked = rules.value("unpacked", false);
         }
         if (rules.contains("folders")) {
             read.folders = readAbout(rules.at("folders"));

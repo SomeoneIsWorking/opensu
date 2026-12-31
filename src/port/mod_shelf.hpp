@@ -76,8 +76,8 @@ class ModShelf {
     [[nodiscard]] ModOffer look(const std::filesystem::path& file) const;
     /// Puts all of `offer` there; one that fails leaves its place as it was.
     void install(const ModOffer& offer) const;
-    /// Takes away the files openSU put there for the mod `id`; what the game or the player added
-    /// beside them stays.
+    /// Takes away the files openSU put there for the mod `id` and what the game unpacked from them;
+    /// what the game or the player added beside them stays.
     void remove(const std::string& id) const;
 
     [[nodiscard]] const ModRules& rules() const noexcept {
@@ -85,6 +85,11 @@ class ModShelf {
     }
 
   private:
+    /// Where the game unpacks the mod `id`, one file; empty when it does not.
+    [[nodiscard]] std::filesystem::path unpackedOf(const std::string& id) const;
+    /// Takes away `files`, which openSU put there for the mod `id`, and what came of them.
+    void clear(const std::string& id, const std::vector<std::string>& files) const;
+
     ModRules rules_;
     std::filesystem::path folder_;
     std::filesystem::path record_;
