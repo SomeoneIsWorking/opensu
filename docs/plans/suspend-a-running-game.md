@@ -39,8 +39,7 @@ that writes and reads its state, and both openSU's `suspend` and `resume` and le
 - The aim is the exact moment, as an emulator's save state gives, not the nearest checkpoint or save.
 - openSU asks: the port writes the state and closes. Android sends the app to the background: the port writes the same state and
   stays, since Android may end it later without a word; its next start goes on from there.
-- The contract stays as it is (judged from its text, no real port has used it): writing and closing are separate steps in it already.
-  When openSU starts the port, what `start` says decides, not a state found on disk. A state the port can no longer read, for example
+- When openSU starts the port, what `start` says decides, not a state found on disk. A state the port can no longer read, for example
   after an update, is refused with a reason and kept.
 - `suspend` and `resume` only ask; the port does it when its game can and tells the end of each (`suspendDone`, `resumeDone`). Until it
   tells that it went on, the game is still suspended, so a crash on the way loses nothing. Written 2026-12-31, the C++ not built yet.
@@ -49,7 +48,7 @@ that writes and reads its state, and both openSU's `suspend` and `resume` and le
   public, MIT), which openSU's session owns. Written 2026-12-31 with the answers of Zelda 3D, psxport and Borderlands 2 worked in: the
   state file, parts written and read in pieces, asking the game at a frame boundary, a leave with a fallback, the start that goes on.
   Its tests pass on the PC; no game and no Android device has used it. Left: Android's foreground service, only changed pages.
-  X-Men Legends II (its plan 307) and Borderlands 2 (its plan 0061) plan for the exact moment too, and psxport for every PS1 title in its
+- X-Men Legends II (its plan 307) and Borderlands 2 (its plan 0061) plan for the exact moment too, and psxport for every PS1 title in its
   framework. The trials below go on for games that are not ports.
 
 **Holding a game in memory was dropped 2026-12-31 (user):** a suspended game has to be on disk, and what was built only held it in memory, so a restart of
