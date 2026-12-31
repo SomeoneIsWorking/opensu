@@ -52,7 +52,8 @@ names may change (`GameDisplaySource`). So the screen needs no letting go: the s
   empty stage ends, the saved one comes back in its place under the same names, and `GameStage` takes its report as any other's.
 - **One family:** CRIU saves one tree of processes, and a game is started beside the stage today, in a scope of its own. The stage
   gets a first process nobody leaves (`family` in the trials), and games are started below it.
-- **One game on the stage:** with two running, or openSU's browser open, Suspend game says why it cannot now.
+- **A stage per game:** all running games share one stage today, so saving it would take the others along. Each game gets its own, and
+  openSU's browser too, so suspending one never touches another (2026-12-31, in place of allowing only one running game).
 - **The stage keeper** holds openSU's process open to see it end, which cannot be saved: it has to look its owner up instead.
 - **Gamescope's PipeWire stream** (remote play, pictures) comes back cut off: the fork has to connect again.
 - **Sound:** a game's connection comes back closed, and not every game opens another. A small sound server per game, saved with it, whose link
