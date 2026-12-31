@@ -47,10 +47,13 @@ is not possible for real games with what there is:
 - A Vulkan program: the save stopped at the `amdgpu` plugin's GEM_LIST_HANDLES call (ENOTTY). Not the driver's doing: the plugin
   takes every device file but /dev/kfd for a render node, and asked this of one of major 10 (render nodes are 226; /dev/udmabuf
   is 10:258). It then saves buffers only: no GPU contexts, no sync objects. Both can be asked for by handle and made again.
-- A CRIU plugin of its own (local repository `~/repo/criu-game-state`, 2026-12-31) saves and makes again buffers with their contents and
-  addresses, contexts and sync objects, at the same numbers. Shown without CRIU on the PC's card: saved, closed, restored, compared
-  (`make check`). Not yet through CRIU on a running program: that waits for a free machine with root, the Ally. Missing: buffers shared
-  between files, buffers the processor cannot read, sparse memory.
+- A CRIU plugin of its own (local repository `~/repo/criu-game-state`, 2026-12-31) saves and makes again, at the same numbers, buffers with
+  their contents and addresses, contexts, sync objects, and buffers and sync objects shared between files or held as descriptors.
+  Shown without CRIU on the PC's card: saved, closed, restored, compared (`make check`). Not yet through CRIU on a running program:
+  `tools/try_on_disk.sh` and `tools/try_window.sh` (a hidden Gamescope with a window, saved whole) wait in the Ally's queue.
+  Missing: user memory as buffers, sparse memory, ntsync, waits registered on a sync object's eventfd.
+- The way round the outside sockets: the game's own Gamescope, Xwayland and a sound server are saved with it; only Gamescope's
+  link to the desktop and the sound server's to the speakers have to let go before and take hold after.
 - CRIU refuses a program whose stream socket has its other end outside the image; a game holds such ones to Xwayland and the
   sound server. Expedition 33 also holds some 1900 ntsync objects, which nothing seen there saves.
 
