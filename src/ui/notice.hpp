@@ -1,5 +1,5 @@
 // notice — what is told in a card over a game or the interface, one after another: an achievement
-// unlocked, a friend's message. Each is held a few seconds, then faded out before the next.
+// unlocked, a friend's message. Each is held for its time, then faded out before the next.
 #pragma once
 
 #include <chrono>
@@ -13,7 +13,7 @@
 
 namespace opensu::ui {
 
-/// How long each stays up.
+/// How long each stays up unless it says otherwise.
 inline constexpr std::chrono::milliseconds noticeHold{5000};
 inline constexpr FadeSpec noticeFade{110.0f, 260.0f, 0.96f, 140.0f, 0.985f};
 
@@ -28,6 +28,7 @@ struct Notice {
     Icon icon{Icon::FolderTrophy};
     /// What it is about: a later one about the same takes its place. Empty for none.
     std::string subject{};
+    std::chrono::milliseconds hold{noticeHold};
 
     bool operator==(const Notice&) const = default;
 };

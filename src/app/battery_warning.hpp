@@ -28,6 +28,9 @@ class BatteryWarning {
     /// A charger just connected or taken out settles first.
     static constexpr std::chrono::seconds drainPatience{60};
 
+    /// The last warning stays long enough to be seen by who looks away.
+    static constexpr std::chrono::seconds lastHold{20};
+
     struct Hooks {
         std::function<void(ui::Notice notice)> show;
         /// Takes away what is shown about `subject`.

@@ -32,7 +32,7 @@ void Notices::tick(Clock::time_point now) {
     if (std::exchange(again_, false)) {
         shownAt_ = now;
     }
-    if (holding_ && (std::exchange(over_, false) || now - shownAt_ >= noticeHold)) {
+    if (holding_ && (std::exchange(over_, false) || now - shownAt_ >= shown_.hold)) {
         fade_.hide(now);
         holding_ = false;
     }

@@ -18,8 +18,11 @@ ui::Notice noticeOf(const std::string& device, const lan::wire::BatteryNews& new
                       .subject = subjectOf(device)};
     if (news.plugged) {
         notice.title = "Draining on the charger";
-        notice.text = level + " left. The charger gives less than is used";
+        notice.text = level + " left. The charger is too weak";
     } else {
+        if (last) {
+            notice.hold = BatteryWarning::lastHold;
+        }
         notice.title = level + " left";
         notice.text = last ? "Save the game and connect a charger" : "Connect a charger";
     }
