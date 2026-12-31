@@ -23,7 +23,8 @@ void bandGames(std::vector<ShelfItem>& shelf, const TitleCopies& titles,
                const PlayerFolders& folders, const RunningGames& running, bool installedFirst);
 
 /// Marks each game tile with the other openSUs that have its game and, unless each tile stays its
-/// `ownCopy`, shows its title's top copy.
+/// `ownCopy`, shows its title's top copy and when any
+/// version was last played.
 void showCopies(std::vector<ShelfItem>& shelf, const TitleCopies& titles, bool ownCopy);
 
 } // namespace opensu::library

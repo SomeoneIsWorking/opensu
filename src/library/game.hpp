@@ -549,7 +549,8 @@ class Catalog {
                                        const std::vector<SourceListing>& listings);
 
 /// Sorts the catalog the way the home screen reads it: installed before uninstalled when
-/// `installedFirst`, most recently played first, then by title.
+/// `installedFirst`, most recently played first, then by title. A version counts as
+/// played when any version of its game was (`lastPlayedOf`).
 void order(std::vector<Game>& games, bool installedFirst = true);
 
 /// Whether `text` can be a Steam app id: digits only, so a Steam script takes it as a number.

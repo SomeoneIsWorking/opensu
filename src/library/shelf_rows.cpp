@@ -79,10 +79,7 @@ class HomeRows {
         std::vector<Played> played;
         for (ShelfItem& item : everyGameShelf(view_.games)) {
             const std::vector<const Game*> versions = versionsOf(titles_, std::get<Game>(item));
-            std::optional<When> last;
-            for (const Game* version : versions) {
-                last = std::max(last, version->lastPlayed);
-            }
+            std::optional<When> last = lastPlayedOf(versions);
             if (running_.any(versions)) {
                 last = When::max();
             }

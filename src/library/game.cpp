@@ -6,17 +6,16 @@
 #include <memory>
 #include <ranges>
 #include <string>
+#include <unordered_map>
 #include <unordered_set>
 #include <utility>
+
+#include "titles.hpp"
 
 namespace opensu::library {
 namespace {
 
 using Clock = std::chrono::system_clock;
-
-std::chrono::system_clock::time_point playedAt(const Game& game) {
-    return game.lastPlayed.value_or(Clock::time_point{});
-}
 
 /// Drops repeated ids, keeping the first occurrence.
 std::vector<Game> dedupe(std::vector<Game> games) {
@@ -127,12 +126,24 @@ CatalogSnapshot assemble(const std::vector<Source>& sources,
 }
 
 void order(std::vector<Game>& games, bool installedFirst) {
-    std::ranges::stable_sort(games, [installedFirst](const Game& a, const Game& b) {
+    std::unordered_map<std::string, std::optional<Clock::time_point>> played;
+    for (const Title& title : gameTitles(games)) {
+        const std::optional<Clock::time_point> last = lastPlayedOf(title.copies);
+        for (const Game* copy : title.copies) {
+            played.emplace(copy->id, last);
+        }
+    }
+    // The games of an openSU that is offline are in no title.
+    const auto playedAt = [&played](const Game& game) {
+        const auto found = played.find(game.id);
+        return found == played.end() ? game.lastPlayed : found->second;
+    };
+    std::ranges::stable_sort(games, [&](const Game& a, const Game& b) {
         if (installedFirst && a.installed != b.installed) {
             return a.installed;
         }
-        const Clock::time_point at = playedAt(a);
-        const Clock::time_point bt = playedAt(b);
+        const std::optional<Clock::time_point> at = playedAt(a);
+        const std::optional<Clock::time_point> bt = playedAt(b);
         if (at != bt) {
             return at > bt;
         }

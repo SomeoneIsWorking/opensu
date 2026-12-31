@@ -10,7 +10,9 @@
 #include <vector>
 
 #include "library/play_history.hpp"
+#include "library/shelf_order.hpp"
 #include "library/text_fold.hpp"
+#include "library/titles.hpp"
 #include "support/test_main.hpp"
 #include "ui/check.hpp"
 
@@ -247,6 +249,29 @@ void sortsOrderTheView() {
         expect(sortKeyOf(key(sort)) == sort, "a sort round-trips through its key");
     }
     expect(!sortKeyOf("bogus"), "an unknown key is nothing");
+}
+
+void playingAnyVersionLeadsTheRecentGames() {
+    const auto now = std::chrono::system_clock::now();
+    std::vector<Game> games{
+        game(Source::Steam, "steam:1", "Hades"),
+        game(Source::Rom, "rom:psx:1", "Toy Story 2", true, "psx"),
+        game(Source::Own, "own:port", "Toy Story 2 Revamped"),
+    };
+    games[0].lastPlayed = now - std::chrono::hours{1};
+    games[2].lastPlayed = now;
+    games[2].versionOf = "Toy Story 2";
+    games[2].portTitled = true;
+    ViewOptions options;
+    options.sort = SortKey::Recent;
+    const HiddenGames none;
+    const LibraryView view = applyOptions(games, sources(), options, none, PlayerFolders{});
+    std::vector<ShelfItem> shelf = everyGameShelf(view.games);
+    showCopies(shelf, TitleCopies{view.games}, false);
+    const Game& first = std::get<Game>(shelf.front());
+    expect(shelf.size() == 2 && first.id == "rom:psx:1",
+           "a game whose port was just played leads the recently played ones");
+    expect(first.lastPlayed == now, "and its tile says when");
 }
 
 void hiddenGamesLeaveEverywhereButTheHiddenFilter() {
@@ -555,6 +580,7 @@ int main() try {
     searchFindsFoldersBeforeGames();
     filtersNarrowTheView();
     sortsOrderTheView();
+    playingAnyVersionLeadsTheRecentGames();
     hiddenGamesLeaveEverywhereButTheHiddenFilter();
     theStoreFilterListsWhatIsPresent();
     resultsDescribeTheirOwner();

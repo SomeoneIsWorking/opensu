@@ -233,6 +233,15 @@ bool mayBeShortened(const Game& game) {
 
 } // namespace
 
+std::optional<std::chrono::system_clock::time_point>
+lastPlayedOf(std::span<const Game* const> versions) {
+    std::optional<std::chrono::system_clock::time_point> last;
+    for (const Game* version : versions) {
+        last = std::max(last, version->lastPlayed);
+    }
+    return last;
+}
+
 std::vector<Title> gameTitles(const std::vector<Game>& games) {
     // A game on an openSU that is not on the LAN cannot be played: it is no version of
     // anything.

@@ -64,6 +64,7 @@ void showCopies(std::vector<ShelfItem>& shelf, const TitleCopies& titles, bool o
                 *game = *copy;
                 game->ownedIn = std::move(stores);
             }
+            game->lastPlayed = lastPlayedOf(titles.ordered(*game));
             game->updateOnCopy = titles.updatePending(*game);
         }
         game->alsoOn = titles.hostsOf(*game);

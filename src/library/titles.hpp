@@ -4,8 +4,11 @@
 // for which version an entry uses (`TitleCopies`).
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <functional>
+#include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -43,6 +46,10 @@ struct Title {
     /// and what cannot start after both, then Steam, GOG, Epic, the player's own, ROMs.
     std::vector<const Game*> copies;
 };
+
+/// When a game was last played: the latest over its `versions`, whichever the tile shows.
+[[nodiscard]] std::optional<std::chrono::system_clock::time_point>
+lastPlayedOf(std::span<const Game* const> versions);
 
 /// What `game` runs as, as its version's label and another openSU's listing name it: its
 /// console, "Windows · Wine", "Linux", "Linux · AppImage", or its store. A remote game's, as its
