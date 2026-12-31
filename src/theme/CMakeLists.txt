@@ -9,6 +9,8 @@ target_link_libraries(opensu_theme PUBLIC opensu::sound_set opensu::interface_st
 target_compile_features(opensu_theme PUBLIC cxx_std_20)
 opensu_warnings(opensu_theme)
 
+opensu_shell_part()
+
 # A theme's script and the check that runs it, apart from the tokens so what only reads themes
 # needs no Lua.
 add_library(opensu_theme_script STATIC theme_script.cpp theme_check.cpp)
