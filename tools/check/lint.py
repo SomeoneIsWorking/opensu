@@ -239,7 +239,8 @@ def absent_backends(cmake_dir: Path, env: Mapping[str, str], jobs: int) -> None:
 
     def compile_one(path: Path) -> str:
         entry = neighbours[path.parent]
-        words = shlex.split(entry["command"])
+        # The neighbour's module map exists only once the neighbour was built, and maps nothing here.
+        words = [word for word in shlex.split(entry["command"]) if not word.endswith(".modmap")]
         words[words.index("-o") + 1] = os.devnull
         words[words.index("-c") + 1] = str(path)
         result = subprocess.run(
