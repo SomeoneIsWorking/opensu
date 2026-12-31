@@ -11,6 +11,7 @@
 #include <memory>
 #include <mutex>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -464,7 +465,14 @@ class ShellApp final {
     /// The header of the resume state Save and close left of `game` on the built-in runner.
     [[nodiscard]] std::optional<retro::ResumeHeader> resumeOf(const library::Game& game) const;
     /// Throws that state away for Start fresh: empty when it is gone, else why not.
-    [[nodiscard]] std::string startFresh(const library::Game& game) const;
+    [[nodiscard]] std::string startFresh(const library::Game& game);
+    /// Whether the running `game` can write down where it is and close, now.
+    [[nodiscard]] bool suspendsItself(const library::Game& game) const;
+    /// Has the game `id` running here suspend itself; false when it cannot.
+    bool suspendGameHere(const std::string& id);
+    /// The last remote player of the game `id` left: it suspends itself, else it closes.
+    void leftByPlayers(const std::string& id);
+    void followSuspension(const PortSession::Suspension& suspension);
     /// Takes the library down from over the running game, which has the input again.
     void resumeGame();
     /// Marks the library's games with the player's default versions and shows it again.
@@ -1426,6 +1434,8 @@ class ShellApp final {
                        [this](const std::string& text, bool error) {
                            shell_.setToast(text, error);
                        }};
+    /// The games asked to suspend themselves as their last remote player left.
+    std::set<std::string, std::less<>> leftGames_;
     DetailsController details_{
         DetailsController::Place{shell_.screens().navigator(), shell_.screens().chrome(),
                                  shell_.screens().images()},
@@ -1903,7 +1913,7 @@ class ShellApp final {
                 },
             .close =
                 [this](const std::string& id) {
-                    closeGameHere(id);
+                    leftByPlayers(id);
                 },
             .ask =
                 [this](const std::string& hostId, const lan::wire::PlayChoice& choice,
@@ -3352,6 +3362,7 @@ class ShellApp final {
                         .loginSession = settings_.loginSession,
                         .sessionInstalled =
                             !settings_.loginSession && host_.session && host_.session->installed(),
+                        .suspends = here && suspendsItself(launches_.front()),
                         .takesGuests = here && lan_.node() != nullptr && remotePlay_.takesGuests(),
                         .invitable = here ? remotePlay_.notGuests(lan_.announced())
                                           : std::vector<lan::Peer>{},
@@ -3453,6 +3464,10 @@ class ShellApp final {
                     } else {
                         closeRunningGame();
                     }
+                },
+            .suspendGame =
+                [this] {
+                    static_cast<void>(suspendGameHere(launches_.front().id));
                 },
             .openGameSettings =
                 [this] {

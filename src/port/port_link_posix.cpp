@@ -85,9 +85,11 @@ std::string_view requestOf(PortLink::Act act) {
     case PortLink::Act::Load:
         return "load";
     case PortLink::Act::UndoLoad:
+        return "undo_load";
+    case PortLink::Act::Suspend:
         break;
     }
-    return "undo_load";
+    return "suspend";
 }
 
 std::string_view requestOf(Go::Way way) {
@@ -97,6 +99,7 @@ std::string_view requestOf(Go::Way way) {
     case Go::Way::Join:
         return "join";
     case Go::Way::Leave:
+    case Go::Way::Resume:
         break;
     }
     return "leave";
@@ -238,10 +241,11 @@ class PosixPortLink final : public PortLink {
         now.mods = askMods(stop);
         if (told.start) {
             // A port from before online play knows nothing of the start.
-            std::string refused =
-                now.online ? readStartRefusal(greeted) : now.port.name + " has no online play.";
+            now.startRefused = now.online || told.start->way == Go::Way::Resume
+                                   ? readStartRefusal(greeted)
+                                   : now.port.name + " has no online play.";
             const std::lock_guard lock{mutex_};
-            tell(*told.start, std::move(refused));
+            tell(*told.start, now.startRefused);
         }
         lucent::info("ports", "{} {} shows {} options", now.port.name, now.port.version,
                      now.options.size());
@@ -337,7 +341,8 @@ class PosixPortLink final : public PortLink {
                 }
                 show(readSaves(
                     ask(stop, requestOf(std::get<Act>(asked)), json::object(), &asked, &inTime)));
-                return inTime;
+                // A port that suspends itself late closes all the same.
+                return inTime || std::get<Act>(asked) == Act::Suspend;
             } catch (const Refused& why) {
                 refused = why.what();
                 savesChanged_ = savesChanged_ || std::holds_alternative<Act>(asked);

@@ -22,6 +22,7 @@ using ui::SettingsRow;
 constexpr const char* resumeId = "guide.resume";
 constexpr const char* keyboardId = "guide.keyboard";
 constexpr const char* closeGameId = "guide.closeGame";
+constexpr const char* suspendGameId = "guide.suspendGame";
 constexpr const char* saveAndCloseId = "guide.saveAndClose";
 constexpr const char* resumedId = "guide.resumed";
 constexpr const char* gameSettingsId = "guide.gameSettings";
@@ -192,6 +193,10 @@ std::vector<SettingsRow> GuideMenuController::places() const {
                 asking(closeGameId, "Close game",
                        "This closes the game, and anything it hasn't saved is lost.", "Close"),
                 ui::Icon::Close));
+        }
+        if (context_.suspends && context_.guests.empty()) {
+            rows.push_back(
+                ui::withIcon(action(suspendGameId, "Suspend game"), ui::Icon::QuickMoon));
         }
         if (retroStatus_) {
             rows.push_back(
@@ -464,8 +469,9 @@ void GuideMenuController::run(const std::string& id, int step) {
         leave(hooks_.resume);
     } else if (id == keyboardId) {
         leave(hooks_.openKeyboard);
-    } else if (id == closeGameId || id == saveAndCloseId || id == saveStateId ||
-               id == loadStateId || id == undoLoadId || id == resetGameId || id == rotateScreenId) {
+    } else if (id == closeGameId || id == suspendGameId || id == saveAndCloseId ||
+               id == saveStateId || id == loadStateId || id == undoLoadId || id == resetGameId ||
+               id == rotateScreenId) {
         runGame(id);
     } else if (id.starts_with(placePrefix)) {
         const auto place = std::ranges::find_if(context_.places, [&id](const ui::HomePlace& each) {
@@ -500,6 +506,11 @@ void GuideMenuController::run(const std::string& id, int step) {
 void GuideMenuController::runGame(const std::string& id) {
     if (id == closeGameId) {
         leave(hooks_.closeGame);
+        return;
+    }
+    if (id == suspendGameId) {
+        // The game has to go on to write down where it is.
+        leave(hooks_.suspendGame);
         return;
     }
     if (id == saveAndCloseId) {

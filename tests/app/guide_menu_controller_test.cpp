@@ -63,6 +63,10 @@ struct Rig {
                              [this] {
                                  calls.emplace_back("closeGame");
                              },
+                         .suspendGame =
+                             [this] {
+                                 calls.emplace_back("suspendGame");
+                             },
                          .openGameSettings =
                              [this] {
                                  calls.emplace_back("gameSettings");
@@ -368,6 +372,18 @@ void aPressBesideItClosesIt() {
     expect(!rig.controller.isOpen() && rig.calls.empty(), "a press beside the menu only closes it");
 }
 
+void onlyAGameThatSuspendsItselfIsOfferedIt() {
+    Rig other{app::GuideContext{.inGame = true, .title = "Roboquest"}};
+    other.open();
+    expect(std::ranges::count(other.places(), "guide.suspendGame") == 0,
+           "a game that cannot suspend itself has no Suspend game");
+    Rig rig{app::GuideContext{.inGame = true, .title = "Example", .suspends = true}};
+    rig.open();
+    rig.choose("guide.suspendGame");
+    expect(rig.calls == std::vector<std::string>{"suspendGame"} && !rig.controller.isOpen(),
+           "one that can is asked at one press, and the menu goes");
+}
+
 void gameStepsAskFirst() {
     Rig rig{app::GuideContext{.inGame = true, .title = "Roboquest", .gameSettings = true}};
     rig.open();
@@ -619,6 +635,7 @@ int main() try {
     aPressBesideItClosesIt();
     rowsAreReadAgainWhenAPageLeaves();
     gameStepsAskFirst();
+    onlyAGameThatSuspendsItselfIsOfferedIt();
     theLibraryOpensOverAGameAndResumeLeavesIt();
     keyboardTypesIntoTheGame();
     togetherPagesInviteAndKick();

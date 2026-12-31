@@ -310,6 +310,8 @@ struct ControlCommand {
         /// End the game in front as Guide › Close game does, without its question; with an
         /// `argument`, the running game of that id instead, as Now playing's Close does.
         CloseGame,
+        /// `argument` is a running game's id: has it suspend itself as Guide › Suspend game does.
+        SuspendGame,
         /// `argument` is a running game's id: put it in front as Now playing's Resume does.
         FrontGame,
         /// Open the Friends screen as its tile does; with an `argument`, that friend's page over
@@ -375,7 +377,8 @@ struct ControlCommand {
         /// `larger`, `daisy`, `regular`): press it, as a tap on it does.
         KeyboardSettings,
         /// `argument` is `global`, `guide chords`, `emulator:<id>` or a game: open the mapping
-        /// card on it, as its row in Settings › Devices › Buttons and shortcuts or the game's Controls row
+        /// card on it, as its row in Settings › Devices › Buttons and shortcuts or the game's
+        /// Controls row
         /// does.
         MappingOpen,
         /// `argument` is an item of the open mapping card (`button.r5`), then optionally ` > ` and

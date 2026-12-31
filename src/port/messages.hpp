@@ -79,6 +79,8 @@ struct Saves {
     bool save{false};
     bool load{false};
     bool undoLoad{false};
+    /// It can write down where the game is and close.
+    bool suspend{false};
     /// Why not, in the port's words; empty for none given.
     std::string reason{};
     /// When the last one was made, in seconds since 1970.
@@ -122,9 +124,10 @@ struct Share {
     bool operator==(const Share&) const = default;
 };
 
-/// What is asked of a port's online play.
+/// What is asked of a port's online play, or where it starts.
 struct Go {
-    enum class Way : unsigned char { Host, Join, Leave };
+    /// Resume only as a start: where the port was when it suspended itself.
+    enum class Way : unsigned char { Host, Join, Leave, Resume };
     Way way{Way::Host};
     /// To join with.
     std::string code;
@@ -163,7 +166,7 @@ struct Greeting {
     /// The options changed while it was closed, and its mods.
     std::vector<Change> options{};
     ModChanges mods{};
-    /// The online game it goes straight into.
+    /// The online game it goes straight into, or where it was suspended.
     std::optional<Go> start{};
 };
 

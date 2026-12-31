@@ -12,7 +12,7 @@
       "properties": { "id": { "type": "string" }, "value": { "$ref": "#/$defs/value" } }
     },
     "fromHost": {
-      "description": "Asks for something; ids are never used twice. `hello` has `contracts`, the versions openSU speaks, and may have `options`, the changes made while the port was closed, which hold before the first frame, `mods`, the same for its mods, and `start`, an online game to go straight into, past the port's own menus. `set` has the fields of one change, `set_mods` those of `modChanges`, `join` has `code` and may have `given`. The others have no parameters.",
+      "description": "Asks for something; ids are never used twice. `hello` has `contracts`, the versions openSU speaks, and may have `options`, the changes made while the port was closed, which hold before the first frame, `mods`, the same for its mods, and `start`, an online game to go straight into, past the port's own menus, or `resume`, where it was suspended. `set` has the fields of one change, `set_mods` those of `modChanges`, `join` has `code` and may have `given`. The others have no parameters.",
       "type": "object",
       "required": ["id", "request"],
       "properties": {
@@ -36,6 +36,7 @@
     "start": {
       "oneOf": [
         { "type": "object", "required": ["play"], "properties": { "play": { "const": "host" } } },
+        { "description": "Back to where the port was when it suspended itself.", "type": "object", "required": ["play"], "properties": { "play": { "const": "resume" } } },
         { "type": "object", "required": ["play", "code"], "properties": { "play": { "const": "join" }, "code": { "$ref": "#/$defs/code" }, "given": { "$ref": "#/$defs/given" } } }
       ]
     },
@@ -117,6 +118,7 @@
         "save": { "type": "boolean" },
         "load": { "type": "boolean" },
         "undo_load": { "type": "boolean" },
+        "suspend": { "description": "It can suspend itself now. One that cannot at all leaves it out.", "type": "boolean" },
         "reason": { "description": "Why not, for the player.", "type": "string" },
         "saved": { "description": "When the last quick save was made, in seconds since 1970.", "type": "integer" }
       }
@@ -205,6 +207,7 @@
       "save": { "description": "What can be done after it.", "$ref": "#/$defs/saves" },
       "load": { "$ref": "#/$defs/saves" },
       "undo_load": { "$ref": "#/$defs/saves" },
+      "suspend": { "description": "The port wrote where the game is to its own folder. It closes by itself after this answer, and the next `hello` may have the `start` `resume`.", "$ref": "#/$defs/saves" },
       "online": { "description": "A port without online play answers `unknown_request`, here and to the next three.", "$ref": "#/$defs/online" },
       "host": { "$ref": "#/$defs/online" },
       "join": { "$ref": "#/$defs/online" },

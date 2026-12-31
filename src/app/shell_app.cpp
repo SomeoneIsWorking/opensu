@@ -2102,10 +2102,18 @@ std::filesystem::path ShellApp::resumeFileOf(const library::Game& game) const {
 }
 
 std::optional<retro::ResumeHeader> ShellApp::resumeOf(const library::Game& game) const {
-    return retro::readResumeHeader(resumeFileOf(game));
+    if (game.source == library::Source::Rom) {
+        return retro::readResumeHeader(resumeFileOf(game));
+    }
+    const auto suspended = ports_.suspendedAt(game);
+    return suspended ? std::optional{retro::ResumeHeader{.saved = *suspended}} : std::nullopt;
 }
 
-std::string ShellApp::startFresh(const library::Game& game) const {
+std::string ShellApp::startFresh(const library::Game& game) {
+    if (game.source != library::Source::Rom) {
+        ports_.startFresh(game);
+        return {};
+    }
     std::string error;
     static_cast<void>(retro::discardResume(resumeFileOf(game), error));
     return error;
@@ -2356,6 +2364,41 @@ bool ShellApp::closeGameHere(const std::string& id, const std::string& why) {
         gameScreen_.closing();
     }
     return true;
+}
+
+bool ShellApp::suspendsItself(const library::Game& game) const {
+    const std::optional<port::Saves> saves = ports_.saves(game);
+    return saves && saves->suspend;
+}
+
+bool ShellApp::suspendGameHere(const std::string& id) {
+    const std::vector<GameLaunch::Running> running = launches_.games();
+    const auto here = std::ranges::find_if(running, [&id](const GameLaunch::Running& each) {
+        return each.game.id == id;
+    });
+    return here != running.end() && suspendsItself(here->game) &&
+           ports_.act(here->game, port::PortLink::Act::Suspend);
+}
+
+void ShellApp::leftByPlayers(const std::string& id) {
+    if (suspendGameHere(id)) {
+        leftGames_.insert(id);
+    } else {
+        closeGameHere(id);
+    }
+}
+
+void ShellApp::followSuspension(const PortSession::Suspension& suspension) {
+    const bool left = leftGames_.erase(suspension.gameId) > 0;
+    if (suspension.stillOpen || (left && !suspension.refused.empty())) {
+        closeGameHere(suspension.gameId);
+        return;
+    }
+    if (!suspension.refused.empty()) {
+        shell_.setToast(suspension.refused, true);
+        return;
+    }
+    shell_.setToast(suspension.title + " is suspended and can be resumed", false);
 }
 
 void ShellApp::closeEveryGame() {
@@ -3619,6 +3662,9 @@ bool ShellApp::takeGamePicture() {
 void ShellApp::serviceRequests() {
     const bool launching = launches_.running();
     ports_.service();
+    for (const PortSession::Suspension& each : ports_.takeSuspensions()) {
+        followSuspension(each);
+    }
     std::vector<std::string> playing;
     for (const GameLaunch::Running& here : launches_.games()) {
         playing.push_back(here.game.id);

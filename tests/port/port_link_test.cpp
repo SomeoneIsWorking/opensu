@@ -80,6 +80,12 @@ void aPortIsSpokenWith(const fs::path& dir) {
     expect(outcomesOf(*link)[0].refused.empty() && stateOf(*link).saves.undoLoad,
            "it loads, and that can be undone");
 
+    expect(stateOf(*link).saves.suspend, "it can suspend itself");
+    link->act(PortLink::Act::Suspend);
+    expect(outcomesOf(*link)[0].act == PortLink::Act::Suspend, "and tells when it did");
+    waitUntil("it closes by itself", [&] {
+        return !link->state();
+    });
     game.reset();
     waitUntil("it leaves", [&] {
         return !link->state();

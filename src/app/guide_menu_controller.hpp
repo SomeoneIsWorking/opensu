@@ -63,6 +63,8 @@ struct GuideContext {
     /// Session mode is installed: Power offers Switch to session mode, else Install session
     /// mode. Outside the login session only.
     bool sessionInstalled{false};
+    /// The game here can write down where it is and close, to go on from there: Suspend game.
+    bool suspends{false};
     /// The game here can take a guest: Invite to play, listing `invitable`.
     bool takesGuests{false};
     std::vector<lan::Peer> invitable{};
@@ -107,6 +109,8 @@ class GuideMenuController final : public ui::RowActions {
         std::function<void()> openSearch;
         /// Ends the running game, or remote play.
         std::function<void()> closeGame;
+        /// Has the running game suspend itself.
+        std::function<void()> suspendGame;
         /// Opens the running game's Game settings beside it, once the menu has closed.
         std::function<void()> openGameSettings;
         /// Opens the on-screen keyboard over the running game, typing into it.

@@ -146,7 +146,8 @@ Json savesOf(const Port& port) {
     const Saves saves = port.saves ? port.saves() : Saves{};
     Json line{{"save", saves.save && port.save != nullptr},
               {"load", saves.load && port.load != nullptr},
-              {"undo_load", saves.undoLoad && port.undoLoad != nullptr}};
+              {"undo_load", saves.undoLoad && port.undoLoad != nullptr},
+              {"suspend", saves.suspend && port.suspend && port.resume}};
     if (!saves.reason.empty()) {
         line["reason"] = saves.reason;
     }
@@ -224,14 +225,16 @@ bool playsOnline(const Port& port) {
     return port.online && port.host && port.join && port.leave;
 }
 
-/// Goes into the online game openSU started the port for; why not, or empty.
+/// Goes where openSU started the port to go: into an online game, or to where it was suspended;
+/// why not, or empty.
 std::string start(const Port& port, const Json& wanted) {
-    if (!playsOnline(port)) {
-        return port.name + " has no online play.";
-    }
     try {
         const std::string play = wanted.is_object() ? wanted.value("play", "") : "";
-        if (play == "host") {
+        if (play == "resume" && port.resume) {
+            port.resume();
+        } else if (play != "resume" && !playsOnline(port)) {
+            return port.name + " has no online play.";
+        } else if (play == "host") {
             port.host();
         } else if (play == "join") {
             join(port, wanted);
@@ -362,6 +365,9 @@ Json answerTo(const Port& port, const std::string& request, const Json& params) 
     }
     if (request == "undo_load") {
         return act(port, port.undoLoad, "undo_load");
+    }
+    if (request == "suspend") {
+        return act(port, port.suspend, "suspend");
     }
     if (request == "mods" && tellsOfMods(port)) {
         return modsOf(port);
