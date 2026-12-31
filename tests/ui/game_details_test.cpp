@@ -63,11 +63,11 @@ bool settingsOffer(const GameDetails& details, std::string_view gameId,
 }
 
 /// Whether More has only what installs a version, lists the ports, or takes one away.
-bool moreOnlyAddsOrRemoves(const GameDetails& details) {
+bool moreChoosesAddsOrRemoves(const GameDetails& details) {
     return std::ranges::all_of(details.more, [](const SettingsRow& row) {
         const std::string id = copyRowOf(row.id).id;
-        return id == detailsInstallId || id == detailsPortsId || id == detailsUninstallId ||
-               id == detailsRemoveId;
+        return id == detailsDefaultId || id == detailsInstallId || id == detailsPortsId ||
+               id == detailsUninstallId || id == detailsRemoveId;
     });
 }
 
@@ -148,11 +148,10 @@ void ownedInTwoStores() {
     const GameDetails details =
         detailsOf(steam, GameMarks{.hidden = false}, now, {}, false, {}, copies);
     expect(details.launch.label == "Play (Steam)", "the top copy's Play leads");
-    expect(moreOnlyAddsOrRemoves(details) && details.more.size() == 2,
+    expect(moreChoosesAddsOrRemoves(details) && details.more.size() == 2,
            "More installs the one that is not here and uninstalls the one that is");
-    expect(settingsOffer(details, "epic:hades", {detailsDefaultId}) &&
-               settingsOffer(details, steam.id,
-                             {detailsMatchId, detailsArtworkId, detailsRenameId, detailsVerifyId}),
+    expect(settingsOffer(details, steam.id,
+                         {detailsMatchId, detailsArtworkId, detailsRenameId, detailsVerifyId}),
            "Game settings changes what the game is and checks its files");
     const CopyRow install = copyRowOf(details.more[0].id);
     expect(install.gameId == "epic:hades" && install.id == detailsInstallId,
@@ -183,6 +182,14 @@ void ownedInTwoStores() {
                                     return label.starts_with("Play") || label.starts_with("Inst");
                                 }),
            "and More has none of them");
+    Game otherRom = rom;
+    otherRom.id = "rom:other";
+    const GameDetails discs =
+        detailsOf(rom, GameMarks{}, now, {}, false, {}, {{rom, false, {}}, {otherRom, false, {}}});
+    expect(discs.more.size() == 1 && copyRowOf(discs.more[0].id).id == detailsDefaultId &&
+               copyRowOf(discs.more[0].id).gameId == "rom:other" &&
+               actionOf(discs, detailsMoreId) != nullptr,
+           "More makes another version the default where nothing can be installed or removed");
     expect(valueOf(details, "Last played") == "3 hours ago" &&
                factOf(details, "Last played (Epic)") == nullptr &&
                valueOf(details, "Other versions") == "Epic",
@@ -198,7 +205,7 @@ void storeGame() {
     expect(valueOf(details, "Play time") == "2 h 5 min", "play time");
     expect(factOf(details, "Emulator") == nullptr, "a store game has no emulator fact");
     expect(details.launch.label == "Play", "an installed game plays");
-    expect(moreOnlyAddsOrRemoves(details) && details.more.size() == 1,
+    expect(moreChoosesAddsOrRemoves(details) && details.more.size() == 1,
            "a one-store game's More only uninstalls it");
     GameSettingsView verifying;
     verifying.verifying = "30%";
@@ -446,7 +453,7 @@ void ownGame() {
     const GameDetails details = detailsOf(game, GameMarks{.hidden = false}, now);
     expect(details.badge == "Your games" && valueOf(details, "File") == game.file.string(),
            "an added game says it is the player's and which file it starts");
-    expect(moreOnlyAddsOrRemoves(details) && details.more.size() == 1,
+    expect(moreChoosesAddsOrRemoves(details) && details.more.size() == 1,
            "More only takes it out of the library");
     expect(settingsOffer(details, game.id, {detailsRenameId, detailsChangeFileId, detailsPortOfId}),
            "Game settings renames it, changes its file and says which game it is a port of");

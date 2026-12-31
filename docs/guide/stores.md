@@ -99,7 +99,7 @@ uv tool install "git+https://github.com/Heroic-Games-Launcher/heroic-gogdl@ac158
 It needs a C compiler, for its xdelta3 extension. On Linux and macOS a game with a build for that
 system is downloaded as that build; otherwise the Windows build is downloaded and run under Wine
 ([wine.md](wine.md)). A game with both has an Install and a Play for each on its page, "macOS" (or
-"Linux") and "Windows", and both can be installed at once. **Make default** under Versions on its Game settings
+"Linux") and "Windows", and both can be installed at once. **Make default** under More on its
 page says which one its tile plays or installs. Updating or uninstalling one leaves the other; play time, settings and
 favourites are the game's. Games land in `$XDG_DATA_HOME/opensu/gog-games/<id>/`, the Windows build of a game with
 both in `<id>-windows/`.

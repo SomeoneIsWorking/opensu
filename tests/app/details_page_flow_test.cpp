@@ -463,8 +463,11 @@ void aRowPerStoreCopy(const fs::path& dir) {
            "More follows it");
     rig.press({Action::Accept});
     expect(rig.top() == "details.more" &&
-               rig.focused() == ui::copyRowId("steam:1", ui::detailsUninstallId),
-           "with every version here, More has each one's Uninstall");
+               rig.focused() == ui::copyRowId("epic:h", ui::detailsDefaultId),
+           "with every version here, More makes the other one the default");
+    rig.press({Action::Down});
+    expect(rig.focused() == ui::copyRowId("steam:1", ui::detailsUninstallId),
+           "and has each one's Uninstall");
     rig.press({Action::Down});
     expect(rig.focused() == ui::copyRowId("epic:h", ui::detailsUninstallId),
            "the other's after it");
@@ -477,7 +480,7 @@ void aRowPerStoreCopy(const fs::path& dir) {
     rig.press({Action::Back});
     expect(rig.top() == "details" && rig.focused() == ui::detailsMoreId,
            "Back returns to the More row");
-    rig.run(ui::copyRowId("epic:h", ui::detailsDefaultId), 0);
+    rig.press({Action::Accept, Action::Accept});
     expect(rig.calls == std::vector<std::string>{"default epic:h"},
            "Make default acts on its version");
     rig.calls.clear();

@@ -34,14 +34,13 @@ Apocalypse"). They are to be one tile.
   store id; a ROM on a paired openSU by the key shared saves use (Switch by title id, others by ROM
   name).
 - **The default version.** Play on the tile starts the group's default: the one the player made
-  default ("Make default" on Game settings, kept by version id in `settings.json` `versions`), else
+  default ("Make default" under More, kept by version id in `settings.json` `versions`), else
   installed before not,
   local before remote, most recently played, then Steam, GOG, Epic, the player's own, ROMs. The
   tile's cover, title and settings follow the default.
 - **The details page** has the Play of every installed version, first the default's, and so has the
   tile's menu ([616](../issues/installed-versions-hidden-under-more.md)). Its More has the Install of
-  every version that is not here and each version's Uninstall, and nothing else; Make default is on Game settings,
-  under Versions. Each is named by where it comes from: "PlayStation 2 · LRPS2", "Windows · Wine", "Linux · AppImage",
+  every version that is not here, each version's Uninstall and Make default for the other installed ones ([672](../issues/make-default-is-hard-to-find.md)). Each is named by where it comes from: "PlayStation 2 · LRPS2", "Windows · Wine", "Linux · AppImage",
   "Linux", "Steam", "On Desk"; a Lutris game by what it runs as, since openSU runs it from Lutris's
   settings itself. A version on a
   paired openSU reads "Play on Desk", or says why it cannot be played there (that openSU cannot

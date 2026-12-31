@@ -528,10 +528,6 @@ std::vector<SettingsCategory> libraryCategories(const std::vector<PageCopy>& pag
     looks.rows.push_back(
         withIcon(action(copyRowId(game.id, detailsRenameId), "Rename"), Icon::Pencil));
     SettingsCategory versions{"Versions", "Versions", {}};
-    for (const PageCopy& copy : std::span{page}.subspan(1)) {
-        versions.rows.push_back(
-            copy.asNamed(withIcon(action(detailsDefaultId, "Make default"), Icon::QuickStar)));
-    }
     for (const PageCopy& copy : page) {
         std::ranges::move(portOfRows(copy), std::back_inserter(versions.rows));
     }
@@ -834,8 +830,14 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
         }
     }
     std::vector<SettingsRow>& more = details.more;
-    // More is for the other versions that can still be installed and, at its bottom, for what
-    // removes.
+    // More is for making another version the default, for those that can still be installed and, at
+    // its bottom, for what removes.
+    for (const PageCopy& copy : others) {
+        if (installed(copy) || library::hasTwoBuilds(copy.game)) {
+            more.push_back(
+                copy.asNamed(withIcon(action(detailsDefaultId, "Make default"), Icon::QuickStar)));
+        }
+    }
     for (const PageCopy& copy : others) {
         if (!installed(copy) && !library::hasTwoBuilds(copy.game)) {
             more.push_back(install(copy));
