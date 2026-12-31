@@ -60,6 +60,9 @@ names may change (`GameDisplaySource`). So the screen needs no letting go: the s
   gets a first process nobody leaves (`family` in the trials), and games are started below it.
 - **A stage per game:** all running games share one stage today, so saving it would take the others along. Each game gets its own, and
   openSU's browser too, so suspending one never touches another (2026-12-31, in place of allowing only one running game).
+  Written 2026-12-31 (`session/game_stages`): a game openSU starts itself gets its own, up as long as the game. Games of one Wine
+  prefix share the shared stage, since their Wine server is one, and so do the Steam client's; a game on openSU's own runner needs none.
+  Left: the browser opened over a game runs on that game's stage and ends with it.
 - **The stage keeper** holds openSU's process open to see it end, which cannot be saved: it has to look its owner up instead.
 - **Gamescope's PipeWire stream** (remote play, pictures) comes back cut off: the fork has to connect again.
 - **Sound:** a game's connection comes back closed, and not every game opens another. A small sound server per game, saved with it, whose link

@@ -2,6 +2,7 @@
 // in while openSU's window shows their picture (docs/plans/opensu-hosts-game-view.md).
 #pragma once
 
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <filesystem>
@@ -45,9 +46,14 @@ class GameStage {
     struct Options {
         /// Names its scope, `<session>-stage.scope`.
         std::string session;
+        /// Tells a game's own stage from the shared one: `<session>-stage-<name>.scope`, and so its
+        /// report and log. Empty for the shared one.
+        std::string name{};
+        /// Counts the runs of every stage sharing it, so no two have the same `GameDisplay::run`.
+        std::shared_ptr<std::atomic<unsigned>> runs{std::make_shared<std::atomic<unsigned>>(0)};
         /// The pinned fork's binary (`Config::gamescope`).
         std::filesystem::path gamescope;
-        /// Holds `gamescope-stage.log`.
+        /// Holds `gamescope-stage.log`, `gamescope-stage-<name>.log`.
         std::filesystem::path logDir;
         /// Holds the keeper's report.
         std::filesystem::path runtimeDir;
@@ -78,6 +84,9 @@ class GameStage {
     /// when the stage kept ending and is not started again.
     [[nodiscard]] std::optional<GameDisplay> waitForDisplay(std::chrono::milliseconds wait);
 
+    /// Whether it ended and is not started again.
+    [[nodiscard]] bool gaveUp() const;
+
   private:
     void keep(const std::stop_token& stop);
     /// Runs one Gamescope until it ends or `stop`; false when it could not start.
@@ -95,8 +104,6 @@ class GameStage {
     std::unique_ptr<WaylandLink> watched_;
     /// The keeper starts it no more.
     bool gaveUp_{false};
-    /// How often a stage came up; the keeper's thread only.
-    unsigned runs_{0};
     /// Last, so it stops the stage and everything in it before the rest goes.
     std::jthread keeper_;
 };

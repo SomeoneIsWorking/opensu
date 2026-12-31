@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <stop_token>
@@ -14,6 +15,7 @@
 #include <vector>
 
 #include "display/game_display.hpp"
+#include "game_places.hpp"
 #include "game_windows.hpp"
 #include "launch_progress.hpp"
 #include "library/game.hpp"
@@ -80,6 +82,9 @@ class Handoff {
         /// Whether the game has ended and only Proton waits on (`ProtonWait`).
         [[nodiscard]] bool leftToProton();
 
+        /// Where the game shows when that is a display of its own; before `instance_`, so the game
+        /// ends first.
+        std::unique_ptr<GamePlace> place_;
         ProcessLauncher instance_;
         ProtonWait protonWait_;
         std::atomic<bool> forced_{false};
@@ -116,10 +121,13 @@ class Handoff {
     /// watch, and a game then counts as shown once it runs; `outputDir` holds each launch's
     /// output (`<session>-game-N.log`) where the launcher keeps none
     /// (`ProcessLauncher::keepsOutput`); `containment` holds each game (`chooseContainment`);
-    /// `display` is where the games show.
+    /// `display` is where the games show, but for one `places` gives a display of its own: a game
+    /// Steam does not start, that shares no session (`LaunchSpec::shared`) and that the shell's own
+    /// window does not show (`Hooks::shown`). Null for none.
     Handoff(std::vector<std::filesystem::path> executablePath, std::string session,
             SteamGate& steam, GameWindows* windows, std::filesystem::path outputDir,
-            Containment containment, display::GameDisplaySource display);
+            Containment containment, display::GameDisplaySource display,
+            GamePlaces* places = nullptr);
 
     /// What a launch tells its caller, from the thread running start().
     struct Hooks {
@@ -190,6 +198,8 @@ class Handoff {
     enum class Begun : std::uint8_t { Started, Returned, Cancelled, Failed };
     /// How the wait for the game's window ended.
     enum class Shown : std::uint8_t { Window, Forced, Failed };
+    /// The windows of where `run`'s game shows; null where there is no display to watch.
+    [[nodiscard]] GameWindows* windowsOf(const Run& run) const;
     /// Reports a progress line once per change.
     using Report = std::function<void(const LaunchProgress&)>;
 
@@ -198,7 +208,7 @@ class Handoff {
     Begun beginSteam(Run& run, const library::Game& game, const Hooks& hooks, int& baseline,
                      std::string& failure);
     /// Starts the game in a ProcessLauncher of its own.
-    Begun beginScope(Run& run, const library::Game& game,
+    Begun beginScope(Run& run, const library::Game& game, const Hooks& hooks,
                      const std::vector<std::string>& environment, std::string& failure);
 
     /// Phase one for a Steam game: Steam's launch, then the game's window.
@@ -228,6 +238,7 @@ class Handoff {
     display::GameDisplaySource display_;
     SteamGate& steam_;
     GameWindows* windows_;
+    GamePlaces* places_;
     Containment containment_;
     std::atomic<unsigned> launches_{0};
     /// What games of one place share; their games join before or beside their start and

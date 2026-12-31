@@ -29,6 +29,8 @@ namespace {
 constexpr std::string_view stageSuffix = "-stage.scope";
 /// The keeper's report is `<runtime dir>/<session><reportSuffix>`.
 constexpr std::string_view reportSuffix = "-stage";
+/// Between that and the name of a game's own stage.
+constexpr std::string_view named = "-stage-";
 namespace fs = std::filesystem;
 
 constexpr std::string_view x11Key = "DISPLAY";
@@ -63,6 +65,12 @@ std::unique_ptr<WaylandLink> watch(const GameDisplay& stage) {
         lucent::warn("stage", "the stage ended as it came up: {}", gone.what());
         return nullptr;
     }
+}
+
+/// `<session>-stage`, or `<session>-stage-<name>` for a game's own.
+std::string stageName(const GameStage::Options& options) {
+    return options.name.empty() ? options.session + std::string{reportSuffix}
+                                : options.session + std::string{named} + options.name;
 }
 
 } // namespace
@@ -144,8 +152,7 @@ int removeLeftReports(const fs::path& runtimeDir) {
 }
 
 GameStage::GameStage(Options options)
-    : options_{std::move(options)},
-      report_{options_.runtimeDir / (options_.session + std::string{reportSuffix})},
+    : options_{std::move(options)}, report_{options_.runtimeDir / stageName(options_)},
       keeper_{[this](const std::stop_token& stop) {
           keep(stop);
       }} {
@@ -174,10 +181,18 @@ std::optional<GameDisplay> GameStage::waitForDisplay(std::chrono::milliseconds w
     return display_;
 }
 
+bool GameStage::gaveUp() const {
+    const std::scoped_lock lock{mutex_};
+    return gaveUp_;
+}
+
 void GameStage::keep(const std::stop_token& stop) {
-    static_cast<void>(
-        launch::OrphanedScopes{std::string{launch::sessionFamily}}.stopAll(stageSuffix));
-    static_cast<void>(removeLeftReports(options_.runtimeDir));
+    // A game's own stage left behind ends by its keeper.
+    if (options_.name.empty()) {
+        static_cast<void>(
+            launch::OrphanedScopes{std::string{launch::sessionFamily}}.stopAll(stageSuffix));
+        static_cast<void>(removeLeftReports(options_.runtimeDir));
+    }
     RestartBudget budget{options_.restarts};
     while (runOnce(stop) && !stop.stop_requested()) {
         if (!budget.spend(RestartBudget::Clock::now())) {
@@ -201,7 +216,7 @@ bool GameStage::takeReport() {
     if (!watched) {
         return false;
     }
-    display->run = ++runs_;
+    display->run = ++*options_.runs;
     lucent::info("stage", "the stage is up: DISPLAY={} WAYLAND_DISPLAY={} LIBEI_SOCKET={}",
                  display->x11Display, display->waylandDisplay, display->eiSocket);
     const std::scoped_lock lock{mutex_};
@@ -214,7 +229,9 @@ bool GameStage::takeReport() {
 bool GameStage::runOnce(const std::stop_token& stop) {
     std::error_code ec;
     fs::remove(report_, ec);
-    const fs::path log = options_.logDir / "gamescope-stage.log";
+    const fs::path log =
+        options_.logDir / (options_.name.empty() ? std::string{"gamescope-stage.log"}
+                                                 : "gamescope-stage-" + options_.name + ".log");
     if (!std::ofstream{log, std::ios::trunc}) {
         lucent::error("stage", "cannot write the stage's log {}", log.string());
         return false;
@@ -225,7 +242,7 @@ bool GameStage::runOnce(const std::stop_token& stop) {
     }
     launch::ProcessLauncher stage{options_.containment};
     std::string failure;
-    if (!stage.start(options_.session + std::string{stageSuffix}, options_.gamescope.string(),
+    if (!stage.start(stageName(options_) + ".scope", options_.gamescope.string(),
                      stageArgs(options_.output, self.string(), report_), failure, {}, {}, log)) {
         lucent::error("stage", "cannot start the stage: {}", failure);
         return false;

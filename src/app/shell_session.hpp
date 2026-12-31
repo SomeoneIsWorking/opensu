@@ -16,7 +16,9 @@
 #include "config/config.hpp"
 #include "display/focus.hpp"
 #include "display/game_display.hpp"
+#include "display/output.hpp"
 #include "launch/containment.hpp"
+#include "launch/game_places.hpp"
 #include "launch/game_windows.hpp"
 
 struct SDL_Window;
@@ -58,7 +60,22 @@ class ShellSession {
     /// Takes the shell's window `shell` off the desktop, or puts it back; only where
     /// `hidesWindow`.
     virtual void hideWindow(SDL_Window* shell, bool hidden) = 0;
-    /// The stage games run on and show from inside the shell's window; nothing when they run
+    /// Displays of their own for the games that take one; null where games share the session's.
+    [[nodiscard]] virtual launch::GamePlaces* gamePlaces() noexcept {
+        return nullptr;
+    }
+    /// Shows the game `id` where it has a display of its own, the shared one when empty.
+    virtual void showGame(const std::string& /*id*/) {
+    }
+    /// The screen that a game's own display starts at from now on.
+    virtual void startGamesAt(const display::Output& /*output*/) {
+    }
+    /// The stage that Steam and the games sharing a session run on; nothing where `stageDisplay`
+    /// is. Outlived by this.
+    [[nodiscard]] virtual std::optional<display::GameDisplaySource> sharedStage() const {
+        return stageDisplay();
+    }
+    /// The stage of the game in front, shown inside the shell's window; nothing when games run
     /// beside the shell in its own Gamescope. Outlived by this.
     [[nodiscard]] virtual std::optional<display::GameDisplaySource> stageDisplay() const = 0;
 };

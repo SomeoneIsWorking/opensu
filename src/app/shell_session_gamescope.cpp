@@ -15,7 +15,7 @@
 #include "host/session_mode.hpp"
 #include "lucent/log.h"
 #include "session/compositor_session.hpp"
-#include "session/game_stage.hpp"
+#include "session/game_stages.hpp"
 #include "session/gamescope_windows.hpp"
 #include "session/login_session.hpp"
 #include "session/monitor.hpp"
@@ -28,15 +28,15 @@ namespace {
 /// once.
 constexpr auto stageWait = std::chrono::seconds{60};
 
-/// The stage games run on, up and reporting its display. Throws std::runtime_error when it cannot
+/// The stages games run on, the shared one up. Throws std::runtime_error when it cannot
 /// be started.
-std::unique_ptr<session::GameStage> openStage(const config::Config& config,
-                                              launch::Containment containment) {
+std::unique_ptr<session::GameStages> openStages(const config::Config& config,
+                                                launch::Containment containment) {
     const std::optional<display::Output> output = session::readMonitor();
     if (!output) {
         throw std::runtime_error{"no display to size the game stage by"};
     }
-    auto stage = std::make_unique<session::GameStage>(session::GameStage::Options{
+    auto stages = std::make_unique<session::GameStages>(session::GameStage::Options{
         .session = config.session,
         .gamescope = config.gamescope,
         .logDir = config.stateDir,
@@ -45,10 +45,10 @@ std::unique_ptr<session::GameStage> openStage(const config::Config& config,
         .output = *output,
         .restarts = {},
     });
-    if (!stage->waitForDisplay(stageWait)) {
+    if (!stages->waitForShared(stageWait)) {
         throw std::runtime_error{"the game stage did not come up"};
     }
-    return stage;
+    return stages;
 }
 
 class GamescopeShellSession final : public ShellSession {
@@ -56,8 +56,8 @@ class GamescopeShellSession final : public ShellSession {
     GamescopeShellSession(const config::Config& config, launch::Containment containment)
         : onDesktop_{!config.insideGamescope},
           pads_{onDesktop_ ? host::makeReadablePads(host::systemRunner()) : nullptr},
-          stage_{openStage(config, containment)}, windows_{stage_->source()},
-          steamWindowHiding_{stage_->source()} {
+          stages_{openStages(config, containment)}, windows_{stages_->shared()},
+          steamWindowHiding_{stages_->shared()} {
     }
 
     launch::GameWindows* gameWindows() noexcept override {
@@ -70,7 +70,7 @@ class GamescopeShellSession final : public ShellSession {
         steamWindowHiding_.service();
     }
     std::unique_ptr<display::FocusSource> focusSource() override {
-        return std::make_unique<session::GamescopeWindows>(stage_->source());
+        return std::make_unique<session::GamescopeWindows>(stages_->front());
     }
     bool coversMonitor() const noexcept override {
         return true;
@@ -89,7 +89,19 @@ class GamescopeShellSession final : public ShellSession {
         }
     }
     std::optional<display::GameDisplaySource> stageDisplay() const override {
-        return stage_->source();
+        return stages_->front();
+    }
+    std::optional<display::GameDisplaySource> sharedStage() const override {
+        return stages_->shared();
+    }
+    launch::GamePlaces* gamePlaces() noexcept override {
+        return stages_.get();
+    }
+    void showGame(const std::string& id) override {
+        stages_->show(id);
+    }
+    void startGamesAt(const display::Output& output) override {
+        stages_->startAt(output);
     }
 
   private:
@@ -97,7 +109,7 @@ class GamescopeShellSession final : public ShellSession {
     bool onDesktop_;
     /// On a desktop the run's own; a login session's are held around its Gamescope.
     std::unique_ptr<host::ReadablePads> pads_;
-    std::unique_ptr<session::GameStage> stage_;
+    std::unique_ptr<session::GameStages> stages_;
     session::GamescopeWindows windows_;
     session::SteamWindowHiding steamWindowHiding_;
 };

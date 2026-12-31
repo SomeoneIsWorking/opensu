@@ -38,7 +38,7 @@ ScopeTask scopeKindOf(std::string_view unit, std::string_view session) {
         task.kind = ScopeKind::Browser;
         task.section = TaskSection::Apps;
         task.name = "Web browser";
-    } else if (what == "stage") {
+    } else if (what == "stage" || what.starts_with("stage-")) {
         task.kind = ScopeKind::Own;
         task.name = "Game stage";
     } else if (what == "compositor") {

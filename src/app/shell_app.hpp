@@ -793,7 +793,11 @@ class ShellApp final {
     /// The session the shell runs in (Gamescope's windows and focus); null outside one.
     std::unique_ptr<ShellSession> session_{
         openShellSession(environment_, containment_, !settings_.opensSession)};
-    /// Where games show and are driven: the session's stage, else the Gamescope the shell is in.
+    /// Where Steam and the games sharing a session run.
+    const display::GameDisplaySource sharedDisplay_{
+        (session_ ? session_->sharedStage() : std::nullopt)
+            .value_or(display::GameDisplaySource::fixed(ownGameDisplay(environment_)))};
+    /// Where the game in front shows and is driven: its stage, else the Gamescope the shell is in.
     const display::GameDisplaySource gameDisplay_{
         (session_ ? session_->stageDisplay() : std::nullopt)
             .value_or(display::GameDisplaySource::fixed(ownGameDisplay(environment_)))};

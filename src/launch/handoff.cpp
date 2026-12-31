@@ -53,11 +53,15 @@ std::string Error::message() const {
 
 Handoff::Handoff(std::vector<std::filesystem::path> executablePath, std::string session,
                  SteamGate& steam, GameWindows* windows, std::filesystem::path outputDir,
-                 Containment containment, display::GameDisplaySource display)
+                 Containment containment, display::GameDisplaySource display, GamePlaces* places)
     : executablePath_{std::move(executablePath)}, session_{std::move(session)},
       outputDir_{std::move(outputDir)}, display_{std::move(display)}, steam_{steam},
-      windows_{windows}, containment_{containment},
+      windows_{windows}, places_{places}, containment_{containment},
       shared_{session_, containment, outputDir_, display_} {
+}
+
+GameWindows* Handoff::windowsOf(const Run& run) const {
+    return run.place_ ? &run.place_->windows() : windows_;
 }
 
 void Handoff::Run::pause(std::chrono::milliseconds interval) {
@@ -144,14 +148,25 @@ Handoff::Begun Handoff::beginSteam(Run& run, const library::Game& game, const Ho
     return Begun::Started;
 }
 
-Handoff::Begun Handoff::beginScope(Run& run, const library::Game& game,
+Handoff::Begun Handoff::beginScope(Run& run, const library::Game& game, const Hooks& hooks,
                                    const std::vector<std::string>& environment,
                                    std::string& failure) {
     if (!ProcessLauncher::startable(game.launch.program, executablePath_)) {
         failure = "could not start " + programName(game.launch.program);
         return Begun::Failed;
     }
-    const std::optional<display::GameDisplay> display = display_.now();
+    if (places_ != nullptr && !game.launch.shared && !hooks.shown) {
+        const std::stop_token stop = [&run] {
+            const std::lock_guard lock{run.wakeMutex_};
+            return run.stop_.get_token();
+        }();
+        run.place_ = places_->open(game.id, failure, stop);
+        if (!run.place_) {
+            return stop.stop_requested() ? Begun::Cancelled : Begun::Failed;
+        }
+    }
+    const std::optional<display::GameDisplay> display =
+        run.place_ ? run.place_->display().now() : display_.now();
     if (!display) {
         failure = display::displayAway;
         return Begun::Failed;
@@ -326,6 +341,7 @@ Handoff::Shown Handoff::awaitScopeWindow(Run& run, const library::Game& game, co
     Clock::time_point deadline = Clock::now() + Handoff::startTimeout;
     bool appeared = false;
     Clock::time_point quiet = Clock::now();
+    GameWindows* const windows = windowsOf(run);
     while (!run.forced_.load()) {
         const bool shown = hooks.shown && hooks.shown();
         // A prefix's first start takes minutes, within a time of its own.
@@ -349,9 +365,8 @@ Handoff::Shown Handoff::awaitScopeWindow(Run& run, const library::Game& game, co
         const bool hinted = ProcessTree::anyMatches(game.processHint);
         // An embedded game's window may sit at any level, which the display's list does not
         // count; its own report does.
-        const bool windowed =
-            !hooks.shown && windows_ != nullptr &&
-            ((hooks.embedded && hooks.embedded()) || windows_->anyOwnedBy(owners));
+        const bool windowed = !hooks.shown && windows != nullptr &&
+                              ((hooks.embedded && hooks.embedded()) || windows->anyOwnedBy(owners));
         // Without a process table the started program is all there is to watch.
         if (shown || windowed || hinted ||
             (!ProcessTree::available() && run.instance_.startedRunning())) {
@@ -359,7 +374,7 @@ Handoff::Shown Handoff::awaitScopeWindow(Run& run, const library::Game& game, co
                 lucent::info("launch", "{} is running", game.title);
             }
             appeared = true;
-            if (hooks.shown ? shown : windows_ == nullptr || windowed) {
+            if (hooks.shown ? shown : windows == nullptr || windowed) {
                 return Shown::Window;
             }
             report(hooks.shown
@@ -481,7 +496,7 @@ bool Handoff::stillRunning(Run& run, const library::Game& game, bool viaSteam) {
         // A command line reads empty while its process execs; the started process's pid does not
         // change.
         return run.instance_.startedRunning() ||
-               (run.instance_.running() && run.handedOn(game, windows_));
+               (run.instance_.running() && run.handedOn(game, windowsOf(run)));
     }
     // Steam's word, or a process of the game's: either alone can lag the other.
     return steam_.activity(game.sourceId).running.value_or(false) ||
@@ -528,8 +543,9 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
         return true;
     }
     const Begun begun = viaSteam ? beginSteam(run, game, hooks, baseline, failure)
-                                 : beginScope(run, game, environment, failure);
+                                 : beginScope(run, game, hooks, environment, failure);
     if (begun == Begun::Failed) {
+        run.place_.reset();
         if (before) {
             shared_.leave(*game.launch.shared);
         }
@@ -554,6 +570,7 @@ bool Handoff::start(Run& run, const library::Game& game, const Hooks& hooks,
         } else {
             // SIGTERM first so the game can save; the scope SIGKILLs what is left after 5 s.
             run.instance_.stop();
+            run.place_.reset();
             if (!run.steps_.empty()) {
                 std::error_code error;
                 std::filesystem::remove(run.steps_, error);

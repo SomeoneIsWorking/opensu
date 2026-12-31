@@ -30,6 +30,7 @@
 #include "fake_gamescope.hpp"
 #include "launch/handoff.hpp"
 #include "session/ei_input.hpp"
+#include "session/game_stages.hpp"
 #include "session/gamescope_windows.hpp"
 #include "session/steam_window_hiding.hpp"
 #include "support/fake_steam_gate.hpp"
@@ -314,6 +315,57 @@ int followsTheStage(const std::string& self) {
     return 0;
 }
 
+/// A game with a stage of its own is launched there and shown while it is in front; the shared one
+/// goes on beside it, and is what shows once the game is over.
+int givesAGameItsOwnStage(const std::string& self) {
+    const fs::path runtime = fs::path{OPENSU_TEST_SCRATCH} / "stage-own";
+    fs::remove_all(runtime);
+    fs::create_directories(runtime);
+    fs::permissions(runtime, fs::perms::owner_all);
+    setenv("XDG_RUNTIME_DIR", runtime.c_str(), 1);
+    std::ofstream{mayReturn()} << '\n';
+
+    const std::string session = "opensu-test-own-" + std::to_string(getpid());
+    opensu::session::GameStages stages{{.session = session,
+                                        .gamescope = self,
+                                        .logDir = runtime,
+                                        .runtimeDir = runtime,
+                                        .containment = opensu::launch::Containment::keeper,
+                                        .output = {.width = 640, .height = 480},
+                                        .restarts = {}}};
+    expect(stages.waitForShared(patience), "the shared stage comes up");
+    opensu::session::GamescopeWindows inFront{stages.front()};
+    expect(inFront.focused() == fakeWindow(0), "the shared stage shows while no game does");
+
+    opensu::test::FakeSteamGate steam;
+    opensu::launch::Handoff handoff{{"/usr/bin", "/bin"},
+                                    session,
+                                    steam,
+                                    nullptr,
+                                    runtime / "games",
+                                    opensu::launch::Containment::keeper,
+                                    stages.shared(),
+                                    &stages};
+    stages.show("test:names");
+    std::jthread playing{[&handoff] {
+        expect(launch(handoff).display == ":91 gamescope-1 gamescope-1-ei\n",
+               "the game is launched on a stage of its own");
+    }};
+    expect(waitUntil([&] {
+               return inFront.focused() == fakeWindow(1);
+           }),
+           "its stage shows while it is in front");
+    stages.show("");
+    expect(waitUntil([&] {
+               return inFront.focused() == fakeWindow(0);
+           }),
+           "the shared one shows while another is");
+    playing.join();
+    expect(!fs::exists(opensu::test::fakeSocket(1)), "the game's stage ends with it");
+    expect(inFront.focused() == fakeWindow(0), "the shared stage goes on");
+    return 0;
+}
+
 /// The stage's Gamescope, run as `GameStage` runs it: `--backend ... -- program args...`.
 int beTheStage(std::span<char* const> args) {
     if (fs::exists(opensu::test::fakeUp(0))) {
@@ -347,7 +399,9 @@ int main(int argc, char** argv) try {
         return opensu::session::runStageKeeper(argv[2], opensu::test::displayFromFake(),
                                                std::stoi(argv[3]));
     }
-    return followsTheStage(fs::read_symlink("/proc/self/exe").string());
+    const std::string self = fs::read_symlink("/proc/self/exe").string();
+    const int followed = followsTheStage(self);
+    return followed != 0 ? followed : givesAGameItsOwnStage(self);
 } catch (...) {
     return opensu::test::escaped();
 }

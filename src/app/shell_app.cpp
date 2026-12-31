@@ -84,14 +84,15 @@ ShellApp::ShellApp(const Settings& settings, const config::Config& environment)
           .secretBusSocket = environment_.runtimeDir / (resolved_.session + "-secret-bus"),
           .secretBusProxy = environment_.dbusProxy,
           .containment = containment_,
-          .display = gameDisplay_}},
+          .display = sharedDisplay_}},
       handoff_{environment_.executablePath,
                environment_.session,
                steam_,
                session_ ? session_->gameWindows() : nullptr,
                environment_.gameOutputDir,
                containment_,
-               gameDisplay_},
+               sharedDisplay_,
+               session_ ? session_->gamePlaces() : nullptr},
       signIn_{signInPlaces()} {
     shell_.split().follow(gamePage_.facts());
     gamePage_.follow(shell_.split().asks());
@@ -3914,6 +3915,14 @@ int ShellApp::run() {
         shell_.setPictureInFront(stageInFront() && !shell_.inGame());
         if (const std::optional<display::Output> output = window_->output()) {
             presentation_.setScreen(*output);
+            if (session_) {
+                session_->startGamesAt(*output);
+            }
+        }
+        if (session_) {
+            // Steam's own windows are on the shared stage.
+            session_->showGame(launches_.running() && !padOwner_.lent() ? launches_.front().id
+                                                                        : std::string{});
         }
         presentation_.showOn(remotePlay_.playerScreen());
         presentation_.follow(gameInFront(), launches_.running() ? &launches_.front() : nullptr);
