@@ -77,7 +77,7 @@ winemac to openSU:
 - `{"cursor": "shown"|"hidden"}` when the game hides or shows its cursor; openSU follows it over
   the game's area.
 - `{"pointer": "held"|"confined"|"free"}`: held when the game takes it for its camera (hidden, and
-  clipped or warped), confined when it is only clipped. While openSU is the app in use, it keeps the
+  clipped or warped), confined when the game itself clips it. Wine's own clip of a full-screen window is `free`. While openSU is the app in use, it keeps the
   Mac's pointer in place for the first and on the game's window for the second, and in both left
   Option is the right mouse button (a trackpad presses one button at a time).
 - openSU follows the `cursor` and `pointer` of the process whose window is in front: Wine's

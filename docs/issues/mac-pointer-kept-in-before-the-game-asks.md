@@ -11,12 +11,15 @@ updated: 2027-01-01
 
 # On the Mac the pointer is kept inside a full-screen game that never asked for it
 
-Reported 2027-01-01 on the Mac: openSU keeps the mouse in while the game has not locked it yet. Which game was not said.
+Reported 2027-01-01 on the Mac, in Resident Evil 5's menus: openSU keeps the mouse in while the game has not locked it yet. It was
+also no lock at all: openSU moved the pointer back each time it left.
 
-Cause, from the code and not reproduced yet: Wine's `dlls/win32u/input.c:clip_fullscreen_window` clips the pointer by itself for any
-full-screen window on a single display, and a hosted game always sees a single display. winemac's `embed_clip` does not tell that clip
-from the game's own `ClipCursor`, so `embed_report_pointer` says `confined` (`held` with the cursor hidden) for every full-screen
-game, and `LayerHostOverlay` follows it. Came with 658.
+Cause: Wine's `dlls/win32u/input.c:clip_fullscreen_window` clips the pointer by itself for any full-screen window on a single display,
+and a hosted game always sees a single display. winemac's `embed_clip` did not tell that clip from the game's own `ClipCursor`, so
+`embed_report_pointer` said `confined` for every full-screen game, a second after the game let the pointer go. Came with 658.
 
-Fix: Wine's own full-screen clip no longer counts as `confined` while the cursor shows. With the cursor hidden, a game that turns its
-camera through raw input without `ClipCursor` still has to get `held` (658), so that case is checked before it changes.
+Fixed in Wine ec21f08 (a clip of the whole screen is Wine's own and no longer counts while the cursor shows; geproton-mac
+`tests/embed/client.py --menu`), and `LayerHostOverlay::confinePointer` gives the game's rectangle to macOS
+(`NSWindow.mouseConfinementRect`) where a game does ask. With the cursor hidden the pointer is held as before.
+
+Open until it has been seen in play.

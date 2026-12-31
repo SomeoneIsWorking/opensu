@@ -30,6 +30,11 @@
 #include "input/shortcut_chord.hpp"
 #include "lucent/log.h"
 
+/// In AppKit since 10.13.2 but in no public header; SDL declares it the same way.
+@interface NSWindow (OpensuMouseConfinement)
+@property(nonatomic) NSRect mouseConfinementRect;
+@end
+
 namespace opensu::app {
 namespace {
 
@@ -528,7 +533,7 @@ class LayerHostOverlay final : public GameOverlay {
         showCursor(!hide);
         holdPointer(hide && embed_.pointer() == EmbedSocket::Pointer::Held &&
                     nsWindow_.isKeyWindow && NSApp.isActive);
-        keepPointerInside();
+        confinePointer(confined());
         if (!pointerHeld_ && !confined()) {
             pressRightKey(false);
         }
@@ -555,29 +560,19 @@ class LayerHostOverlay final : public GameOverlay {
             std::clamp(point.y, NSMinY(place.rect), std::max(NSMinY(place.rect), NSMaxY(place.rect) - 1)));
     }
 
-    /// Puts the pointer back on the game's window when a game that confines it is in use and it
-    /// has left, as Windows' ClipCursor does.
-    void keepPointerInside() {
-        if (!confined()) {
-            return;
+    /// Has macOS keep the pointer on the game's window while a game that confines it is in use, as
+    /// Windows' ClipCursor does.
+    void confinePointer(bool wanted) {
+        const NSRect rect =
+            wanted ? [gameView_ convertRect:mainPlace()->rect toView:nil] : NSZeroRect;
+        if (!NSEqualRects(nsWindow_.mouseConfinementRect, rect)) {
+            nsWindow_.mouseConfinementRect = rect;
         }
-        const NSPoint at = [gameView_ convertPoint:nsWindow_.mouseLocationOutsideOfEventStream
-                                          fromView:nil];
-        const NSPoint back = inside(at, *mainPlace());
-        if (std::abs(at.x - back.x) <= 1 && std::abs(at.y - back.y) <= 1) {
-            return;
-        }
-        const NSPoint onScreen =
-            [nsWindow_ convertPointToScreen:[gameView_ convertPoint:back toView:nil]];
-        // Quartz counts from the top of the first screen.
-        CGWarpMouseCursorPosition(
-            CGPointMake(onScreen.x, NSMaxY(NSScreen.screens.firstObject.frame) - onScreen.y));
-        // Else the mouse is ignored for a quarter of a second after the move.
-        CGAssociateMouseAndMouseCursorPosition(1);
     }
 
     void freePointer() {
         holdPointer(false);
+        confinePointer(false);
         showCursor(true);
     }
 
