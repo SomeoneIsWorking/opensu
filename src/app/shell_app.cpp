@@ -2843,6 +2843,8 @@ ui::Trail ShellApp::currentTrail() const {
         state.achievements = achievements_.isOpen();
         state.workshop = workshop_.isOpen();
         state.workshopItem = workshop_.openItem();
+        state.mods = mods_.isOpen();
+        state.mod = mods_.openMod();
     }
     state.settings = settingsScreen_.category();
     state.giveaways = giveaways_.isOpen();
@@ -3906,7 +3908,9 @@ int ShellApp::run() {
         serviceCatalog();
         servicePlay();
         if (const std::optional<std::string> path = std::exchange(add_, std::nullopt)) {
-            ownGames_.add(*path);
+            mods_.offerTo(library_.games(), *path, [this, path = *path] {
+                ownGames_.add(path);
+            });
         }
         integrationWizard_.service();
         plugins_.service();
@@ -3990,6 +3994,7 @@ int ShellApp::run() {
         giveaways_.service();
         achievements_.service();
         workshop_.service();
+        mods_.service();
         friends_.service();
         ownGames_.service();
         gameMatch_.service();

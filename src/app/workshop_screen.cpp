@@ -34,22 +34,6 @@ constexpr std::size_t narrowColumns = 2;
 constexpr std::size_t morePictures = 4;
 constexpr const char* between = "  ·  ";
 
-/// "12.3K", "4.5M".
-std::string shortCount(std::uint64_t count) {
-    const auto scaled = [count](std::uint64_t unit, const char* suffix) {
-        const std::uint64_t tenths = count * 10 / unit;
-        std::string text = std::to_string(tenths / 10);
-        if (tenths < 100 && tenths % 10 != 0) {
-            text += "." + std::to_string(tenths % 10);
-        }
-        return text + suffix;
-    };
-    if (count >= 1000000) {
-        return scaled(1000000, "M");
-    }
-    return count >= 1000 ? scaled(1000, "K") : std::to_string(count);
-}
-
 void join(std::string& out, const std::string& part) {
     if (!part.empty()) {
         out += out.empty() ? part : between + part;
@@ -64,7 +48,7 @@ std::string votesText(const Item& item) {
 
 std::string subscribersText(const Item& item) {
     return item.subscribers == 1 ? std::string{"1 subscriber"}
-                                 : shortCount(item.subscribers) + " subscribers";
+                                 : ui::shortCount(item.subscribers) + " subscribers";
 }
 
 /// The day of `seconds` since the epoch; empty for none.

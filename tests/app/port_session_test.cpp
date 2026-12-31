@@ -100,6 +100,45 @@ void aChangeMadeWhileClosedReachesThePort(const fs::path& dir) {
     expect(later.row("speed").level == 150, "and keeps it itself");
 }
 
+void modsAreTurnedAndOrdered(const fs::path& dir) {
+    fs::create_directories(dir);
+    Rig rig{dir};
+    const auto put = [&rig](const std::string& id, const std::string& about) {
+        fs::create_directories(rig.data / "mods" / id);
+        std::ofstream{rig.data / "mods" / id / "mod.json"} << about;
+    };
+    const auto told = [](const Rig& of) {
+        std::string line;
+        const auto mods = test::need(of.ports.mods(of.game), "the game told of its mods");
+        for (const port::ModState& mod : mods) {
+            line += mod.id + (mod.on ? "+" : "-") + (mod.problem.empty() ? " " : "! ");
+        }
+        return line;
+    };
+    put("Big", R"({"square": 200})");
+    put("Odd", "{}");
+    expect(!rig.ports.mods(rig.game), "a game that never told of its mods has none to turn");
+    rig.start();
+    expect(told(rig) == "Big+ Odd+! ", "a running game tells which are on and which do not load");
+    rig.ports.setMods(rig.game, {.on = {{"Big", false}}});
+    waitUntil("a mod is turned off", [&] {
+        return told(rig) == "Big- Odd+! ";
+    });
+    put("Small", R"({"square": 20})");
+    rig.ports.modsPlaced(rig.game);
+    waitUntil("a mod put there meanwhile is seen", [&] {
+        return told(rig) == "Big- Odd+! Small+ ";
+    });
+    rig.ports.service();
+    rig.close();
+
+    rig.ports.setMods(rig.game, {.on = {{"Big", true}}, .order = {"Small", "Big", "Odd"}});
+    expect(told(rig) == "Small+ Big+ Odd+! ", "closed, it shows what was changed");
+    Rig later{dir};
+    later.start();
+    expect(told(later) == "Small+ Big+ Odd+! ", "and the game starts with that");
+}
+
 void savesAreToldToThePlayer(const fs::path& dir) {
     Rig rig{dir};
     using Act = app::PortSession::Act;
@@ -360,6 +399,8 @@ void aHostsLevelReachesTheInvitedFriend(const fs::path& dir) {
 int main() try {
     const test::ScratchDir options{OPENSU_TEST_SCRATCH, "port_options"};
     aChangeMadeWhileClosedReachesThePort(options.path());
+    const test::ScratchDir mods{OPENSU_TEST_SCRATCH, "port_mods"};
+    modsAreTurnedAndOrdered(mods.path());
     const test::ScratchDir saves{OPENSU_TEST_SCRATCH, "port_saves"};
     savesAreToldToThePlayer(saves.path());
     const test::ScratchDir hosted{OPENSU_TEST_SCRATCH, "port_hosted"};
@@ -368,7 +409,7 @@ int main() try {
     aFriendJoinsByCode(joined.path());
     const test::ScratchDir invited{OPENSU_TEST_SCRATCH, "port_invited"};
     anInvitedFriendJoinsWithOnePress(invited.path());
-    const test::ScratchDir shared{OPENSU_TEST_SCRATCH, "port_shared"};
+    const test::ScratchDir shared{OPENSU_TEST_SCRATCH, "share"};
     aHostsLevelReachesTheInvitedFriend(shared.path());
     return 0;
 } catch (...) {

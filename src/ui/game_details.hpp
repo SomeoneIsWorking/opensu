@@ -38,6 +38,7 @@ inline constexpr std::string_view detailsRunsThroughId = "details.runsThrough";
 inline constexpr std::string_view detailsLaunchOptionsId = "details.launchOptions";
 inline constexpr std::string_view detailsStartsById = "details.startsBy";
 inline constexpr std::string_view detailsWorkshopId = "details.workshop";
+inline constexpr std::string_view detailsModsId = "details.mods";
 inline constexpr std::string_view detailsAchievementsId = "details.achievements";
 inline constexpr std::string_view detailsHomeId = "details.home";
 inline constexpr std::string_view detailsHiddenId = "details.hidden";
@@ -205,6 +206,8 @@ struct GameSettingsView {
     std::optional<std::string> appEntry{};
     /// openSU shows its Steam Workshop: the Workshop row.
     bool workshop{false};
+    /// It takes mods, which openSU installs: the Mods row.
+    bool mods{false};
     /// How many of its achievements are unlocked, in words; nothing, and no row, when it has none.
     std::optional<std::string> achievements{};
 };

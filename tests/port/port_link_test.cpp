@@ -46,8 +46,9 @@ std::vector<PortLink::Outcome> outcomesOf(PortLink& link) {
 
 void aPortIsSpokenWith(const fs::path& dir) {
     const fs::path socket = dir / "port.sock";
-    const std::unique_ptr<PortLink> link = PortLink::listen(
-        socket, {{.id = "colour", .value = std::string{"leaf"}}, {.id = "gone", .value = true}});
+    const std::unique_ptr<PortLink> link =
+        PortLink::listen(socket, {.options = {{.id = "colour", .value = std::string{"leaf"}},
+                                              {.id = "gone", .value = true}}});
     expect(link != nullptr && !link->state(), "nobody is there before the game starts");
     std::optional<RunningPort> game{std::in_place, dir / "data", socket};
     waitUntil("the port is greeted", [&] {
@@ -108,7 +109,7 @@ void aPortPlaysOnline(const fs::path& dir) {
     std::string code;
     {
         const std::unique_ptr<PortLink> link =
-            PortLink::listen(socket, {}, port::Go{.way = Way::Host, .code = {}});
+            PortLink::listen(socket, {.start = port::Go{.way = Way::Host, .code = {}}});
         const RunningPort game{dir / "host", socket};
         const port::Online hosting = onlineOf(*link, State::Waiting);
         expect(!hosting.code.empty() && hosting.players == 1,
@@ -121,14 +122,14 @@ void aPortPlaysOnline(const fs::path& dir) {
                "a code it does not know is refused in the port's words");
     }
     const std::unique_ptr<PortLink> link =
-        PortLink::listen(socket, {}, port::Go{.way = Way::Join, .code = code});
+        PortLink::listen(socket, {.start = port::Go{.way = Way::Join, .code = code}});
     std::optional<RunningPort> game{std::in_place, dir / "join", socket};
     expect(onlineOf(*link, State::Playing).players == 2,
            "started to join, it gets in, and says so when it does");
     game.reset();
 
-    const std::unique_ptr<PortLink> wrong =
-        PortLink::listen(dir / "wrong.sock", {}, port::Go{.way = Way::Join, .code = "nonsense"});
+    const std::unique_ptr<PortLink> wrong = PortLink::listen(
+        dir / "wrong.sock", {.start = port::Go{.way = Way::Join, .code = "nonsense"}});
     game.emplace(dir / "wrong", dir / "wrong.sock");
     expect(outcomesOf(*wrong)[0].refused == "That is no code of this game.",
            "a start it cannot do is told too");

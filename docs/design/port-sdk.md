@@ -144,6 +144,25 @@ program ([mods.schema.json](../../sdk/port/mods.schema.json), version 1), so tha
 - `ordered`, `restart`: whether the order matters, and whether a change needs a new start.
 - `sites`: the game's page at a mod site; one openSU does not know is passed over.
 
+The `.desktop` key `X-OpenSU-Mods` (`library/game_folder`) names the file. `app::ModsController` owns the page, opened from the
+game's page and the Guide; `port::ModShelf` reads the folder and does the writing:
+
+- A mod comes from a file picked on the page, or from one opened with openSU, which is offered to each game that takes it.
+- `look` reads the archive without writing and names its mods, their size and any program code in them, which the question says.
+- `install` unpacks into a folder of its own there and then moves the files in, so a failed one leaves nothing. A path leading outside the
+  mod, two entries of one name, and a mod that is there but was not installed by openSU are refused.
+- What openSU installed is kept in `<data>/ports/<game>-mods.json`, with the site's mod and file it came from; `remove` takes away
+  only those files.
+
+Browse shows the `sites` openSU knows, `thunderstore` (`game`: the community's name in its address) and `gamebanana` (`game`: the
+game's number there). `port::ModSite` says what to ask a site and reads its answers, `app::ModBrowser` asks on a thread. A download
+stays on the site's own hosts over HTTPS and ends when it grows past the size the site gave. It then goes the way of a picked file,
+and asks first only when it holds program code.
+
+Over the socket, `mods` has the game read its folder again and answer the mods it sees (`id`, `on`, `problem`, in load order), and
+`set_mods` turns them on or off and orders them. A change made while the game is closed is kept in `<data>/ports/<game>.json` and
+sent with `hello`. The game's own file stays the authority. A game that tells nothing of its mods shows them without switches.
+
 `port::readModRules` reads it and refuses one that would put a mod elsewhere. `tools/port_check --mods FILE` does the same for the
 game's maker and names the mods that lie there.
 

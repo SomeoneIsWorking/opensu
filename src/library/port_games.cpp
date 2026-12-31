@@ -58,30 +58,38 @@ std::vector<HeldGame> declaredGames(const std::string& text) {
     return games;
 }
 
-/// The most players of the online game `X-OpenSU-Online` says for the game `slug`: a number for
-/// every game of the port, or `<slug>:<number>` for each that has one, `;` between them. 0 for
-/// none.
-int onlinePlayersOf(std::string_view text, std::string_view slug) {
+/// What `text` says of the game `slug`: it is one thing for every game of the port, or
+/// `<slug>:<thing>` for each that has one, `;` between them. Empty for nothing.
+std::string_view saidOf(std::string_view text, std::string_view slug) {
     for (std::size_t start = 0; start < text.size();) {
         const std::size_t end = std::min(text.find(';', start), text.size());
         const std::string_view one = text.substr(start, end - start);
         start = end + 1;
         const std::size_t colon = one.find(':');
-        if (colon != std::string_view::npos && one.substr(0, colon) != slug) {
-            continue;
+        if (colon == std::string_view::npos) {
+            return one;
         }
-        const std::string_view number =
-            colon == std::string_view::npos ? one : one.substr(colon + 1);
-        int players = 0;
-        const auto [read, failed] =
-            std::from_chars(number.data(), number.data() + number.size(), players);
-        if (failed != std::errc{} || read != number.data() + number.size() || players < 2) {
-            lucent::warn("ports", "\"{}\" says no number of online players", one);
-            continue;
+        if (one.substr(0, colon) == slug) {
+            return one.substr(colon + 1);
         }
-        return players;
     }
-    return 0;
+    return {};
+}
+
+/// The most players of the online game `X-OpenSU-Online` says for the game `slug`; 0 for none.
+int onlinePlayersOf(std::string_view text, std::string_view slug) {
+    const std::string_view number = saidOf(text, slug);
+    if (number.empty()) {
+        return 0;
+    }
+    int players = 0;
+    const auto [read, failed] =
+        std::from_chars(number.data(), number.data() + number.size(), players);
+    if (failed != std::errc{} || read != number.data() + number.size() || players < 2) {
+        lucent::warn("ports", "\"{}\" says no number of online players", number);
+        return 0;
+    }
+    return players;
 }
 
 /// The words of `title` that tell games apart.
@@ -205,6 +213,7 @@ std::vector<Game> splitPorts(std::vector<Game> games, const KnownPorts& known) {
         }
         if (holds.empty()) {
             game.onlinePlayers = onlinePlayersOf(game.declares.online, {});
+            game.modRules = saidOf(game.declares.mods, {});
             split.push_back(std::move(game));
             continue;
         }
@@ -230,6 +239,7 @@ std::vector<Game> splitPorts(std::vector<Game> games, const KnownPorts& known) {
             held.versionOf = one.title;
             held.portName = label;
             held.onlinePlayers = onlinePlayersOf(game.declares.online, one.slug);
+            held.modRules = saidOf(game.declares.mods, one.slug);
             if (!held.launch.empty()) {
                 held.launch.args.insert(held.launch.args.end(), one.args.begin(), one.args.end());
             }

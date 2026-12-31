@@ -832,6 +832,13 @@ GameDetails detailsOf(const library::Game& game, const GameMarks& marks,
             actions.push_back(&copy == &top ? std::move(row) : copy.asNamed(std::move(row)));
         }
     }
+    for (const PageCopy& copy : page) {
+        if (copy.settings.mods) {
+            SettingsRow row =
+                withIcon(makePage(std::string{detailsModsId}, "Mods", {}, {}), Icon::Puzzle);
+            actions.push_back(&copy == &top ? std::move(row) : copy.asNamed(std::move(row)));
+        }
+    }
     std::vector<SettingsRow>& more = details.more;
     // More is for the other versions that can still be installed and, at its bottom, for what
     // removes.

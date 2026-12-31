@@ -244,6 +244,50 @@ std::string start(const Port& port, const Json& wanted) {
     return {};
 }
 
+Json modsOf(const Port& port) {
+    Json mods = Json::array();
+    for (const Mod& mod : port.mods()) {
+        Json line{{"id", mod.id}, {"on", mod.on}};
+        if (!mod.problem.empty()) {
+            line["problem"] = mod.problem;
+        }
+        mods.push_back(std::move(line));
+    }
+    return {{"mods", std::move(mods)}};
+}
+
+bool tellsOfMods(const Port& port) {
+    return port.mods && port.turnMod;
+}
+
+/// A mod the port does not see is left out: it was removed meanwhile.
+void setMods(const Port& port, const Json& changes) {
+    const std::vector<Mod> mods = port.mods();
+    const auto seen = [&mods](const std::string& id) {
+        return std::any_of(mods.begin(), mods.end(), [&id](const Mod& mod) {
+            return mod.id == id;
+        });
+    };
+    const auto on = changes.find("on");
+    if (on != changes.end() && on->is_object()) {
+        for (const auto& [id, turned] : on->items()) {
+            if (turned.is_boolean() && seen(id)) {
+                port.turnMod(id, turned.get<bool>());
+            }
+        }
+    }
+    const auto order = changes.find("order");
+    if (order != changes.end() && order->is_array() && port.orderMods) {
+        std::vector<std::string> ids;
+        for (const Json& id : *order) {
+            if (id.is_string() && seen(id.get<std::string>())) {
+                ids.push_back(id.get<std::string>());
+            }
+        }
+        port.orderMods(ids);
+    }
+}
+
 /// Changes made while the port was closed; one it no longer takes is left out, and `options` shows
 /// openSU what holds.
 Json greet(const Port& port, const Json& params) {
@@ -257,6 +301,14 @@ Json greet(const Port& port, const Json& params) {
             } catch (const Refused&) {
                 continue;
             }
+        }
+    }
+    const auto mods = params.find("mods");
+    if (mods != params.end() && mods->is_object() && tellsOfMods(port)) {
+        try {
+            setMods(port, *mods);
+        } catch (const Refused&) {
+            // `mods` shows openSU what holds.
         }
     }
     Json greeted{{"contract", contractVersion}, {"name", port.name}, {"version", port.version}};
@@ -310,6 +362,13 @@ Json answerTo(const Port& port, const std::string& request, const Json& params) 
     }
     if (request == "undo_load") {
         return act(port, port.undoLoad, "undo_load");
+    }
+    if (request == "mods" && tellsOfMods(port)) {
+        return modsOf(port);
+    }
+    if (request == "set_mods" && tellsOfMods(port)) {
+        setMods(port, params);
+        return modsOf(port);
     }
     if (std::optional<Json> online = onlineAnswer(port, request, params)) {
         return std::move(*online);
@@ -566,6 +625,10 @@ void Link::savesChanged() {
 
 void Link::onlineChanged() {
     changed("online");
+}
+
+void Link::modsChanged() {
+    changed("mods");
 }
 
 void Link::changed(const char* what) {

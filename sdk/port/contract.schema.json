@@ -12,7 +12,7 @@
       "properties": { "id": { "type": "string" }, "value": { "$ref": "#/$defs/value" } }
     },
     "fromHost": {
-      "description": "Asks for something; ids are never used twice. `hello` has `contracts`, the versions openSU speaks, and may have `options`, the changes made while the port was closed, which hold before the first frame, and `start`, an online game to go straight into, past the port's own menus. `set` has the fields of one change, `join` has `code` and may have `given`. The others have no parameters.",
+      "description": "Asks for something; ids are never used twice. `hello` has `contracts`, the versions openSU speaks, and may have `options`, the changes made while the port was closed, which hold before the first frame, `mods`, the same for its mods, and `start`, an online game to go straight into, past the port's own menus. `set` has the fields of one change, `set_mods` those of `modChanges`, `join` has `code` and may have `given`. The others have no parameters.",
       "type": "object",
       "required": ["id", "request"],
       "properties": {
@@ -23,6 +23,7 @@
           "properties": {
             "contracts": { "type": "array", "items": { "type": "integer" } },
             "options": { "type": "array", "items": { "$ref": "#/$defs/change" } },
+            "mods": { "$ref": "#/$defs/modChanges" },
             "start": { "$ref": "#/$defs/start" },
             "code": { "$ref": "#/$defs/code" },
             "given": { "$ref": "#/$defs/given" }
@@ -61,10 +62,10 @@
           }
         },
         {
-          "description": "The port's own menu changed a row, what can be saved changed, or the online game moved on; openSU asks again.",
+          "description": "The port's own menu changed a row or a mod, what can be saved changed, or the online game moved on; openSU asks again.",
           "type": "object",
           "required": ["changed"],
-          "properties": { "changed": { "enum": ["options", "saves", "online"] } }
+          "properties": { "changed": { "enum": ["options", "saves", "online", "mods"] } }
         }
       ]
     },
@@ -156,6 +157,32 @@
         }
       }
     },
+    "modChanges": {
+      "type": "object",
+      "properties": {
+        "on": { "description": "Which to turn on or off, by id; the others stay as they are.", "type": "object", "additionalProperties": { "type": "boolean" } },
+        "order": { "description": "Every mod in the order they load in, when the player changed it.", "type": "array", "items": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "mods": {
+      "type": "object",
+      "required": ["mods"],
+      "properties": {
+        "mods": {
+          "description": "Those in the folder now, in the order they load in.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "on"],
+            "properties": {
+              "id": { "description": "The name of its file or folder where the mods lie.", "type": "string", "minLength": 1 },
+              "on": { "type": "boolean" },
+              "problem": { "description": "Why it does not load, for the player.", "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
     "rows": {
       "type": "object",
       "required": ["options"],
@@ -182,7 +209,9 @@
       "host": { "$ref": "#/$defs/online" },
       "join": { "$ref": "#/$defs/online" },
       "leave": { "$ref": "#/$defs/online" },
-      "share": { "description": "Asked whenever `online` has a code. A port that gives nothing answers `unknown_request`.", "$ref": "#/$defs/share" }
+      "share": { "description": "Asked whenever `online` has a code. A port that gives nothing answers `unknown_request`.", "$ref": "#/$defs/share" },
+      "mods": { "description": "The port looks at the folder of its mods again; openSU asks after it put one there. A port that does not tell of its mods answers `unknown_request`, here and to `set_mods`.", "$ref": "#/$defs/mods" },
+      "set_mods": { "description": "The mods as they are after it. One the port does not see is left out.", "$ref": "#/$defs/mods" }
     }
   }
 }

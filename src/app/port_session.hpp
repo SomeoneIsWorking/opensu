@@ -59,6 +59,15 @@ class PortSession {
     /// Has `game` host, join or leave; false when it does not run or has no online play.
     bool go(const library::Game& game, port::Go go);
 
+    /// `game`'s mods as it sees them, in the order they load in: the running port's, else those it
+    /// last told of with what was changed since. Nothing for a game that never told of any.
+    [[nodiscard]] std::optional<std::vector<port::ModState>> mods(const library::Game& game) const;
+    /// Changes them now, or at the next start of a game that is closed; for one that tells of
+    /// its mods.
+    void setMods(const library::Game& game, port::ModChanges changes);
+    /// openSU put mods in the folder of `game` or took some away.
+    void modsPlaced(const library::Game& game);
+
     /// `game`'s options under its name, with the sections as headings; nothing for a game that
     /// never gave any. The rows are `ui::copyRowId`'s.
     [[nodiscard]] std::optional<ui::SettingsCategory> rowsOf(const library::Game& game) const;
@@ -76,6 +85,8 @@ class PortSession {
         std::vector<port::Option> options;
         /// Made while it was closed.
         std::vector<port::Change> changes;
+        std::optional<std::vector<port::ModState>> mods{};
+        port::ModChanges modChanges{};
 
         bool operator==(const Kept&) const = default;
     };
@@ -83,6 +94,7 @@ class PortSession {
         std::unique_ptr<port::PortLink> link;
         /// The changes it gets as it connects; nothing once it did.
         std::optional<std::vector<port::Change>> waiting;
+        port::ModChanges modsWaiting{};
         std::string title;
         /// When a port started into an online game should have connected; nothing once it did.
         std::optional<std::chrono::steady_clock::time_point> startBy;

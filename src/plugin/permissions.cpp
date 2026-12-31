@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <system_error>
 
+#include "net/web_client.hpp"
+
 namespace opensu::plugin {
 namespace {
 
@@ -26,14 +28,6 @@ bool within(const fs::path& path, const fs::path& root) {
         }
     }
     return true;
-}
-
-std::string lowerAscii(std::string_view text) {
-    std::string out{text};
-    std::ranges::transform(out, out.begin(), [](char c) {
-        return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
-    });
-    return out;
 }
 
 } // namespace
@@ -86,16 +80,11 @@ std::optional<fs::path> Permissions::readable(const fs::path& path, std::string&
 }
 
 std::string Permissions::urlRefusal(std::string_view url) const {
-    constexpr std::string_view scheme = "https://";
-    if (!lowerAscii(url.substr(0, scheme.size())).starts_with(scheme)) {
-        return std::string{url} + " is not HTTPS";
+    std::string why;
+    const std::string host = net::httpsHostOf(url, why);
+    if (!why.empty()) {
+        return why;
     }
-    const std::string_view rest = url.substr(scheme.size());
-    const std::string_view authority = rest.substr(0, rest.find_first_of("/?#"));
-    if (authority.find('@') != std::string_view::npos) {
-        return std::string{url} + " carries credentials";
-    }
-    const std::string host = lowerAscii(authority.substr(0, authority.find(':')));
     if (std::ranges::find(hosts_, host) == hosts_.end()) {
         return host + " is not a host the plugin declared";
     }

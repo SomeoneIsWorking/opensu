@@ -147,6 +147,7 @@
 #include "machine_status.hpp"
 #include "mapping_editor.hpp"
 #include "menu_music.hpp"
+#include "mods_controller.hpp"
 #include "mouse_mode.hpp"
 #include "netplay_run.hpp"
 #include "night_light.hpp"
@@ -1615,6 +1616,12 @@ class ShellApp final {
             },
             [this](const library::Game& game) {
                 workshop_.open(game);
+            },
+            [](const library::Game& game) {
+                return ModsController::offers(game);
+            },
+            [this](const library::Game& game) {
+                mods_.open(game);
             },
             [this](const library::Game& game) {
                 return achievements_.summary(game);
@@ -3452,6 +3459,23 @@ class ShellApp final {
                            [this] {
                                portOnline_.close();
                            }},
+            .mods = {.isOpen =
+                         [this] {
+                             return mods_.isOpen();
+                         },
+                     .open =
+                         [this] {
+                             mods_.open(gamePlaying());
+                         },
+                     .close =
+                         [this] {
+                             mods_.close();
+                         }},
+            .takesMods =
+                [this] {
+                    return shell_.inGame() && !remotePlay_.streaming() &&
+                           ModsController::offers(gamePlaying());
+                },
             .openSearch =
                 [this] {
                     // The results are Home's or Library's tiles, so the page over them goes.
@@ -3768,6 +3792,27 @@ class ShellApp final {
                                   .say = [this](const std::string& text, bool isError) {
                                       shell_.setToast(text, isError);
                                   }}};
+    ModsController mods_{ModsController::Parts{.navigator = shell_.screens().navigator(),
+                                               .chrome = shell_.screens().chrome(),
+                                               .images = shell_.screens().images(),
+                                               .paths = paths_,
+                                               .keyboard = keyboardPad_,
+                                               .pictures = webPictures_,
+                                               .sounds = sounds_,
+                                               .ports = ports_,
+                                               .dataHome = environment_.xdgDataHome,
+                                               .configHome = environment_.xdgConfigHome,
+                                               .records = environment_.dataDir / "ports",
+                                               .downloads = environment_.cacheDir / "mods",
+                                               .home = environment_.home,
+                                               .say =
+                                                   [this](const std::string& text, bool isError) {
+                                                       shell_.setToast(text, isError);
+                                                   },
+                                               .runs =
+                                                   [this](const library::Game& game) {
+                                                       return launches_.runs(game);
+                                                   }}};
     /// The player's Steam friends through fumarole, and the screens of them.
     FriendsService friendsService_{
         library::fumarole::Installs::find(environment_).program.string(),

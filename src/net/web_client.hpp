@@ -23,6 +23,10 @@ namespace opensu::net {
 /// `scheme://authority/` of `url`, or empty when it has none.
 [[nodiscard]] std::string originOf(std::string_view url);
 
+/// The host of `url`, in lower case. `why` says what is wrong with one that is not HTTPS or that
+/// carries credentials.
+[[nodiscard]] std::string httpsHostOf(std::string_view url, std::string& why);
+
 /// `text` with everything but RFC 3986's unreserved characters percent-encoded.
 [[nodiscard]] std::string percentEncode(std::string_view text);
 

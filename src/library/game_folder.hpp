@@ -39,6 +39,8 @@ inline constexpr std::string_view boxArtKey = "X-OpenSU-BoxArt";
 inline constexpr std::string_view portLabelKey = "X-OpenSU-Label";
 inline constexpr std::string_view portGamesKey = "X-OpenSU-Games";
 inline constexpr std::string_view portOnlineKey = "X-OpenSU-Online";
+/// The file a game describes its mods in (sdk/port/mods.schema.json), found as the pictures are.
+inline constexpr std::string_view modsKey = "X-OpenSU-Mods";
 /// The keys naming the package's own pictures, absolute or relative to its program's folder; an
 /// `.app` states them too, relative to its Resources.
 inline constexpr std::string_view coverKey = "X-OpenSU-Cover";

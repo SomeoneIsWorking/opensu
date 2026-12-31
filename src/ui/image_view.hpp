@@ -16,6 +16,11 @@
 
 namespace opensu::ui {
 
+/// A stand-in's icon, at its size in a box `width` wide; null until it lands.
+[[nodiscard]] const gpu2d::Texture* standInMask(ScreenImages& images, Icon icon, float width);
+/// Paints `mask` on a tinted `box` where a picture would be.
+void paintStandIn(gpu2d::ui::Painter& painter, const gpu2d::Rect& box, const gpu2d::Texture* mask);
+
 class ImageView final : public gpu2d::ui::Widget {
   public:
     /// `aspect` is width over height.
@@ -55,8 +60,6 @@ class ImageView final : public gpu2d::ui::Widget {
   private:
     /// The box a picture `width` x `height` is drawn in.
     [[nodiscard]] gpu2d::Rect box(float width, float height) const noexcept;
-    /// The stand-in's icon at its size here; null until it lands.
-    [[nodiscard]] const gpu2d::Texture* standInMask(Icon icon) const;
 
     ScreenImages& images_;
     std::filesystem::path file_;

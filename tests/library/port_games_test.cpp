@@ -223,7 +223,8 @@ void testDeclaredSeveral(const KnownPorts& known) {
                         .label = "Classics",
                         .games = "spyro1:psx/Spyro the Dragon (USA);"
                                  "spyro2:psx/Spyro 2 - Ripto's Rage! (USA);",
-                        .online = "spyro1:many;spyro2:2"};
+                        .online = "spyro1:many;spyro2:2",
+                        .mods = "spyro2:/s2/mods.json"};
     std::vector<Game> games = splitPorts({several}, known);
     games.push_back(rom("psx", "Spyro 2 - Ripto's Rage!"));
     applyPorts(games, known, {});
@@ -236,6 +237,8 @@ void testDeclaredSeveral(const KnownPorts& known) {
            "each starts by its slug, with its own box art, beside its game");
     expect(second.onlinePlayers == 2 && find(games, "own:5").onlinePlayers == 0,
            "Play online is offered for the game it is said of alone");
+    expect(second.modRules == "/s2/mods.json" && find(games, "own:5").modRules.empty(),
+           "and so are its mods");
     Game single = own("6", "Crossing");
     single.declares.online = "4";
     expect(splitPorts({single}, known).front().onlinePlayers == 4, "or for a port of one game");

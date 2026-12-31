@@ -413,6 +413,7 @@ struct ControlCommand {
         /// `argument` is a row id on the folder page on top (`filterTag 3`,
         /// `folder-pick:<id>`): pick it as A on it does.
         FolderPick,
+        ModsAdd,
         /// `argument` is a tile on the shelf showing (a game by id or title, or a folder by id or
         /// name), ` > `, and an entry of its menu by id or label: open the tile's menu on it and
         /// pick the entry.

@@ -33,22 +33,23 @@ class PortLink {
         std::optional<Online> online;
         /// What a friend may be given while there is a code.
         Share share;
+        /// Nothing for a port that does not tell of its mods.
+        std::optional<std::vector<ModState>> mods;
 
         bool operator==(const State&) const = default;
     };
     /// How a request came out.
     struct Outcome {
-        /// What was done; nothing for a change of an option or an online game.
+        /// What was done; nothing for a change of an option, the mods or an online game.
         std::optional<Act> act;
         /// Why it was not done, for the player; empty when it was.
         std::string refused;
     };
 
-    /// Listens at `socket`, whose folder is there, and tells the port `changes` as it greets it,
-    /// and `start`, the online game it goes straight into. Null, reported, when it cannot listen.
+    /// Listens at `socket`, whose folder is there, and greets the port with `greeting`. Null,
+    /// reported, when it cannot listen.
     [[nodiscard]] static std::unique_ptr<PortLink> listen(const std::filesystem::path& socket,
-                                                          std::vector<Change> changes,
-                                                          std::optional<Go> start = {});
+                                                          Greeting greeting);
 
     virtual ~PortLink() = default;
     PortLink(const PortLink&) = delete;
@@ -61,6 +62,9 @@ class PortLink {
     /// Asks the port to set an option. How it goes is told by `state` and `takeOutcomes`.
     virtual void set(Change change) = 0;
     virtual void act(Act act) = 0;
+    virtual void setMods(ModChanges changes) = 0;
+    /// Has the port look at the folder of its mods again.
+    virtual void rereadMods() = 0;
     /// Hosts, joins or leaves an online game.
     virtual void go(Go go) = 0;
     /// What came of the requests since the last call.

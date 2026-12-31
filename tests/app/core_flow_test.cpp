@@ -301,6 +301,11 @@ struct Rig {
             [](const library::Game&) {
             },
             [](const library::Game&) {
+                return false;
+            },
+            [](const library::Game&) {
+            },
+            [](const library::Game&) {
                 return std::optional<std::string>{};
             },
             [](const library::Game&) {

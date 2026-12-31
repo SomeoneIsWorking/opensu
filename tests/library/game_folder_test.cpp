@@ -511,7 +511,8 @@ void aShortcutNamesItsBoxArt(const fs::path& root) {
                     std::string{folder::boxArtKey} + "=psx/Mega Man X4 (USA)\n" +
                     std::string{folder::portLabelKey} + "=Revamped\n" +
                     std::string{folder::portGamesKey} + "=x4:psx/Mega Man X4 (USA);\n" +
-                    std::string{folder::portOnlineKey} + "=2\n");
+                    std::string{folder::portOnlineKey} + "=2\n" + std::string{folder::modsKey} +
+                    "=x4:mods/x4.json;x5:/usr/share/x5.json\n");
     const std::optional<own::Entry> entry = folder::shortcutEntry(file);
     expect(entry && entry->boxArt == "psx/Mega Man X4 (USA)", "a port names the box art it shows");
     if (!entry) {
@@ -519,6 +520,9 @@ void aShortcutNamesItsBoxArt(const fs::path& root) {
     }
     expect(entry->portLabel == "Revamped" && entry->portGames == "x4:psx/Mega Man X4 (USA);",
            "and its label and games");
+    expect(entry->modFiles == "x4:" + (entry->file.parent_path() / "mods/x4.json").string() +
+                                  ";x5:/usr/share/x5.json",
+           "and where each game's mods are described");
     expect(own::gameOf(*entry).declares.game == "Mega Man X4", "which says which game it is");
     expect(own::gameOf(*entry).boxArt == "psx/Mega Man X4 (USA)",
            "its game shows that box art whatever its own name");
@@ -527,7 +531,8 @@ void aShortcutNamesItsBoxArt(const fs::path& root) {
     expect(records.all().front().boxArt == entry->boxArt &&
                records.all().front().portLabel == entry->portLabel &&
                records.all().front().portGames == entry->portGames &&
-               own::gameOf(records.all().front()).declares.online == "2",
+               own::gameOf(records.all().front()).declares.online == "2" &&
+               records.all().front().modFiles == entry->modFiles,
            "an added shortcut keeps it");
 }
 

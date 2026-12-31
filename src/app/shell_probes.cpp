@@ -106,7 +106,7 @@ bool opensPage(std::string_view row) {
            row == ui::detailsSettingsId || row == ui::detailsEmulatorId ||
            row == ui::detailsArtworkId || row == ui::detailsControlsId ||
            row == ui::detailsMatchId || row == ui::detailsSavesId || row == ui::detailsWorkshopId ||
-           row == ui::detailsAchievementsId;
+           row == ui::detailsModsId || row == ui::detailsAchievementsId;
 }
 
 } // namespace
@@ -865,6 +865,12 @@ ControlAnswer ShellApp::runProbe(const ControlCommand& command) {
         const gpu2d::ui::Screen* now = shell_.screens().navigator().top();
         return done({{"picked", argument}, {"top", now == nullptr ? "" : now->id()}});
     }
+    case Kind::ModsAdd:
+        if (!mods_.isOpen()) {
+            return refused(409, "no Mods page is open");
+        }
+        mods_.offer(argument);
+        return done({{"looking at", argument}});
     case Kind::MenuPick:
         return pickFromMenu(argument);
     case Kind::TabShow: {

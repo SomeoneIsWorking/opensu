@@ -105,9 +105,9 @@ std::string_view requestOf(Go::Way way) {
 class PosixPortLink final : public PortLink {
   public:
     PosixPortLink(std::filesystem::path path, Descriptor door, Descriptor woken, Descriptor wake,
-                  std::vector<Change> changes, std::optional<Go> start)
+                  Greeting greeting)
         : path_{std::move(path)}, door_{std::move(door)}, woken_{std::move(woken)},
-          wake_{std::move(wake)}, changes_{std::move(changes)}, start_{std::move(start)},
+          wake_{std::move(wake)}, greeting_{std::move(greeting)},
           thread_{[this](const std::stop_token& stop) {
               serve(stop);
           }} {
@@ -134,6 +134,12 @@ class PosixPortLink final : public PortLink {
     void act(Act act) override {
         request(act);
     }
+    void setMods(ModChanges changes) override {
+        request(std::move(changes));
+    }
+    void rereadMods() override {
+        request(Reread{});
+    }
     void go(Go go) override {
         request(std::move(go));
     }
@@ -143,7 +149,8 @@ class PosixPortLink final : public PortLink {
     }
 
   private:
-    using Request = std::variant<Change, Act, Go>;
+    struct Reread {};
+    using Request = std::variant<Change, Act, Go, ModChanges, Reread>;
 
     void request(Request asked) {
         {
@@ -208,15 +215,18 @@ class PosixPortLink final : public PortLink {
     }
 
     void talk(const std::stop_token& stop) {
+        const Greeting told = std::exchange(greeting_, {});
         json changes = json::array();
-        for (const Change& change : std::exchange(changes_, {})) {
+        for (const Change& change : told.options) {
             changes.push_back(changeJson(change));
         }
         json greeting{{"contracts", json::array({contractVersion})},
                       {"options", std::move(changes)}};
-        const std::optional<Go> start = std::exchange(start_, std::nullopt);
-        if (start) {
-            greeting["start"] = startJson(*start);
+        if (!told.mods.empty()) {
+            greeting["mods"] = modChangesJson(told.mods);
+        }
+        if (told.start) {
+            greeting["start"] = startJson(*told.start);
         }
         State now;
         const json greeted = ask(stop, "hello", std::move(greeting));
@@ -225,12 +235,13 @@ class PosixPortLink final : public PortLink {
         now.saves = readSaves(ask(stop, "saves"));
         now.online = askOnline(stop);
         now.share = askShare(stop, now.online);
-        if (start) {
+        now.mods = askMods(stop);
+        if (told.start) {
             // A port from before online play knows nothing of the start.
             std::string refused =
                 now.online ? readStartRefusal(greeted) : now.port.name + " has no online play.";
             const std::lock_guard lock{mutex_};
-            tell(*start, std::move(refused));
+            tell(*told.start, std::move(refused));
         }
         lucent::info("ports", "{} {} shows {} options", now.port.name, now.port.version,
                      now.options.size());
@@ -246,6 +257,8 @@ class PosixPortLink final : public PortLink {
                 show(readOptions(ask(stop, "options")));
             } else if (std::exchange(savesChanged_, false)) {
                 show(readSaves(ask(stop, "saves")));
+            } else if (std::exchange(modsChanged_, false)) {
+                show(askMods(stop));
             } else if (std::exchange(onlineChanged_, false)) {
                 show(stop, askOnline(stop));
             } else if (std::optional<Request> asked = nextAsked()) {
@@ -260,6 +273,15 @@ class PosixPortLink final : public PortLink {
     std::optional<Online> askOnline(const std::stop_token& stop) {
         try {
             return readOnline(ask(stop, "online"));
+        } catch (const Refused&) {
+            return std::nullopt;
+        }
+    }
+
+    /// Its mods as it sees them; nothing for a port that does not tell of them.
+    std::optional<std::vector<ModState>> askMods(const std::stop_token& stop) {
+        try {
+            return readMods(ask(stop, "mods"));
         } catch (const Refused&) {
             return std::nullopt;
         }
@@ -288,6 +310,10 @@ class PosixPortLink final : public PortLink {
     }
 
     void carryOut(const std::stop_token& stop, const Request& asked) {
+        if (std::holds_alternative<Reread>(asked)) {
+            modsChanged_ = true;
+            return;
+        }
         std::string refused;
         const bool answered = [&] {
             try {
@@ -297,6 +323,11 @@ class PosixPortLink final : public PortLink {
                     return inTime;
                 }
                 bool inTime = true;
+                if (const auto* changes = std::get_if<ModChanges>(&asked)) {
+                    show(
+                        readMods(ask(stop, "set_mods", modChangesJson(*changes), &asked, &inTime)));
+                    return inTime;
+                }
                 if (const auto* go = std::get_if<Go>(&asked)) {
                     show(stop,
                          readOnline(ask(stop, requestOf(go->way),
@@ -333,6 +364,12 @@ class PosixPortLink final : public PortLink {
         const std::lock_guard lock{mutex_};
         if (state_) {
             state_->options = std::move(options);
+        }
+    }
+    void show(std::optional<std::vector<ModState>> mods) {
+        const std::lock_guard lock{mutex_};
+        if (state_) {
+            state_->mods = std::move(mods);
         }
     }
     void show(Saves saves) {
@@ -394,6 +431,7 @@ class PosixPortLink final : public PortLink {
         optionsChanged_ = optionsChanged_ || line.at("changed") == "options";
         savesChanged_ = savesChanged_ || line.at("changed") == "saves";
         onlineChanged_ = onlineChanged_ || line.at("changed") == "online";
+        modsChanged_ = modsChanged_ || line.at("changed") == "mods";
         return true;
     }
 
@@ -450,14 +488,14 @@ class PosixPortLink final : public PortLink {
     Descriptor woken_;
     Descriptor wake_;
     // The thread's own.
-    std::vector<Change> changes_;
-    std::optional<Go> start_;
+    Greeting greeting_;
     Descriptor line_;
     std::string read_;
     std::int64_t lastId_{0};
     bool optionsChanged_{false};
     bool savesChanged_{false};
     bool onlineChanged_{false};
+    bool modsChanged_{false};
 
     mutable std::mutex mutex_;
     std::optional<State> state_;
@@ -468,8 +506,7 @@ class PosixPortLink final : public PortLink {
 
 } // namespace
 
-std::unique_ptr<PortLink> PortLink::listen(const std::filesystem::path& socket,
-                                           std::vector<Change> changes, std::optional<Go> start) {
+std::unique_ptr<PortLink> PortLink::listen(const std::filesystem::path& socket, Greeting greeting) {
     const auto failed = [&socket](const char* what) {
         lucent::warn("ports", "{}: {}: {}", socket.string(), what,
                      std::generic_category().message(errno));
@@ -496,8 +533,7 @@ std::unique_ptr<PortLink> PortLink::listen(const std::filesystem::path& socket,
         return failed("pipe");
     }
     return std::make_unique<PosixPortLink>(socket, std::move(door), Descriptor{pipe[0]},
-                                           Descriptor{pipe[1]}, std::move(changes),
-                                           std::move(start));
+                                           Descriptor{pipe[1]}, std::move(greeting));
 }
 
 } // namespace opensu::port

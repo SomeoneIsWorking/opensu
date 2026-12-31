@@ -5,6 +5,7 @@
 
 #include <filesystem>
 #include <functional>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -36,6 +37,19 @@ class OfferCard final : public gpu2d::ui::Widget {
           pressed_{std::move(pressed)} {
     }
 
+    /// Shows `icon` in the art's place while there is no picture.
+    OfferCard& standIn(Icon icon) noexcept {
+        standIn_ = icon;
+        return *this;
+    }
+
+    /// Shows a picture about as high as wide, such as an icon, whole instead of filling the art's
+    /// place with its middle.
+    OfferCard& wholeIcons() noexcept {
+        wholeIcons_ = true;
+        return *this;
+    }
+
     [[nodiscard]] gpu2d::ui::Size measure(gpu2d::ui::LayoutContext& context,
                                           float maxWidth) override;
     void arrange(gpu2d::ui::LayoutContext& context, const gpu2d::Rect& frame) override;
@@ -53,9 +67,12 @@ class OfferCard final : public gpu2d::ui::Widget {
     std::filesystem::path art_;
     OfferCardText text_;
     std::function<void()> pressed_;
+    std::optional<Icon> standIn_;
     /// As fitted to the card's width.
     std::string titleShown_;
     std::string lineShown_;
+    float artWidth_{0.0f};
+    bool wholeIcons_{false};
 };
 
 } // namespace opensu::ui

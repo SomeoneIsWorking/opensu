@@ -85,6 +85,12 @@ ui::Trail trailOf(const TrailState& state) {
         if (!state.workshopItem.empty()) {
             trail.push_back(ui::Crumb{state.workshopItem, ui::CrumbKind::Page});
         }
+        if (state.mods) {
+            trail.push_back(ui::Crumb{"Mods", ui::CrumbKind::Page});
+        }
+        if (!state.mod.empty()) {
+            trail.push_back(ui::Crumb{state.mod, ui::CrumbKind::Page});
+        }
     }
     return trail;
 }

@@ -50,6 +50,11 @@ struct Rig {
                          .downloads = page("downloads"),
                          .settings = page("settings"),
                          .online = page("online"),
+                         .mods = page("mods"),
+                         .takesMods =
+                             [] {
+                                 return false;
+                             },
                          .openSearch =
                              [this] {
                                  calls.emplace_back("search");

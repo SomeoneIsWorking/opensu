@@ -333,6 +333,24 @@ template <class Value> own::Pictures picturesOf(const Value& value, const fs::pa
     return {.cover = file(coverKey), .wide = file(wideKey), .logo = file(logoKey)};
 }
 
+/// `text`, a file or `<slug>:<file>` for each game with `;` between, with every file absolute, a
+/// relative one from `folder`.
+std::string modFilesOf(std::string_view text, const fs::path& folder) {
+    std::string files;
+    for (std::size_t start = 0; start < text.size();) {
+        const std::size_t end = std::min(text.find(';', start), text.size());
+        const std::string_view one = text.substr(start, end - start);
+        start = end + 1;
+        const std::size_t colon = one.find(':');
+        const std::size_t path = colon == std::string_view::npos ? 0 : colon + 1;
+        if (path < one.size()) {
+            files += (files.empty() ? "" : ";") + std::string{one.substr(0, path)} +
+                     (folder / one.substr(path)).lexically_normal().string();
+        }
+    }
+    return files;
+}
+
 std::optional<Entry> desktopEntry(const fs::path& file) {
     const auto value = [&file](std::string_view key) {
         return iniValue(file, "Desktop Entry", key).value_or("");
@@ -361,6 +379,7 @@ std::optional<Entry> desktopEntry(const fs::path& file) {
                 .portLabel = labelOf(desktopString(value(portLabelKey))),
                 .portGames = value(portGamesKey),
                 .portOnline = value(portOnlineKey)};
+    entry.modFiles = modFilesOf(desktopString(value(modsKey)), entry.file.parent_path());
     entry.pictures = picturesOf(
         [&value](std::string_view key) {
             return desktopString(value(key));
@@ -419,6 +438,7 @@ std::optional<Entry> bundleEntry(const fs::path& app) {
                  .portLabel = labelOf(bundle.value(portLabelKey)),
                  .portGames = bundle.value(portGamesKey),
                  .portOnline = bundle.value(portOnlineKey),
+                 .modFiles = modFilesOf(bundle.value(modsKey), app / "Contents" / "Resources"),
                  .pictures = picturesOf(
                      [&bundle](std::string_view key) {
                          return bundle.value(key);
@@ -594,7 +614,7 @@ std::vector<Entry> applicationEntries(const fs::path& applications) {
         if (std::optional<Entry> app = desktopEntry(entry.path())) {
             app->saysGame = !app->boxArt.empty() || !app->portLabel.empty() ||
                             !app->portGames.empty() || !app->portOnline.empty() ||
-                            app->pictures != own::Pictures{} ||
+                            !app->modFiles.empty() || app->pictures != own::Pictures{} ||
                             (listsAsGame(entry.path()) && !notAGame(app->title) &&
                              !startedByStore(app->command));
             entries.push_back(*std::move(app));

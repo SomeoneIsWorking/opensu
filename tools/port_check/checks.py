@@ -11,6 +11,7 @@ Report = Callable[[str], None]
 Start = Callable[[list[dict]], StartedPort]
 NO_SUCH_OPTION = "no-such-option"
 NO_SUCH_CODE = "no-such-code"
+NO_SUCH_MOD = "no-such-mod"
 
 
 @dataclass(frozen=True)
@@ -20,6 +21,7 @@ class Trying:
     options: bool = False
     saves: bool = False
     online: bool = False
+    mods: bool = False
 
 
 def _need(holds: bool, fault: str) -> None:
@@ -168,6 +170,35 @@ def _check_online(port: StartedPort, report: Report) -> None:
     report("a code that is none is refused")
 
 
+def _mods(port: StartedPort) -> list[dict] | None:
+    """Its mods in their order; nothing for a port that does not tell of them."""
+    line = port.ask("mods")
+    if "error" in line:
+        _refused(line, "unknown_request", "mods, which it does not tell of,")
+        return None
+    mods = line["result"]["mods"]
+    ids = [mod["id"] for mod in mods]
+    _need(len(ids) == len(set(ids)), "two of its mods have the same id")
+    return mods
+
+
+def _check_mods(port: StartedPort, report: Report) -> None:
+    """Turns the first mod over and back, and asks for one that is not there."""
+    before = _mods(port)
+    _need(before is not None, "it does not tell of its mods")
+    port.result("set_mods", {"on": {NO_SUCH_MOD: True}})
+    _need(_mods(port) == before, "a mod it does not have changes its mods")
+    if not before:
+        report("mods: none there to turn off and on")
+        return
+    name, on = before[0]["id"], before[0]["on"]
+    for value in (not on, on):
+        port.result("set_mods", {"on": {name: value}})
+        now = {mod["id"]: mod["on"] for mod in _mods(port) or []}
+        _need(now.get(name) == value, f"the mod {name} was turned and shows another state")
+    report(f"mods: {name} is turned over and back")
+
+
 def check(start: Start, trying: Trying, report: Report) -> None:
     """Raises BrokenPort at the first fault; changes nothing but what `trying` names."""
     port = start([])
@@ -188,6 +219,11 @@ def check(start: Start, trying: Trying, report: Report) -> None:
     report(f"saves: {', '.join(able) or saves.get('reason', 'nothing now, without a reason')}")
     online = _online(port)
     report(f"online: {online['state'] if online else 'it has none'}")
+    mods = _mods(port)
+    told = "it does not tell of them" if mods is None else len(mods)
+    report(f"mods it sees: {told}")
+    if trying.mods:
+        _check_mods(port, report)
     if trying.options:
         report(f"set and back: {_check_set(port, rows)}")
     if trying.saves:

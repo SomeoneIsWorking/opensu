@@ -47,3 +47,11 @@ A game without the SDK can be described by the same file, written for it by some
 
 2026-12-30: step 1. The format (`sdk/port/mods.schema.json`), its reader (`src/port/mod_rules.*`), `port_check --mods` and an example
 port that takes a mod. openSU does not use any of it yet; the `.desktop` key `X-OpenSU-Mods` comes with step 2.
+
+2026-12-31: step 2. The Mods page from the game's page and the Guide, installing from a picked file or one opened with openSU,
+removing, and on, off and order over the socket. 
+2026-12-31: step 3. Both Thunderstore and GameBanana list and give downloads without an account or key; mod.io and Nexus need one, and
+ModDB has no interface for programs. Browse lists, orders, searches and pages a site, and installs from a mod's page there; shown in
+a hidden run with a real mod of each site's list and one installed. A site's mods marked as unfit for all ages, withdrawn or
+replaced, and files its scan did not find clean, are left out. Installed mods are compared with the site only on the mod's page.
+Left: step 4.

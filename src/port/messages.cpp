@@ -251,6 +251,56 @@ Share readShare(const json& result) {
     });
 }
 
+std::vector<ModState> readMods(const json& result) {
+    return checked("mods", [&result] {
+        std::vector<ModState> mods;
+        for (const json& mod : result.at("mods")) {
+            mods.push_back({.id = named(mod, "id"),
+                            .on = mod.at("on").get<bool>(),
+                            .problem = mod.value("problem", std::string{})});
+        }
+        return mods;
+    });
+}
+
+json modsJson(const std::vector<ModState>& mods) {
+    json rows = json::array();
+    for (const ModState& mod : mods) {
+        rows.push_back({{"id", mod.id}, {"on", mod.on}, {"problem", mod.problem}});
+    }
+    return json{{"mods", std::move(rows)}};
+}
+
+json modChangesJson(const ModChanges& changes) {
+    json said = json::object();
+    if (!changes.on.empty()) {
+        said["on"] = changes.on;
+    }
+    if (!changes.order.empty()) {
+        said["order"] = changes.order;
+    }
+    return said;
+}
+
+ModChanges readModChanges(const json& changes) {
+    return checked("the mods' changes", [&changes] {
+        return ModChanges{.on = changes.value("on", std::map<std::string, bool>{}),
+                          .order = changes.value("order", std::vector<std::string>{})};
+    });
+}
+
+void apply(std::vector<ModState>& mods, const ModChanges& changes) {
+    for (ModState& mod : mods) {
+        if (const auto on = changes.on.find(mod.id); on != changes.on.end()) {
+            mod.on = on->second;
+        }
+    }
+    // One the order does not name stays behind those it does.
+    std::ranges::stable_sort(mods, {}, [&changes](const ModState& mod) {
+        return std::ranges::find(changes.order, mod.id) - changes.order.begin();
+    });
+}
+
 json joinJson(const Go& go) {
     json with{{"code", go.code}};
     if (!go.given.empty()) {

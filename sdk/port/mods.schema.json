@@ -50,7 +50,7 @@
         "type": "object",
         "required": ["site", "game"],
         "properties": {
-          "site": { "description": "One openSU does not know is passed over.", "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "site": { "description": "thunderstore or gamebanana; one openSU does not know is passed over.", "type": "string", "pattern": "^[a-z0-9-]+$" },
           "game": { "description": "The game's id or name in its page's address there.", "type": "string", "minLength": 1 }
         }
       }

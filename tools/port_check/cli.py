@@ -1,13 +1,14 @@
 """Plays openSU's side against a fan port that has the port SDK.
 
-Starts the port, a window included, and ends it again. Without --set and --saves nothing of the
-port is changed: it is greeted, asked for its options and what can be saved, and asked for things
-it has to refuse. --set gives every option another value and then its own back, and starts the port
-twice more to see that a change is kept. --saves makes a quick save, which replaces the one that is
-there, loads it and undoes the load. --online hosts an online game until there is a code for a
-friend, looks for the files it shares, leaves it, and gives the port a code that is none. --mods
-reads the file X-OpenSU-Mods names and names the mods that lie where it says. Prints a line for
-each part; exits 1 at the first fault.
+Starts the port, a window included, and ends it again. Without --set, --saves and --set-mods
+nothing of the port is changed: it is greeted, asked for its options and what can be saved, and
+asked for things it has to refuse. --set gives every option another value and then its own back,
+and starts the port twice more to see that a change is kept. --saves makes a quick save, which
+replaces the one that is there, loads it and undoes the load. --online hosts an online game until
+there is a code for a friend, looks for the files it shares, leaves it, and gives the port a code
+that is none. --mods reads the file X-OpenSU-Mods names and names the mods that lie where it says.
+--set-mods turns the port's first mod over and back. Prints a line for each part; exits 1 at the
+first fault.
 """
 
 import argparse
@@ -24,6 +25,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--saves", action="store_true", help="make, load and undo a quick save")
     parser.add_argument("--online", action="store_true", help="host an online game and leave it")
     parser.add_argument("--mods", type=Path, metavar="FILE", help="how it takes mods")
+    parser.add_argument("--set-mods", action="store_true", help="turn a mod over and back")
     parser.add_argument("--timeout", type=float, default=30, help="seconds for each request")
     parser.add_argument("command", nargs="+", help="the port and its arguments, after --")
     options = parser.parse_args(argv)
@@ -36,7 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if options.mods:
             check_mods(options.mods, Path(options.command[0]).resolve().parent, print)
-        check(start, Trying(options.set, options.saves, options.online), print)
+        check(start, Trying(options.set, options.saves, options.online, options.set_mods), print)
     except BrokenPort as fault:
         print(f"FAULT: {fault}")
         return 1

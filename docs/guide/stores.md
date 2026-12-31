@@ -168,6 +168,18 @@ Subscribed items are kept up to date in the background, as Steam does: once a da
 Nothing is checked when a game starts. Only a game whose items are coming down just then waits for them, with the
 progress on the launch card. If they fail, the game starts with the items it has. Cancel on the card stops the start.
 
+## Mods of fan ports
+
+A fan port that tells openSU how it takes mods has a Mods row on its details page and in the Guide. The page shows the
+mods that are there. Add a mod installs one from a file: a `.zip`, or a type the game names. The question before it
+says how large the mod is and whether it contains program code. A mod file opened with openSU installs as well.
+
+Browse lists the game's mods at Thunderstore or GameBanana, where the game names its page there; no account is needed.
+Install on a mod's page downloads and installs it, and says Update when the site has another file than the one here.
+
+A mod's page turns it on or off and sets its place in the loading order, where the game takes that from openSU. Remove
+takes away a mod installed by openSU; one put there by hand stays.
+
 ## Which way a game starts
 
 Some games start in several ways, such as with or without mods. Play asks which first. With "Always use this option"
@@ -294,6 +306,7 @@ says which game it is in its `.desktop` entry, or as strings under the same keys
 | `X-OpenSU-Label` | What Play shows, as "Play (Revamped)": at most 24 characters, no platform and no version. A longer one is left out, and without one Play shows what the port runs on ("Play (Linux)") |
 | `X-OpenSU-Games` | Only for a port that holds several games: `<slug>:<art>` for each, the art written as for `X-OpenSU-BoxArt` and always with its title, `;` between and after them. It joins each of them, and playing one starts the port with `--title <slug>`, which stating the key promises it takes |
 | `X-OpenSU-Online` | Only for a port with the [SDK](../../sdk/port/README.md) and online play of its own: the most players of an online game, as `2`. Its page then has Play online. A port of several games names those that have it, `<slug>:<players>` with `;` between, as `spyro1:2;spyro3:2`; a number alone is for all of them |
+| `X-OpenSU-Mods` | The file the game describes its mods in ([format](../../sdk/port/README.md)): absolute, or relative to the program's folder (an app's Resources on the Mac). openSU then installs its mods. A port of several games names one for each that takes mods, `<slug>:<file>` with `;` between. It works for a game without the SDK too |
 | `X-OpenSU-Cover` | The package's own cover, 1200x1800: a picture file, absolute or relative to the program's folder (an app's Resources on the Mac) |
 | `X-OpenSU-Wide` | Its own wide picture, 3840x1240 with no title in it, its subject in the [part that always shows](#what-shows-of-a-wide-picture) |
 | `X-OpenSU-Logo` | Its own logo, a trimmed transparent PNG about 1280 wide |

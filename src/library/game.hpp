@@ -243,6 +243,8 @@ struct PortDeclaration {
     std::string games{};
     /// The most players of an online game of its own, as `X-OpenSU-Online` writes it.
     std::string online{};
+    /// The files its mods are described in, as `X-OpenSU-Mods` writes them, each absolute.
+    std::string mods{};
 };
 
 /// One launchable entry.
@@ -272,6 +274,8 @@ struct Game {
     std::string portOf;
     /// The most players of the port's own online game of this (`splitPorts`); 0 for none.
     int onlinePlayers{0};
+    /// The file this game's mods are described in (`splitPorts`); empty when it takes none.
+    std::filesystem::path modRules{};
     /// The disc image such a port starts this game from (`applyPorts`); empty when it takes none.
     std::filesystem::path portDisc;
     /// A ROM's game file, the one its emulator starts, or the file of a game the player added;

@@ -328,6 +328,11 @@ struct Rig {
                          [this](const library::Game& opened) {
                              calls.push_back("workshop " + opened.id);
                          },
+                         [](const library::Game&) {
+                             return false;
+                         },
+                         [](const library::Game&) {
+                         },
                          [this](const library::Game&) {
                              return achievements;
                          },

@@ -32,6 +32,7 @@ constexpr std::string_view invitePrefix = "guide.invite/";
 constexpr std::string_view kickPrefix = "guide.kick/";
 constexpr const char* continueHereId = "guide.continueHere";
 constexpr const char* onlineId = "guide.online";
+constexpr const char* modsId = "guide.mods";
 constexpr std::string_view windowsId = "guide.windows";
 constexpr std::string_view windowPrefix = "guide.window/";
 constexpr const char* saveStateId = "guide.saveState";
@@ -216,6 +217,9 @@ std::vector<SettingsRow> GuideMenuController::places() const {
                 context_.remote ? std::nullopt : hooks_.portOnline()) {
             rows.push_back(ui::withIcon(
                 ui::makePage(onlineId, "Play online", {}, *std::move(online)), ui::Icon::Globe));
+        }
+        if (!context_.remote && hooks_.takesMods()) {
+            rows.push_back(ui::withIcon(ui::makePage(modsId, "Mods", {}, {}), ui::Icon::Puzzle));
         }
         if (context_.gameSettings) {
             rows.push_back(ui::withIcon(ui::makePage(gameSettingsId, "Game settings", {}, {}),
@@ -624,6 +628,8 @@ void GuideMenuController::openPage(const std::string& id) {
             }));
     } else if (id == onlineId) {
         show(hooks_.online);
+    } else if (id == modsId) {
+        show(hooks_.mods);
     } else if (id == gameSettingsId) {
         // The game's Game settings, a panel beside it in the Guide's place.
         close();

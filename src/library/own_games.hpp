@@ -87,6 +87,8 @@ struct Entry {
     std::string portLabel{};
     std::string portGames{};
     std::string portOnline{};
+    /// The files its shortcut says its mods are described in (`modsKey`), each absolute.
+    std::string modFiles{};
     Pictures pictures{};
     /// The game's own folder, every file of it inside, when a games folder holds it as one: its
     /// subfolder, or its `.app` bundle; never saved.

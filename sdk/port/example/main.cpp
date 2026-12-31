@@ -2,8 +2,9 @@
 // online game that openSU shows and does through the SDK: its host waits for ever, and a friend
 // with the code gets in after a second. A `level.json` in the folder's `levels` sets the square's
 // size, and goes to the friend; the port itself goes to one without it. A mod is a folder in `mods`
-// whose `mod.json` sets it too (example/mods.json). The C key is the port's own menu: it picks the
-// next colour.
+// whose `mod.json` sets it too (example/mods.json); the last one that is on wins. The C key is the
+// port's own menu: it picks the next colour.
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -41,8 +42,7 @@ class Game {
         colour_ = kept.value("colour", colour_);
         speed_ = kept.value("speed", speed_);
         detail_ = kept.value("detail", detail_);
-        readLevel();
-        readMods();
+        mods();
     }
 
     /// What needs a restart is read here, after openSU's changes from before the start.
@@ -140,6 +140,48 @@ class Game {
         readLevel();
     }
 
+    /// The folders in `mods`: those openSU or the player ordered first, then the others by name.
+    [[nodiscard]] std::vector<Mod> mods() {
+        const nlohmann::json kept = read("mod-list.json");
+        const auto off = kept.value("off", std::vector<std::string>{});
+        const auto order = kept.value("order", std::vector<std::string>{});
+        std::vector<Mod> found;
+        std::error_code none;
+        for (const auto& entry : std::filesystem::directory_iterator{folder_ / "mods", none}) {
+            const nlohmann::json about = read(entry.path() / "mod.json");
+            Mod mod{.id = entry.path().filename().string()};
+            mod.on = std::ranges::find(off, mod.id) == off.end();
+            mod.problem = about.contains("square") ? "" : "Its mod.json gives no square.";
+            found.push_back(std::move(mod));
+        }
+        std::ranges::sort(found, {}, [&order](const Mod& mod) {
+            return std::pair{std::ranges::find(order, mod.id) - order.begin(), mod.id};
+        });
+        size_ = 80;
+        readLevel();
+        for (const Mod& mod : found) {
+            if (mod.on) {
+                size_ = read(folder_ / "mods" / mod.id / "mod.json").value("square", size_);
+            }
+        }
+        return found;
+    }
+    void turnMod(const std::string& id, bool on) {
+        nlohmann::json kept = read("mod-list.json");
+        auto off = kept.value("off", std::vector<std::string>{});
+        std::erase(off, id);
+        if (!on) {
+            off.push_back(id);
+        }
+        kept["off"] = off;
+        write("mod-list.json", kept);
+    }
+    void orderMods(const std::vector<std::string>& ids) {
+        nlohmann::json kept = read("mod-list.json");
+        kept["order"] = ids;
+        write("mod-list.json", kept);
+    }
+
     /// Moves on by a frame; whether the online game did.
     bool step() {
         place_ += speed_ / 25;
@@ -172,12 +214,6 @@ class Game {
   private:
     void readLevel() {
         size_ = read("levels/level.json").value("square", size_);
-    }
-    void readMods() {
-        std::error_code none;
-        for (const auto& mod : std::filesystem::directory_iterator{folder_ / "mods", none}) {
-            size_ = read(mod.path() / "mod.json").value("square", size_);
-        }
     }
     /// A file of the port's folder; one with a whole path is read there.
     [[nodiscard]] nlohmann::json read(const std::filesystem::path& name) const {
@@ -255,6 +291,18 @@ Port portOf(Game& game) {
             .receive =
                 [&game](const std::string& folder) {
                     game.receive(folder);
+                },
+            .mods =
+                [&game] {
+                    return game.mods();
+                },
+            .turnMod =
+                [&game](const std::string& id, bool on) {
+                    game.turnMod(id, on);
+                },
+            .orderMods =
+                [&game](const std::vector<std::string>& ids) {
+                    game.orderMods(ids);
                 }};
 }
 

@@ -8,7 +8,7 @@ and starts its online games, however the port was installed. A port started with
 - `contract.schema.json`: every line and result, version 1. It is the contract; a port in another language writes the
   lines itself.
 - `mods.schema.json`: the file a game describes its mods in, version 1.
-- `example/`: a small port with three options, quick saves and mods (`example_port FOLDER`).
+- `example/`: a small port with three options, quick saves, an online game and mods (`example_port FOLDER`).
 
 ## Adding it
 
@@ -28,7 +28,10 @@ and starts its online games, however the port was installed. A port started with
 
 7. A port that takes mods describes them in a JSON file (`mods.schema.json`; `example/mods.json` is a small one): where they lie,
    whether one is a file or a folder, and which fields of a mod's own file hold its name, version and author. It ships the file
-   beside its program.
+   beside its program and names it with `X-OpenSU-Mods` in its `.desktop` entry. That is enough
+   for openSU to install and remove mods, with or without the SDK. With `mods` and `turnMod` filled, openSU also shows which are
+   on, turns them on and off and tells why one does not load; `orderMods` is for a port where the order matters. Which are on is
+   kept by the port, whose own mod menu keeps working: call `modsChanged()` when it changes something.
 
 The port stays the owner: `set` keeps the value where the port always keeps it, and the saves are the port's own files. An
 option's id stays the same between versions.
@@ -42,4 +45,4 @@ On Windows, a build of its own or one under Wine, `Link` does nothing.
 plays openSU's side against the port and changes nothing. `--set` sets every option to another value and back, and `--saves`
 makes a quick save, loads it and undoes the load; give those a port whose settings and saves may be written. `--online` hosts a
 game until there is a code, looks for the files it shares, leaves it and gives a code that is none. `--mods FILE` reads the file
-it describes its mods in and names the mods that lie there.
+it describes its mods in and names the mods that lie there; `--set-mods` turns the first one over and back.

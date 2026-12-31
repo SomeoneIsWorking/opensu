@@ -90,6 +90,7 @@ constexpr ProbeRoute probeRoutes[] = {
     {"/covers/web", ControlCommand::Kind::CoversWeb, false},
     {"/folder/open", ControlCommand::Kind::FolderOpen, true},
     {"/folder/pick", ControlCommand::Kind::FolderPick, true},
+    {"/mods/add", ControlCommand::Kind::ModsAdd, true},
     {"/menu/pick", ControlCommand::Kind::MenuPick, true},
     {"/tab", ControlCommand::Kind::TabShow, true},
     {"/idle", ControlCommand::Kind::IdleDelays, true},

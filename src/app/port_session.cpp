@@ -141,6 +141,10 @@ const PortSession::Kept& PortSession::keptOf(const std::string& gameId) const {
             for (const json& change : whole.at("changes")) {
                 kept.changes.push_back(port::readChange(change));
             }
+            if (whole.contains("mods")) {
+                kept.mods = port::readMods(whole);
+                kept.modChanges = port::readModChanges(whole.at("modChanges"));
+            }
         } catch (const std::exception& error) {
             lucent::warn("ports", "{}: {}; left out until the port gives its options again",
                          file.string(), error.what());
@@ -160,6 +164,10 @@ void PortSession::keep(const std::string& gameId, Kept kept) {
     for (const port::Change& change : kept.changes) {
         file["changes"].push_back(port::changeJson(change));
     }
+    if (kept.mods) {
+        file.update(port::modsJson(*kept.mods));
+        file["modChanges"] = port::modChangesJson(kept.modChanges);
+    }
     std::string error;
     if (!fileio::writeWhole(fileOf(gameId), file.dump(2), error)) {
         lucent::error("ports", "cannot keep the options of {}: {}", kept.name, error);
@@ -174,9 +182,10 @@ std::optional<std::string> PortSession::begin(const library::Game& game,
         sockets_ / ("port-" + std::to_string(launch::ownProcessId()) + "-" +
                     std::to_string(++launches_) + ".sock");
     std::vector<port::Change> changes = keptOf(game.id).changes;
+    port::ModChanges mods = keptOf(game.id).modChanges;
     const bool goes = start.has_value();
-    std::unique_ptr<port::PortLink> link =
-        port::PortLink::listen(socket, changes, std::move(start));
+    std::unique_ptr<port::PortLink> link = port::PortLink::listen(
+        socket, {.options = changes, .mods = mods, .start = std::move(start)});
     if (link == nullptr) {
         return std::nullopt;
     }
@@ -184,6 +193,7 @@ std::optional<std::string> PortSession::begin(const library::Game& game,
         game.id,
         Running{.link = std::move(link),
                 .waiting = std::move(changes),
+                .modsWaiting = std::move(mods),
                 .title = game.title,
                 .startBy = goes ? std::optional{std::chrono::steady_clock::now() + longestStart}
                                 : std::nullopt,
@@ -209,8 +219,15 @@ void PortSession::service() {
                     }
                 }
                 running.waiting.reset();
+                if (const port::ModChanges& mods = keptOf(gameId).modChanges;
+                    !mods.empty() && !(mods == running.modsWaiting)) {
+                    running.link->setMods(mods);
+                }
             }
-            keep(gameId, {state->port.name, std::move(state->options), {}});
+            keep(gameId, {.name = state->port.name,
+                          .options = std::move(state->options),
+                          .changes = {},
+                          .mods = std::move(state->mods)});
         }
         tell(running.link->takeOutcomes());
     }
@@ -292,6 +309,44 @@ bool PortSession::act(const library::Game& game, Act act) {
     }
     running->second.link->act(act);
     return true;
+}
+
+std::optional<std::vector<port::ModState>> PortSession::mods(const library::Game& game) const {
+    if (const auto running = running_.find(game.id); running != running_.end()) {
+        if (std::optional<port::PortLink::State> state = running->second.link->state()) {
+            return std::move(state->mods);
+        }
+    }
+    return keptOf(game.id).mods;
+}
+
+void PortSession::setMods(const library::Game& game, port::ModChanges changes) {
+    if (const auto running = running_.find(game.id);
+        running != running_.end() && running->second.link->state()) {
+        running->second.link->setMods(std::move(changes));
+        return;
+    }
+    Kept kept = keptOf(game.id);
+    if (!kept.mods) {
+        return;
+    }
+    for (const auto& [id, on] : changes.on) {
+        if (std::ranges::find(*kept.mods, id, &port::ModState::id) == kept.mods->end()) {
+            kept.mods->push_back({.id = id, .on = on});
+        }
+        kept.modChanges.on.insert_or_assign(id, on);
+    }
+    port::apply(*kept.mods, changes);
+    if (!changes.order.empty()) {
+        kept.modChanges.order = std::move(changes.order);
+    }
+    keep(game.id, std::move(kept));
+}
+
+void PortSession::modsPlaced(const library::Game& game) {
+    if (const auto running = running_.find(game.id); running != running_.end()) {
+        running->second.link->rereadMods();
+    }
 }
 
 std::vector<Option> PortSession::optionsOf(const std::string& gameId) const {

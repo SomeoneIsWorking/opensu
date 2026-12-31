@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -133,6 +134,39 @@ struct Go {
     bool operator==(const Go&) const = default;
 };
 
+/// A mod as its game sees it. The game keeps which are on.
+struct ModState {
+    /// The name of its file or folder where the mods lie.
+    std::string id;
+    bool on{false};
+    /// Why it does not load, in the game's words; empty when it does.
+    std::string problem{};
+
+    bool operator==(const ModState&) const = default;
+};
+
+/// What a game is asked to change of its mods.
+struct ModChanges {
+    /// By id; the others stay as they are.
+    std::map<std::string, bool> on{};
+    /// Every mod in the order they load in; empty to leave it.
+    std::vector<std::string> order{};
+
+    [[nodiscard]] bool empty() const {
+        return on.empty() && order.empty();
+    }
+    bool operator==(const ModChanges&) const = default;
+};
+
+/// What openSU tells a port as it greets it.
+struct Greeting {
+    /// The options changed while it was closed, and its mods.
+    std::vector<Change> options{};
+    ModChanges mods{};
+    /// The online game it goes straight into.
+    std::optional<Go> start{};
+};
+
 struct Hello {
     std::string name;
     std::string version;
@@ -152,6 +186,13 @@ bool assign(Option& option, const Value& value);
 [[nodiscard]] Saves readSaves(const nlohmann::json& result);
 [[nodiscard]] Online readOnline(const nlohmann::json& result);
 [[nodiscard]] Share readShare(const nlohmann::json& result);
+/// The mods of a `mods` or `set_mods` result, in the order they load in.
+[[nodiscard]] std::vector<ModState> readMods(const nlohmann::json& result);
+[[nodiscard]] nlohmann::json modsJson(const std::vector<ModState>& mods);
+[[nodiscard]] nlohmann::json modChangesJson(const ModChanges& changes);
+[[nodiscard]] ModChanges readModChanges(const nlohmann::json& changes);
+/// Gives `mods` what `changes` say, as a game does.
+void apply(std::vector<ModState>& mods, const ModChanges& changes);
 /// The parameters of a `join`.
 [[nodiscard]] nlohmann::json joinJson(const Go& go);
 /// `go` as `hello` carries it, for a port to start into.

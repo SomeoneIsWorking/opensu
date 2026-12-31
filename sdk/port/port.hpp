@@ -91,6 +91,15 @@ struct Online {
     bool retry{false};
 };
 
+/// A mod of the port.
+struct Mod {
+    /// The name of its file or folder where the mods lie (mods.schema.json).
+    std::string id;
+    bool on{false};
+    /// Why it does not load, for the player; empty when it does.
+    std::string problem{};
+};
+
 /// What a friend invited from openSU may be given for the online game: only files the port's makers
 /// may give away, never one taken from a commercial disc, ROM or install.
 struct Share {
@@ -139,6 +148,14 @@ struct Port {
     /// Before `join`, on the friend's side: `folder` holds the files the host shared, at the same
     /// paths, and keeps them until the next ones come. Copy what is to stay.
     std::function<void(const std::string& folder)> receive{};
+    /// Looks at the folder of the mods again and gives them in the order they load in. openSU puts
+    /// mods there while the port runs, and asks after each.
+    std::function<std::vector<Mod>()> mods{};
+    /// Turns the mod `id` on or off, and keeps that where the port keeps it.
+    std::function<void(const std::string& id, bool on)> turnMod{};
+    /// Keeps the order the mods load in; only for a port where it matters. One that is not named
+    /// loads after them.
+    std::function<void(const std::vector<std::string>& ids)> orderMods{};
 };
 
 class Link {
@@ -161,6 +178,8 @@ class Link {
     void savesChanged();
     /// What `online` or `share` answers is no longer what it was: a code, a friend, an end.
     void onlineChanged();
+    /// The port's own mod menu changed something.
+    void modsChanged();
 
   private:
     class Wire;

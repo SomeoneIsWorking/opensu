@@ -25,6 +25,21 @@ std::string sizeText(std::uint64_t bytes) {
     return text.data();
 }
 
+std::string shortCount(std::uint64_t count) {
+    const auto scaled = [count](std::uint64_t unit, const char* suffix) {
+        const std::uint64_t tenths = count * 10 / unit;
+        std::string text = std::to_string(tenths / 10);
+        if (tenths < 100 && tenths % 10 != 0) {
+            text += "." + std::to_string(tenths % 10);
+        }
+        return text + suffix;
+    };
+    if (count >= 1000000) {
+        return scaled(1000000, "M");
+    }
+    return count >= 1000 ? scaled(1000, "K") : std::to_string(count);
+}
+
 std::string timeLeftText(int seconds) {
     if (seconds >= secondsPerHour) {
         const int minutes = (seconds % secondsPerHour) / secondsPerMinute;

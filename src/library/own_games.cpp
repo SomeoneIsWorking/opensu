@@ -179,6 +179,7 @@ void takeDeclaration(Entry& entry, const Entry& shortcut) {
     entry.portLabel = shortcut.portLabel;
     entry.portGames = shortcut.portGames;
     entry.portOnline = shortcut.portOnline;
+    entry.modFiles = shortcut.modFiles;
     entry.pictures = shortcut.pictures;
 }
 
@@ -356,6 +357,9 @@ json jsonOf(const Entry& entry) {
     if (!entry.portOnline.empty()) {
         game["portOnline"] = entry.portOnline;
     }
+    if (!entry.modFiles.empty()) {
+        game["modFiles"] = entry.modFiles;
+    }
     if (!entry.winePrefix.empty()) {
         game["winePrefix"] = entry.winePrefix.string();
     }
@@ -386,7 +390,8 @@ Entry entryOf(const json& game) {
                 .boxArt = game.value("boxArt", ""),
                 .portLabel = game.value("portLabel", ""),
                 .portGames = game.value("portGames", ""),
-                .portOnline = game.value("portOnline", "")};
+                .portOnline = game.value("portOnline", ""),
+                .modFiles = game.value("modFiles", "")};
     for (const auto& [name, file] : picturesOf(entry.pictures)) {
         *file = game.value(name, "");
     }
@@ -648,7 +653,8 @@ Game gameOf(const Entry& entry) {
     game.declares = {.game = namedArtTitle(entry.boxArt),
                      .label = entry.portLabel,
                      .games = entry.portGames,
-                     .online = entry.portOnline};
+                     .online = entry.portOnline,
+                     .mods = entry.modFiles};
     game.artwork = present(entry.pictures.cover, entry.title);
     game.ownCover = !game.artwork.empty();
     game.artworkWide = present(entry.pictures.wide, entry.title);

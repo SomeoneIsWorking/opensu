@@ -8,5 +8,5 @@
     "author": "author",
     "description": "description"
   },
-  "restart": true
+  "ordered": true
 }

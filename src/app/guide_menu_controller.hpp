@@ -102,6 +102,9 @@ class GuideMenuController final : public ui::RowActions {
         Page settings;
         /// How the running port's online game stands (`PortOnline`).
         Page online;
+        /// The running game's mods (`ModsController`), and whether it takes any.
+        Page mods;
+        std::function<bool()> takesMods;
         /// Opens the search panel.
         std::function<void()> openSearch;
         /// Ends the running game, or remote play.

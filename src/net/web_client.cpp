@@ -278,6 +278,28 @@ std::string originOf(std::string_view url) {
     return std::string{url.substr(0, path == std::string_view::npos ? url.size() : path)} + "/";
 }
 
+std::string httpsHostOf(std::string_view url, std::string& why) {
+    constexpr std::string_view scheme = "https://";
+    const auto lower = [](std::string_view text) {
+        std::string out{text};
+        std::ranges::transform(out, out.begin(), [](char c) {
+            return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+        });
+        return out;
+    };
+    if (lower(url.substr(0, scheme.size())) != scheme) {
+        why = std::string{url} + " is not HTTPS";
+        return {};
+    }
+    const std::string_view rest = url.substr(scheme.size());
+    const std::string_view authority = rest.substr(0, rest.find_first_of("/?#\\"));
+    if (authority.find('@') != std::string_view::npos) {
+        why = std::string{url} + " carries credentials";
+        return {};
+    }
+    return lower(authority.substr(0, authority.find(':')));
+}
+
 std::string percentEncodePath(std::string_view path) {
     std::string encoded;
     for (std::size_t slash = path.find('/'); slash != std::string_view::npos;
