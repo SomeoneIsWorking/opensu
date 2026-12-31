@@ -342,8 +342,8 @@ class LanNode {
     /// The same to the online game of a fan port running here.
     [[nodiscard]] bool invite(const std::stop_token& stop, const std::string& peerId,
                               const wire::PortInvitation& game, std::string& error) const;
-    /// Tells every paired, announced openSU of this one's battery. Blocks for the calls, so never on
-    /// the loop.
+    /// Tells every paired, announced openSU of this one's battery. Blocks for the calls, so never
+    /// on the loop.
     void tellBattery(const std::stop_token& stop, const wire::BatteryNews& news) const;
     /// Passes a guest's ask to join the game here to the paired, announced openSU `peerId`
     /// the player plays it from, and sends the host `peerId` its player's answer to one. Block for

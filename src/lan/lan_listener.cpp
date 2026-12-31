@@ -116,16 +116,16 @@ Response LanListener::handle(const Request& request) {
           path == wire::inviteRoute || path == wire::portInviteRoute ||
           path == wire::joinAskRoute || path == wire::joinAnswerRoute ||
           path == wire::libraryNewsRoute || path == wire::batteryRoute ||
-          path.starts_with(savesPrefix) ||
-          path == wire::romFileRoute || path == wire::romChunkRoute ||
-          path == wire::installFilesRoute || path == wire::profileCopyRoute ||
-          path == wire::profileCopyStatusRoute || path == wire::profileUnlinkRoute ||
-          path == wire::loginRoute || path == wire::loginStatusRoute ||
-          path == wire::netplayRoute || path == wire::netplayStatusRoute ||
-          path == wire::netplaySaveRoute || path == wire::coverOffersRoute ||
-          path == wire::coverPickRoute || path == wire::gameMatchRoute ||
-          path == wire::installRoute || path == wire::installStatusRoute ||
-          path == wire::installCancelRoute || path == wire::installLicenceRoute));
+          path.starts_with(savesPrefix) || path == wire::romFileRoute ||
+          path == wire::romChunkRoute || path == wire::installFilesRoute ||
+          path == wire::profileCopyRoute || path == wire::profileCopyStatusRoute ||
+          path == wire::profileUnlinkRoute || path == wire::loginRoute ||
+          path == wire::loginStatusRoute || path == wire::netplayRoute ||
+          path == wire::netplayStatusRoute || path == wire::netplaySaveRoute ||
+          path == wire::coverOffersRoute || path == wire::coverPickRoute ||
+          path == wire::gameMatchRoute || path == wire::installRoute ||
+          path == wire::installStatusRoute || path == wire::installCancelRoute ||
+          path == wire::installLicenceRoute));
     if (!peerPath) {
         return refused(notFound, "Not Found", "no such route");
     }

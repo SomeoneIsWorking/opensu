@@ -1,6 +1,7 @@
 // battery_warning — the player is told before the battery is empty (plan 670): a card over the game
 // or the interface at 20 % and again at 12 %, and one when it drains though a charger is connected.
-// Every paired openSU that is on shows the same, naming this one, since nobody may be at this screen.
+// Every paired openSU that is on shows the same, naming this one, since nobody may be at this
+// screen.
 #pragma once
 
 #include <chrono>

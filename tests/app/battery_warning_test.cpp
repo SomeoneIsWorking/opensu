@@ -99,8 +99,7 @@ void aPairedDeviceIsNamed() {
     Machine machine;
     machine.warning.received("Ally", {.percent = 12, .plugged = false});
     machine.warning.service(std::nullopt, machine.now);
-    expect(machine.shown.size() == 1 &&
-               machine.shown[0].heading.find("Ally") != std::string::npos,
+    expect(machine.shown.size() == 1 && machine.shown[0].heading.find("Ally") != std::string::npos,
            "shown here with its name, on a machine without a battery");
     expect(machine.peers.empty(), "and not passed on");
 }

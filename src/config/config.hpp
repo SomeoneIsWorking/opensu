@@ -52,8 +52,8 @@ inline constexpr std::array allHomeModes{HomeMode::Standard, HomeMode::Pages, Ho
 /// The mode spelled `text`, or nothing for another spelling.
 [[nodiscard]] std::optional<HomeMode> homeModeOf(std::string_view text) noexcept;
 
-/// The level `text` spells for OPENSU_BATTERY, `65`, `65,charging` or `65,plugged`, or nothing for another
-/// spelling.
+/// The level `text` spells for OPENSU_BATTERY, `65`, `65,charging` or `65,plugged`, or nothing for
+/// another spelling.
 [[nodiscard]] std::optional<device::BatteryStatus> batteryStandInOf(std::string_view text);
 
 /// The state `text` spells for OPENSU_WIFI, a signal of 0 to 100 or `off`, or nothing for another

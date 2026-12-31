@@ -351,12 +351,10 @@ void FriendScreen::addSilence(tk::Column& column) {
         return;
     }
     const bool silenced = controller_.silenced(who_);
-    column.add<tk::Toggle>(
-        "friend/notify",
-        tk::Item::Text{"New messages in the corner", ""},
-        !silenced, [this, silenced](bool) {
-            controller_.silence(who_, !silenced);
-        });
+    column.add<tk::Toggle>("friend/notify", tk::Item::Text{"New messages in the corner", ""},
+                           !silenced, [this, silenced](bool) {
+                               controller_.silence(who_, !silenced);
+                           });
 }
 
 bool FriendScreen::scrolledBack() const {

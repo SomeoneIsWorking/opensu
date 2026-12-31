@@ -792,8 +792,8 @@ std::optional<BatteryNews> readBatteryNews(std::string_view body) {
     }
     const auto percent = document->find("percent");
     const auto plugged = document->find("plugged");
-    if (percent == document->end() || !percent->is_number_integer() ||
-        plugged == document->end() || !plugged->is_boolean()) {
+    if (percent == document->end() || !percent->is_number_integer() || plugged == document->end() ||
+        !plugged->is_boolean()) {
         return std::nullopt;
     }
     const auto level = percent->get<std::int64_t>();
