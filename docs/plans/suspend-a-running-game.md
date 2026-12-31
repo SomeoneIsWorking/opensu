@@ -243,3 +243,8 @@ itself, so that the whole of its memory need not be kept.
 - 2026-12-31: step 5 for the SDK, shown in a hidden openSU with the example port: the contract's `suspend` and `resume`, the example port, `port_check --suspend`, Suspend
   game and Start fresh. Left of it: a guest leaving, a real port, and openSU's own runner behind Suspend game.
 - Left to build: Steam-client games.
+
+**Files of the game (2026-12-31).** CRIU refuses to go on when a file the game had open has another size than at the save. openSU never
+changes such a file to make it fit: it can be a save, a setting or a shader cache. The game does not go on, the file is named, and the
+game can be started as usual. Only logs that openSU itself writes for the game are put back to their size. The trials on the Ally never
+resized a file of a real game: each was restored at the first attempt.
