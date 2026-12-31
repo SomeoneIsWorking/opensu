@@ -32,6 +32,8 @@ constexpr double mostStops = 1000;
 constexpr std::chrono::seconds longestStart{30};
 /// How long a port that suspended itself may take to close.
 constexpr std::chrono::seconds longestClosing{10};
+/// A port may first have to come to a place where it can.
+constexpr std::chrono::seconds longestSuspend{20};
 
 bool whole(double number) {
     return std::floor(number) == number && std::abs(number) < 1e6;
@@ -243,11 +245,17 @@ void PortSession::service() {
                   .changes = {},
                   .mods = std::move(state->mods),
                   .modChanges = {},
-                  .suspended = std::exchange(running.resumes, false) && state->startRefused.empty()
-                                   ? std::nullopt
-                                   : keptOf(gameId).suspended});
+                  .suspended =
+                      running.resumes && state->resumed ? std::nullopt : keptOf(gameId).suspended});
         }
+        running.resumes = running.resumes && !(state && state->resumed);
         tell(gameId, running);
+        if (running.suspendBy && std::chrono::steady_clock::now() > *running.suspendBy) {
+            running.suspendBy.reset();
+            suspensions_.push_back({.gameId = gameId,
+                                    .title = running.title,
+                                    .refused = running.title + " did not suspend itself in time"});
+        }
         if (running.closeBy && std::chrono::steady_clock::now() > *running.closeBy) {
             running.closeBy.reset();
             suspensions_.push_back({.gameId = gameId, .title = running.title, .stillOpen = true});
@@ -258,12 +266,14 @@ void PortSession::service() {
 void PortSession::tell(const std::string& gameId, Running& running) {
     for (const port::PortLink::Outcome& outcome : running.link->takeOutcomes()) {
         if (outcome.act == Act::Suspend) {
+            running.suspendBy.reset();
             if (outcome.refused.empty()) {
                 Kept kept = keptOf(gameId);
                 kept.suspended = std::chrono::duration_cast<std::chrono::seconds>(
                                      std::chrono::system_clock::now().time_since_epoch())
                                      .count();
                 keep(gameId, std::move(kept));
+                running.resumes = false;
                 running.closeBy = std::chrono::steady_clock::now() + longestClosing;
             }
             suspensions_.push_back(
@@ -339,6 +349,9 @@ bool PortSession::act(const library::Game& game, Act act) {
     const auto running = running_.find(game.id);
     if (running == running_.end() || !running->second.link->state()) {
         return false;
+    }
+    if (act == Act::Suspend) {
+        running->second.suspendBy = std::chrono::steady_clock::now() + longestSuspend;
     }
     running->second.link->act(act);
     return true;

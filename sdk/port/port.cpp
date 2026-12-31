@@ -637,6 +637,24 @@ void Link::modsChanged() {
     changed("mods");
 }
 
+void Link::suspendDone(const std::string& refused) {
+    ended("suspend", refused);
+}
+
+void Link::resumeDone(const std::string& refused) {
+    ended("resume", refused);
+}
+
+void Link::ended(const char* what, const std::string& refused) {
+    Json line{{"changed", what}};
+    if (!refused.empty()) {
+        line["refused"] = refused;
+    }
+    if (wire_) {
+        wire_->write(line.dump());
+    }
+}
+
 void Link::changed(const char* what) {
     if (wire_) {
         wire_->write(Json{{"changed", what}}.dump());

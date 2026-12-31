@@ -30,6 +30,7 @@ class StartedPort:
         self._folder = tempfile.TemporaryDirectory(prefix="port-check-")
         path = Path(self._folder.name) / "port.sock"
         self._line: socket.socket | None = None
+        self._ends: dict[str, str] = {}
         self._door = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self._door.bind(str(path))
         self._door.listen(1)
@@ -76,7 +77,7 @@ class StartedPort:
         while True:
             line = self._next(until, request)
             if "changed" in line:
-                self.changed.append(line["changed"])
+                self._note(line)
                 continue
             if line["id"] != self._last_id:
                 raise BrokenPort(f"it answered request {line['id']}, not {self._last_id}")
@@ -101,10 +102,25 @@ class StartedPort:
                 line = self._next(until, request)
                 if "changed" not in line:
                     raise BrokenPort("it answers what was not asked")
-                self.changed.append(line["changed"])
+                self._note(line)
             self.changed.remove(request)
             result = self.result(request)
         return result
+
+    def told(self, what: str) -> str:
+        """Waits for the end of a `suspend` or `resume`; why it was refused, or an empty string."""
+        until = time.monotonic() + self._timeout
+        while what not in self._ends:
+            line = self._next(until, f"the end of {what}")
+            if "changed" not in line:
+                raise BrokenPort("it answers what was not asked")
+            self._note(line)
+        return self._ends.pop(what)
+
+    def _note(self, line: dict) -> None:
+        self.changed.append(line["changed"])
+        if line["changed"] in ("suspend", "resume"):
+            self._ends[line["changed"]] = line.get("refused", "")
 
     def _next(self, until: float, request: str) -> dict:
         while b"\n" not in self._read:

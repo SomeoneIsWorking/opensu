@@ -34,9 +34,10 @@ and starts its online games, however the port was installed. A port started with
    kept by the port, whose own mod menu keeps working: call `modsChanged()` when it changes something.
 
 8. A port that can write down where the game is, and start from it again, fills `suspend` and `resume` and sets `saves().suspend`
-   while that is possible. `suspend` writes to the port's own folder; close the port once `poll()` has returned. `resume` comes in the
-   first `poll()` of the next start. Then a suspended game takes no memory and outlives a restart of the machine. Without them
-   openSU does not offer to suspend the game.
+   while that is possible. Both only ask: do it when the game can, between two frames or once it is up. After `suspend`, write to the
+   port's own folder, call `suspendDone()`, then close the port. `resume` comes in the first `poll()` of the next start: go back there
+   and call `resumeDone()`. Give either a reason when it failed. Then a suspended game takes no memory and outlives a restart of the
+   machine. Without them openSU does not offer to suspend the game.
 
 The port stays the owner: `set` keeps the value where the port always keeps it, and the saves are the port's own files. An
 option's id stays the same between versions.

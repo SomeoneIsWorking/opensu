@@ -137,9 +137,10 @@ struct Port {
     std::function<void()> save{};
     std::function<void()> load{};
     std::function<void()> undoLoad{};
-    /// A port that can suspend itself fills both. `suspend` writes where the game is to the port's
-    /// own folder; the port then closes by itself, once `poll` has returned. `resume` goes back
-    /// there; it comes in the first `poll`, before the first frame.
+    /// A port that can suspend itself fills both. They only ask, and may throw `Refused`; the port
+    /// does it when its game can, and calls `suspendDone` or `resumeDone`. `suspend` asks to write
+    /// where the game is to the port's own folder and to close, `resume` to go back there; that one
+    /// comes in the first `poll`, before the first frame.
     std::function<void()> suspend{};
     std::function<void()> resume{};
     /// A port with online play fills these four. `host` and `join` go into the online game with no
@@ -186,11 +187,18 @@ class Link {
     void onlineChanged();
     /// The port's own mod menu changed something.
     void modsChanged();
+    /// The end of a `suspend`: where the game is lies on disk, and the port closes now. With
+    /// `refused`, why it could not, for the player, and the game goes on.
+    void suspendDone(const std::string& refused = {});
+    /// The end of a `resume`: the game goes on from there. With `refused`, why it could not, for
+    /// the player; it stays suspended for its next start. So does one that tells neither.
+    void resumeDone(const std::string& refused = {});
 
   private:
     class Wire;
 
     void changed(const char* what);
+    void ended(const char* what, const std::string& refused);
 
     Port port_;
     std::unique_ptr<Wire> wire_;

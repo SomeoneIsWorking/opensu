@@ -94,8 +94,13 @@ def main() -> None:
             line.sendall(b'{"changed": "saves"}\n')
             said = {"id": asked["id"], **answer(fault, kept, asked)}
             line.sendall(json.dumps(said).encode() + b"\n")
-            if asked["request"] == "suspend" and fault != "stays-open":
-                return
+            if "start" in asked.get("params", {}) and fault != "never-tells":
+                line.sendall(b'{"changed": "resume"}\n')
+            if asked["request"] == "suspend":
+                refused = b', "refused": "The disk is full."' if fault == "disk-full" else b""
+                line.sendall(b'{"changed": "suspend"' + refused + b"}\n")
+                if fault != "stays-open":
+                    return
     if fault != "leaves":
         time.sleep(30)
 

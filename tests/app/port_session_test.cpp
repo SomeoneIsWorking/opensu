@@ -118,9 +118,11 @@ void aPortThatSuspendedItselfGoesOn(const fs::path& dir) {
     expect(later.ports.suspendedAt(later.game).has_value(),
            "another run of " OPENSU_DISPLAY_NAME " still knows");
     later.start();
-    later.ports.service();
-    expect(!later.ports.suspendedAt(later.game) && later.said.empty() &&
-               !fs::exists(later.data / "suspended.json"),
+    waitUntil("it tells that it went on", [&] {
+        later.ports.service();
+        return !later.ports.suspendedAt(later.game);
+    });
+    expect(later.said.empty() && !fs::exists(later.data / "suspended.json"),
            "its next start goes on from there, once");
     later.close();
 }
@@ -142,6 +144,26 @@ void aPortThatCannotGoOnSaysWhy(const fs::path& dir) {
            "it starts as always, says why, and the player decides on Start fresh");
     rig.ports.startFresh(rig.game);
     expect(!rig.ports.suspendedAt(rig.game), "which forgets it");
+}
+
+void aResumeThatFailsLateLeavesItSuspended(const fs::path& dir) {
+    Rig rig{dir};
+    rig.start();
+    rig.ports.act(rig.game, app::PortSession::Act::Suspend);
+    waitUntil("it is suspended", [&] {
+        rig.ports.service();
+        return rig.ports.suspendedAt(rig.game).has_value();
+    });
+    rig.close();
+    const auto when = rig.ports.suspendedAt(rig.game);
+    std::ofstream{rig.data / "suspended.json"} << R"({"place": "nowhere"})";
+    rig.start();
+    waitUntil("the player reads why", [&] {
+        rig.ports.service();
+        return rig.said == std::vector<std::string>{"The suspended game cannot be read."};
+    });
+    rig.ports.service();
+    expect(rig.ports.suspendedAt(rig.game) == when, "and the game is still suspended, as before");
 }
 
 void modsAreTurnedAndOrdered(const fs::path& dir) {
@@ -447,6 +469,7 @@ int main() try {
     aPortThatSuspendedItselfGoesOn(suspended.path());
     const test::ScratchDir lost{OPENSU_TEST_SCRATCH, "port_lost"};
     aPortThatCannotGoOnSaysWhy(lost.path());
+    aResumeThatFailsLateLeavesItSuspended(lost.path());
     const test::ScratchDir mods{OPENSU_TEST_SCRATCH, "port_mods"};
     modsAreTurnedAndOrdered(mods.path());
     const test::ScratchDir saves{OPENSU_TEST_SCRATCH, "port_saves"};

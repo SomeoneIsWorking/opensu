@@ -127,9 +127,12 @@ def _check_suspend(start: Start, report: Report) -> None:
     saves = port.result("saves")
     _need(saves.get("suspend"), f"it cannot suspend itself now: {saves.get('reason', 'no reason')}")
     port.result("suspend")
+    refused = port.told("suspend")
+    _need(not refused, f"it does not suspend itself: {refused}")
     port.ends()
     resumed = start([], True)
-    _need("refused" not in resumed.hello, f"it does not go on: {resumed.hello.get('refused')}")
+    refused = resumed.hello.get("refused") or resumed.told("resume")
+    _need(not refused, f"it does not go on: {refused}")
     resumed.close()
     report("it suspends itself, closes and goes on at its next start")
 

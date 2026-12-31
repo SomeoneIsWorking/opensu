@@ -108,18 +108,36 @@ class Game {
         place_ = std::exchange(before_, std::nullopt).value_or(place_);
     }
 
-    /// Writes the place down, and has the port close.
     void suspend() {
-        write("suspended.json", {{"place", place_}});
-        closes_ = true;
+        suspends_ = true;
+    }
+    /// Writes the place down between two frames, and has the port close; whether it was asked to.
+    bool suspendIfAsked() {
+        if (std::exchange(suspends_, false)) {
+            write("suspended.json", {{"place", place_}});
+            closes_ = true;
+        }
+        return closes_;
     }
     void resume() {
         const nlohmann::json kept = read("suspended.json");
         if (!kept.contains("place")) {
             throw Refused{"There is nothing to resume."};
         }
+        resumes_ = true;
+    }
+    /// Goes back there, if asked to; what came of it: why not, or empty when it did.
+    std::optional<std::string> resumeIfAsked() {
+        if (!std::exchange(resumes_, false)) {
+            return std::nullopt;
+        }
+        const nlohmann::json kept = read("suspended.json");
+        if (!kept["place"].is_number()) {
+            return "The suspended game cannot be read.";
+        }
         place_ = kept.value("place", place_);
         std::filesystem::remove(folder_ / "suspended.json");
+        return "";
     }
     [[nodiscard]] bool closes() const {
         return closes_;
@@ -252,6 +270,8 @@ class Game {
     /// What `detail_` was at the start, which is what shows until the next one.
     bool drawsFrame_{false};
     double place_{0};
+    bool suspends_{false};
+    bool resumes_{false};
     bool closes_{false};
     std::optional<double> before_;
     static constexpr std::string_view invitation = "CROSSING-1";
@@ -335,6 +355,13 @@ Port portOf(Game& game) {
 
 void playFrame(Game& game, Link& link) {
     link.poll();
+    if (const std::optional<std::string> refused = game.resumeIfAsked()) {
+        link.resumeDone(*refused);
+    }
+    if (game.suspendIfAsked()) {
+        link.suspendDone();
+        return;
+    }
     if (game.step()) {
         link.onlineChanged();
     }

@@ -67,6 +67,15 @@
           "type": "object",
           "required": ["changed"],
           "properties": { "changed": { "enum": ["options", "saves", "online", "mods"] } }
+        },
+        {
+          "description": "The end of a `suspend`, after which the port closes by itself, or of a `start` with `resume`. With `refused` it could not: the game goes on, or stays suspended for its next start.",
+          "type": "object",
+          "required": ["changed"],
+          "properties": {
+            "changed": { "enum": ["suspend", "resume"] },
+            "refused": { "description": "Shown to the player.", "type": "string", "minLength": 1 }
+          }
         }
       ]
     },
@@ -207,7 +216,7 @@
       "save": { "description": "What can be done after it.", "$ref": "#/$defs/saves" },
       "load": { "$ref": "#/$defs/saves" },
       "undo_load": { "$ref": "#/$defs/saves" },
-      "suspend": { "description": "The port wrote where the game is to its own folder. It closes by itself after this answer, and the next `hello` may have the `start` `resume`.", "$ref": "#/$defs/saves" },
+      "suspend": { "description": "The port will write where the game is to its own folder, and tells the end of it in a `changed` line. The next `hello` may then have the `start` `resume`.", "$ref": "#/$defs/saves" },
       "online": { "description": "A port without online play answers `unknown_request`, here and to the next three.", "$ref": "#/$defs/online" },
       "host": { "$ref": "#/$defs/online" },
       "join": { "$ref": "#/$defs/online" },

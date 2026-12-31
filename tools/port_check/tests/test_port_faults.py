@@ -46,6 +46,8 @@ def test_a_sound_port_passes(tmp_path: Path) -> None:
         ("no-reason", "without a reason"),
         ("stays-open", "after it suspended"),
         ("starts-over", "does not go on"),
+        ("never-tells", "the end of resume"),
+        ("disk-full", "The disk is full."),
     ],
 )
 def test_a_fault_is_found(

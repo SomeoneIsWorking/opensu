@@ -31,6 +31,8 @@ class PortLink {
         Saves saves;
         /// Why it did not start where it was asked to; empty when it did.
         std::string startRefused{};
+        /// It went back to where it had suspended itself.
+        bool resumed{false};
         /// Nothing for a port without online play.
         std::optional<Online> online;
         /// What a friend may be given while there is a code.

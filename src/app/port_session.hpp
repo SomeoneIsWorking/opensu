@@ -115,8 +115,10 @@ class PortSession {
         std::optional<std::vector<port::Change>> waiting;
         port::ModChanges modsWaiting{};
         std::string title;
-        /// It was started to go on from where it suspended itself.
+        /// It was started to go on from where it suspended itself, and has not told that it does.
         bool resumes{false};
+        /// When one asked to suspend itself should have told how that ended.
+        std::optional<std::chrono::steady_clock::time_point> suspendBy{};
         /// When one that suspended itself should have closed.
         std::optional<std::chrono::steady_clock::time_point> closeBy{};
         /// When a port started into an online game should have connected; nothing once it did.

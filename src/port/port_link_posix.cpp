@@ -257,6 +257,12 @@ class PosixPortLink final : public PortLink {
             for (std::optional<json> line = next(); line; line = next()) {
                 noteChanged(*line);
             }
+            if (resumeEnd_) {
+                const std::lock_guard lock{mutex_};
+                state_->resumed = resumeEnd_->empty();
+                state_->startRefused = *resumeEnd_;
+                tell(Go{.way = Go::Way::Resume, .code = {}}, *std::exchange(resumeEnd_, {}));
+            }
             if (std::exchange(optionsChanged_, false)) {
                 show(readOptions(ask(stop, "options")));
             } else if (std::exchange(savesChanged_, false)) {
@@ -341,8 +347,7 @@ class PosixPortLink final : public PortLink {
                 }
                 show(readSaves(
                     ask(stop, requestOf(std::get<Act>(asked)), json::object(), &asked, &inTime)));
-                // A port that suspends itself late closes all the same.
-                return inTime || std::get<Act>(asked) == Act::Suspend;
+                return inTime;
             } catch (const Refused& why) {
                 refused = why.what();
                 savesChanged_ = savesChanged_ || std::holds_alternative<Act>(asked);
@@ -359,6 +364,10 @@ class PosixPortLink final : public PortLink {
     /// Under `mutex_`.
     void tell(const Request& asked, std::string refused) {
         const auto* act = std::get_if<Act>(&asked);
+        if (act != nullptr && *act == Act::Suspend && refused.empty()) {
+            // The port tells the end of it.
+            return;
+        }
         if (act != nullptr || !refused.empty()) {
             outcomes_.push_back({.act = act == nullptr ? std::nullopt : std::optional{*act},
                                  .refused = std::move(refused)});
@@ -437,6 +446,13 @@ class PosixPortLink final : public PortLink {
         savesChanged_ = savesChanged_ || line.at("changed") == "saves";
         onlineChanged_ = onlineChanged_ || line.at("changed") == "online";
         modsChanged_ = modsChanged_ || line.at("changed") == "mods";
+        if (line.at("changed") == "suspend") {
+            const std::lock_guard lock{mutex_};
+            outcomes_.push_back({.act = Act::Suspend, .refused = readStartRefusal(line)});
+        }
+        if (line.at("changed") == "resume") {
+            resumeEnd_ = readStartRefusal(line);
+        }
         return true;
     }
 
@@ -500,6 +516,8 @@ class PosixPortLink final : public PortLink {
     bool optionsChanged_{false};
     bool savesChanged_{false};
     bool onlineChanged_{false};
+    /// Why its resume failed, empty when it did not; nothing until it ends.
+    std::optional<std::string> resumeEnd_;
     bool modsChanged_{false};
 
     mutable std::mutex mutex_;
