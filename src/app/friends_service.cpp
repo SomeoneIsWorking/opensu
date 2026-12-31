@@ -73,10 +73,15 @@ void FriendsService::ask(Question question, const std::vector<std::string>& word
 }
 
 void FriendsService::keep(const std::string& showing) {
+    kept_ = true;
     endsAt_.reset();
-    if (session_) {
-        return;
+    if (!session_) {
+        start(showing);
     }
+}
+
+void FriendsService::start(const std::string& showing) {
+    retryAt_.reset();
     session_ = std::make_unique<FumaroleSession>(
         program_, std::vector<std::string>{"friends", "session", "--as",
                                            std::string{friends::showingOf(showing)}});
@@ -84,16 +89,36 @@ void FriendsService::keep(const std::string& showing) {
         state = State{.asking = true};
     });
     ask({.asked = Asked::List}, {"list"});
+    ask({.asked = Asked::Unread}, {"unread"});
 }
 
 void FriendsService::leave(Clock::time_point now) {
-    if (session_ && !endsAt_) {
+    kept_ = false;
+    if (session_ && !stays_ && !endsAt_) {
         endsAt_ = now + lingers;
     }
 }
 
+void FriendsService::stay(bool stays, const std::string& showing, Clock::time_point now) {
+    if (stays != std::exchange(stays_, stays)) {
+        refused_ = false;
+        retryIn_ = retryFirst;
+        retryAt_.reset();
+        endsAt_.reset();
+        if (!stays && !kept_) {
+            drop();
+            return;
+        }
+    }
+    if (stays_ && !session_ && !refused_ && (!retryAt_ || now >= *retryAt_)) {
+        start(showing);
+    }
+}
+
 void FriendsService::drop() {
+    refused_ = false;
     endsAt_.reset();
+    retryAt_.reset();
     waiting_.clear();
     if (session_) {
         session_->leave();
@@ -156,11 +181,16 @@ void FriendsService::settle(const std::string& id, std::uint64_t key) {
 
 void FriendsService::read(const std::string& id) {
     const auto& all = state_.get().conversations;
-    if (const auto with = all.find(id); with != all.end() && with->second.unread != 0) {
-        edit([&id](State& state) {
-            state.conversations[id].unread = 0;
-        });
+    const auto with = all.find(id);
+    if (!session_ || with == all.end() || with->second.unread == 0 ||
+        with->second.messages.empty()) {
+        return;
     }
+    ask({.asked = Asked::Read, .friendId = id},
+        {"read", id, std::to_string(with->second.messages.front().time)});
+    edit([&id](State& state) {
+        state.conversations[id].unread = 0;
+    });
 }
 
 void FriendsService::take(const Friend& who) {
@@ -201,8 +231,10 @@ void FriendsService::failed(const std::string& why) {
                 }
                 return;
             }
-            with.loading = false;
-            with.error = "Steam did not send the messages.";
+            if (question.asked == Asked::Messages) {
+                with.loading = false;
+                with.error = "Steam did not send the messages.";
+            }
         }
     });
 }
@@ -223,6 +255,7 @@ void FriendsService::hear(const std::string& line) {
             using Said = std::decay_t<decltype(said)>;
             if constexpr (std::is_same_v<Said, friends::Listed>) {
                 answered();
+                retryIn_ = retryFirst;
                 edit([&said](State& state) {
                     state.asking = false;
                     state.live = true;
@@ -238,8 +271,25 @@ void FriendsService::hear(const std::string& line) {
                     });
                     state.conversations.erase(said.id);
                 });
-            } else if constexpr (std::is_same_v<Said, friends::Shown>) {
+            } else if constexpr (std::is_same_v<Said, friends::Shown> ||
+                                 std::is_same_v<Said, friends::Read>) {
                 answered();
+            } else if constexpr (std::is_same_v<Said, friends::Unread>) {
+                answered();
+                edit([&said](State& state) {
+                    for (const friends::Unread::From& from : said.friends) {
+                        if (state.find(from.id) != nullptr) {
+                            state.conversations[from.id].unread = from.count;
+                        }
+                    }
+                });
+            } else if constexpr (std::is_same_v<Said, friends::Seen>) {
+                edit([&said](State& state) {
+                    if (const auto with = state.conversations.find(said.id);
+                        with != state.conversations.end()) {
+                        with->second.unread = 0;
+                    }
+                });
             } else if constexpr (std::is_same_v<Said, friends::Recent>) {
                 answered();
                 edit([&said](State& state) {
@@ -273,12 +323,22 @@ void FriendsService::hear(const std::string& line) {
         *event);
 }
 
-void FriendsService::ended(int status) {
+void FriendsService::ended(int status, Clock::time_point now) {
     lucent::info("friends", "fumarole's session ended with status {}", status);
     session_.reset();
     waiting_.clear();
     const bool wanted = !endsAt_;
     endsAt_.reset();
+    refused_ = status == library::fumarole::signInEndedStatus ||
+               status == library::fumarole::unknownCommandStatus;
+    if (status == library::fumarole::signInsRefusedStatus) {
+        // Each try while Steam refuses makes it refuse longer.
+        retryIn_ = retryMost;
+    }
+    if (stays_ && !refused_) {
+        retryAt_ = now + retryIn_;
+        retryIn_ = std::min(retryIn_ * 2, retryMost);
+    }
     state_.set(State{.error = wanted ? whyEnded(status, program_) : std::string{}});
 }
 
@@ -294,7 +354,7 @@ void FriendsService::service(Clock::time_point now) {
         hear(line);
     }
     if (const std::optional<int> status = session_->ended()) {
-        ended(*status);
+        ended(*status, now);
     } else if (endsAt_ && now >= *endsAt_) {
         drop();
     }

@@ -12,6 +12,8 @@
 #include "paint.hpp"
 
 #include "place_mark.hpp"
+#include "round_shape.hpp"
+#include "tile_painter.hpp"
 
 namespace opensu::ui {
 namespace {
@@ -40,6 +42,8 @@ void drawIcon(const tk::Painter& painter, ScreenImages& images, Icon icon, gpu2d
                          painter.fade(ink));
 }
 
+/// A picture's corner against its side.
+constexpr float pictureCorner = 0.16f;
 /// Initials against the mark's side.
 constexpr float letterShare = 0.6f;
 
@@ -127,6 +131,31 @@ tk::Mark iconMark(ScreenImages& images, Icon icon) {
                      ink);
         },
         static_cast<std::uint64_t>(icon)};
+}
+
+tk::Mark pictureMark(ScreenImages& images, std::filesystem::path file, Icon standIn) {
+    if (file.empty()) {
+        return iconMark(images, standIn);
+    }
+    images.want(file);
+    const std::uint64_t identity = std::hash<std::string>{}(file.string());
+    return tk::Mark{[&images, file = std::move(file),
+                     standIn](tk::Painter& painter, const gpu2d::Rect& box, gpu2d::Colour ink) {
+                        if (const gpu2d::Texture* picture = images.find(file)) {
+                            const RoundRect shape{Rect{box.x, box.y, box.width, box.height},
+                                                  box.width * pictureCorner};
+                            drawTextureRound(painter.canvas, shape, picture->view(),
+                                             coverSource(static_cast<float>(picture->width()),
+                                                         static_cast<float>(picture->height()),
+                                                         shape.rect),
+                                             painter.fade(gpu2d::Colour{255, 255, 255, 255}));
+                            return;
+                        }
+                        drawIcon(painter, images, standIn,
+                                 gpu2d::Point{box.x + box.width * 0.5f, box.y + box.height * 0.5f},
+                                 box.width, ink);
+                    },
+                    identity};
 }
 
 tk::Mark consoleMark(ScreenImages& images, std::string system) {

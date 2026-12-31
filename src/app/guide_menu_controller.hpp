@@ -28,6 +28,7 @@
 #include "host/session_mode.hpp"
 #include "lan/peer_book.hpp"
 #include "library/sections.hpp"
+#include "message_notices.hpp"
 #include "port/port_link.hpp"
 #include "retro_session.hpp"
 #include "stage_front.hpp"
@@ -70,6 +71,9 @@ struct GuideContext {
     std::vector<lan::Peer> invitable{};
     /// Who plays the game here: Players.
     std::vector<lan::Peer> guests{};
+    /// The friend's message that waits to be read, which the menu leads with, and their picture.
+    std::optional<MessageNotices::Newest> message{};
+    std::filesystem::path messagePicture{};
     /// The game was started for the one guest there is, and closes as it goes.
     bool closesWithGuest{false};
     /// The guest in the player's seat of the game here: Players leads with Continue here.
@@ -105,6 +109,9 @@ class GuideMenuController final : public ui::RowActions {
         /// The running game's mods (`ModsController`), and whether it takes any.
         Page mods;
         std::function<bool()> takesMods;
+        /// The conversation with a friend (`FriendsController`), and what marks it as read.
+        Page conversation;
+        std::function<void(const std::string& friendId)> markRead;
         /// Opens the search panel.
         std::function<void()> openSearch;
         /// Ends the running game, or remote play.
@@ -194,11 +201,12 @@ class GuideMenuController final : public ui::RowActions {
     [[nodiscard]] bool inGame() const noexcept {
         return context_.inGame;
     }
-    /// The running game's actions and the places, under their headings.
+    /// The waiting message, the running game's actions and the places, under their headings.
     [[nodiscard]] std::vector<ui::SettingsRow> places() const;
     /// The places under `group`.
     [[nodiscard]] std::vector<ui::SettingsRow> placesUnder(std::string_view group) const;
-    /// The row the menu opens on: the place shown, or the game's first.
+    /// The row the menu opens on: Answer while a message waits, the place shown, or the game's
+    /// first.
     [[nodiscard]] std::string firstFocus() const;
     /// Sleep, Restart, Shut down and the way out of openSU.
     [[nodiscard]] std::vector<ui::SettingsRow> power() const;

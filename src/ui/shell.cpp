@@ -145,7 +145,7 @@ void Shell::recolour() {
     mappingChrome_.setPalette(tinted_.palette);
     volumeOsdPainter_.setPalette(tinted_.palette);
     chordHintPainter_.setPalette(tinted_.palette);
-    unlockPainter_.setPalette(tinted_.palette);
+    noticePainter_.setPalette(tinted_.palette);
 }
 
 void Shell::tint() {
@@ -281,11 +281,11 @@ void Shell::tick(Clock::time_point now) {
     home().tick(now);
     tint();
     volumeOsd_.tick(now_);
-    unlocks_.tick(now_);
-    if (unlocks_.visible(now_)) {
-        unlockImages_.want(unlocks_.shown().picture);
+    notices_.tick(now_);
+    if (notices_.visible(now_)) {
+        noticeImages_.want(notices_.shown().picture);
     } else {
-        unlockImages_.clear();
+        noticeImages_.clear();
     }
     hud_.tick(now);
     if (std::string fault = scriptArt_.takeFault(); !fault.empty()) {
@@ -343,9 +343,9 @@ void Shell::drawVolume(Canvas& canvas, Point size) {
     }
 }
 
-void Shell::drawUnlock(Canvas& canvas, Point size) {
-    if (unlocks_.visible(now_)) {
-        unlockPainter_.paint(canvas, unlocks_.shown(), size, dp(), safe_, unlocks_.look(now_));
+void Shell::drawNotice(Canvas& canvas, Point size) {
+    if (notices_.visible(now_)) {
+        noticePainter_.paint(canvas, notices_.shown(), size, dp(), safe_, notices_.look(now_));
     }
 }
 
@@ -462,8 +462,8 @@ std::uint64_t Shell::chromePrint() const {
     out.add(pictureInFront_);
     out.add(volumeOsd_.visible(now_));
     out.add(chordHint_.visible(now_));
-    out.add(unlocks_.visible(now_));
-    if (volumeOsd_.visible(now_) || unlocks_.visible(now_) || chordHint_.visible(now_)) {
+    out.add(notices_.visible(now_));
+    if (volumeOsd_.visible(now_) || notices_.visible(now_) || chordHint_.visible(now_)) {
         out.add(now_);
     }
     hud_.print(out);
@@ -515,7 +515,7 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
         navigator.paintChrome(canvas, mappingChrome_);
         navigator.paintChrome(canvas, keyboardChrome_);
         drawVolume(canvas, size);
-        drawUnlock(canvas, size);
+        drawNotice(canvas, size);
         drawChordHint(canvas, size);
         navigator.paintChrome(canvas, edgeGuide_);
         hud_.drawToast(canvas, keyboardChrome_.top());
@@ -547,7 +547,7 @@ void Shell::draw(Canvas& canvas, const gpu2d::Surface& target) {
     navigator.paintChrome(canvas, mappingChrome_);
     navigator.paintChrome(canvas, keyboardChrome_);
     drawVolume(canvas, size);
-    drawUnlock(canvas, size);
+    drawNotice(canvas, size);
     drawChordHint(canvas, size);
     navigator.paintChrome(canvas, edgeGuide_);
     hud_.drawToast(canvas, toastFloor);

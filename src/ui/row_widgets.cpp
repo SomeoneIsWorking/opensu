@@ -172,6 +172,8 @@ void add(tk::Column& rows, const SettingsRow& row, RowActions& actions, ScreenIm
     }
     if (!row.console.empty()) {
         item->leading(consoleMark(*images, row.console));
+    } else if (!row.picture.empty()) {
+        item->leading(pictureMark(*images, row.picture, row.icon.value_or(Icon::Person)));
     } else if (row.icon) {
         item->leading(iconMark(*images, *row.icon));
     }

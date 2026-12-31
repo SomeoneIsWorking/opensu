@@ -1,6 +1,7 @@
 // friends_service — the one owner of `fumarole friends session`: the player's Steam friends as they
 // stand, kept current by what Steam says, and the conversations with them. The session is one Steam
-// sign-in, so it stays a while after the Friends screens closed.
+// sign-in, so it stays a while after the Friends screens closed, and as long as openSU runs while
+// messages are notified (`stay`): one that is lost then comes back by itself.
 #pragma once
 
 #include <chrono>
@@ -9,6 +10,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -26,6 +28,9 @@ class FriendsService {
 
     /// How long the session outlives the screens.
     static constexpr std::chrono::minutes lingers{10};
+    /// How soon a lost session that stays is tried again, doubled each time up to the most.
+    static constexpr std::chrono::seconds retryFirst{15};
+    static constexpr std::chrono::seconds retryMost{std::chrono::minutes{15}};
 
     /// A message on its way, or one Steam did not take.
     struct Outgoing {
@@ -43,7 +48,7 @@ class FriendsService {
         bool answered{false};
         /// What Steam has not taken yet, in the order it was written.
         std::vector<Outgoing> outgoing{};
-        /// Messages that came and were not looked at.
+        /// Messages read on none of the account's devices.
         std::size_t unread{0};
         /// Why the messages did not come; empty when they did.
         std::string error{};
@@ -74,6 +79,8 @@ class FriendsService {
     void keep(const std::string& showing);
     /// The screens closed.
     void leave(Clock::time_point now);
+    /// Whether the session stays without the screens, shown to friends as `showing`. Once a pass.
+    void stay(bool stays, const std::string& showing, Clock::time_point now);
     /// Ends the session at once: the account it is of changed.
     void drop();
     /// Changes how the player is shown to friends.
@@ -83,7 +90,8 @@ class FriendsService {
     void send(const std::string& id, const std::string& text);
     /// Sends one Steam did not take again, as the newest.
     void resend(const std::string& id, std::uint64_t key);
-    /// The conversation is on the screen.
+    /// The player has read the conversation: Steam and the account's other devices are told, once
+    /// the messages are here.
     void read(const std::string& id);
 
     [[nodiscard]] const observe::Observable<State>& state() const noexcept {
@@ -96,7 +104,7 @@ class FriendsService {
     [[nodiscard]] static bool before(const Friend& a, const Friend& b);
 
   private:
-    enum class Asked : std::uint8_t { List, Show, Messages, Send };
+    enum class Asked : std::uint8_t { List, Show, Messages, Send, Unread, Read };
     struct Question {
         Asked asked{};
         /// The friend it is about; empty for none.
@@ -113,7 +121,8 @@ class FriendsService {
     /// Takes `key` off what is on its way to a friend.
     void settle(const std::string& id, std::uint64_t key);
     void edit(const std::function<void(State&)>& change);
-    void ended(int status);
+    void ended(int status, Clock::time_point now);
+    void start(const std::string& showing);
 
     std::string program_;
     std::function<void(const Friend&, const std::string&)> came_;
@@ -123,7 +132,14 @@ class FriendsService {
     /// What the session has yet to answer, in order.
     std::deque<Question> waiting_;
     observe::Observable<State> state_;
+    /// The screens are open.
+    bool kept_{false};
+    bool stays_{false};
+    /// The sign-in ran out, or this fumarole knows no friends: no use trying again.
+    bool refused_{false};
     std::optional<Clock::time_point> endsAt_;
+    std::optional<Clock::time_point> retryAt_;
+    std::chrono::seconds retryIn_{retryFirst};
     std::uint64_t lastKey_{0};
 };
 

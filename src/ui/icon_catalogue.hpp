@@ -62,6 +62,7 @@ enum class Icon : std::uint8_t {
     Glass,
     Puzzle,
     Globe,
+    Bell,
     Person,
     Floppy,
     Info,

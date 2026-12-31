@@ -44,6 +44,7 @@
 #include "layered_settings.hpp"
 #include "library/library_query.hpp"
 #include "mapping_editor.hpp"
+#include "notification_settings.hpp"
 #include "observe/follows.hpp"
 #include "observe/observable.hpp"
 #include "online_play.hpp"
@@ -151,6 +152,7 @@ class SettingsController final : public ui::RowActions {
         SystemControls& system;
         /// Whether agents may use this device; null where none could (no control channel).
         AgentAccess* agents;
+        NotificationSettings& notifications;
         /// What Quick settings holds, which View on a row adds to or takes from.
         QuickLayoutEditor& quick;
         /// Which pages and rows show: those of the integrations in force.
@@ -175,9 +177,9 @@ class SettingsController final : public ui::RowActions {
           lan_{services.lan}, online_{services.online}, lanRoms_{services.lanRoms},
           lanProfiles_{services.lanProfiles}, saves_{services.saves}, profiles_{services.profiles},
           shelf_{services.shelf}, wiiRemotes_{services.wiiRemotes}, system_{services.system},
-          agents_{services.agents}, quick_{services.quick}, inForce_{services.inForce},
-          images_{services.images}, sounds_{sounds}, preferences_{preferences}, defaults_{defaults},
-          hooks_{std::move(hooks)} {
+          agents_{services.agents}, notifications_{services.notifications}, quick_{services.quick},
+          inForce_{services.inForce}, images_{services.images}, sounds_{sounds},
+          preferences_{preferences}, defaults_{defaults}, hooks_{std::move(hooks)} {
     }
 
     /// Where the category tabs' icons come from.
@@ -282,6 +284,8 @@ class SettingsController final : public ui::RowActions {
     /// Library › Import from a PC on your network: Settings › Network › LAN, with the page
     /// `LanRoms::entry` names over it when there is one.
     void openLanImport();
+    /// The Notifications page alone, over whatever shows.
+    void openNotifications();
     /// Where a Library tile's Configure leads: Steam's or Epic's or GOG's page by itself, LAN for
     /// another openSU, Library's game folders for the player's own games, a console's
     /// settings.
@@ -376,6 +380,7 @@ class SettingsController final : public ui::RowActions {
     WiiRemoteSettings& wiiRemotes_;
     SystemControls& system_;
     AgentAccess* agents_;
+    NotificationSettings& notifications_;
     QuickLayoutEditor& quick_;
     const IntegrationsInForce& inForce_;
     ui::ScreenImages& images_;

@@ -55,6 +55,11 @@ struct Rig {
                              [] {
                                  return false;
                              },
+                         .conversation = page("conversation"),
+                         .markRead =
+                             [this](const std::string& friendId) {
+                                 calls.push_back("read " + friendId);
+                             },
                          .openSearch =
                              [this] {
                                  calls.emplace_back("search");

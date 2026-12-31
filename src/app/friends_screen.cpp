@@ -200,6 +200,9 @@ std::unique_ptr<tk::Widget> FriendsScreen::build(const tk::Theme& theme) {
         addShowing(*frame.body);
     } else {
         addShowing(heading).fixWidth(showingDp);
+        heading.add<tk::Button>("friends/notifications", "Notifications", [this] {
+            controller_.openNotifications();
+        });
     }
     if (state.friends.empty()) {
         if (state.live) {
@@ -308,6 +311,7 @@ void FriendScreen::addPerson(tk::Column& column, const tk::Theme& theme, const F
         }
     };
     if (!who.playing) {
+        addSilence(column);
         return;
     }
     muted(words, who.doing);
@@ -322,6 +326,7 @@ void FriendScreen::addPerson(tk::Column& column, const tk::Theme& theme, const F
         muted(column, "The game isn't in your library, so you can't join.");
     }
     if (game == nullptr) {
+        addSilence(column);
         return;
     }
     tk::Row& buttons = column.add<tk::Row>();
@@ -338,6 +343,20 @@ void FriendScreen::addPerson(tk::Column& column, const tk::Theme& theme, const F
         controller_.openGame(who_);
     });
     buttons.add<tk::Spacer>();
+    addSilence(column);
+}
+
+void FriendScreen::addSilence(tk::Column& column) {
+    if (!controller_.notifies()) {
+        return;
+    }
+    const bool silenced = controller_.silenced(who_);
+    column.add<tk::Toggle>(
+        "friend/notify",
+        tk::Item::Text{"Notify me of messages", silenced ? "" : "New ones show in the corner"},
+        !silenced, [this, silenced](bool) {
+            controller_.silence(who_, !silenced);
+        });
 }
 
 bool FriendScreen::scrolledBack() const {

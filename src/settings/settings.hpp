@@ -29,6 +29,7 @@
 #include "library/sections.hpp"
 #include "library/version_defaults.hpp"
 #include "library/wine.hpp"
+#include "message_notices_choice.hpp"
 #include "night_light_choice.hpp"
 #include "save_share_kind.hpp"
 #include "sound_set.hpp"
@@ -179,6 +180,11 @@ struct Settings {
     /// How the player is shown to Steam friends while openSU asks Steam for them
     /// (`library::fumarole::friends::showings`); empty for its first, invisible.
     std::string friendsShownAs;
+    /// What a friend's new message shows, and whether nothing shows for now.
+    MessageNoticesChoice messageNotices{MessageNoticesChoice::Off};
+    bool doNotDisturb{false};
+    /// The friends whose messages are never notified, by Steam id.
+    std::vector<std::string> silencedFriends;
 
     /// How loud the interface's own sounds and menu music play, in percent; 0 is off.
     int interfaceVolume{maxInterfaceVolume};

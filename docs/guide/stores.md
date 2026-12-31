@@ -202,7 +202,13 @@ own friends list does this.
   the words Steam gives for it. A game already running does not hear a Join.
 - The page is a chat: the recent messages, the newest at the bottom, over the line to write on. Up on that line scrolls
   back; a message that comes then waits behind New messages. A message Steam did not take stays, with Try again. Nothing
-  of them is kept on disk. A message that comes while openSU follows the friends shows as a notice.
+  of them is kept on disk. What is
+  read here counts as read on the account's other devices, and the other way round.
+- Notifications, from the button on the screen or Settings › System › Notifications: a friend's new message shows in the
+  corner, over a game too, with its words or the name alone. Off until it is turned on; the account then stays signed in
+  while openSU runs. The Guide menu leads with the message until it is read: Answer opens the conversation over the game.
+  Do not disturb, in Quick settings too, shows nothing in the corner, and a friend's page silences that friend alone.
+  Nothing shows while a guest's stream has the screen.
 - Friends see you as: Invisible until another is picked, so opening the screen tells nobody anything. Online and Away
   hold while openSU follows the friends.
 

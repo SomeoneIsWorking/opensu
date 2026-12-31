@@ -22,7 +22,7 @@ namespace fs = std::filesystem;
 using opensu::app::AchievementBook;
 using opensu::app::AchievementSource;
 using opensu::app::AchievementWatch;
-using opensu::ui::Unlock;
+using opensu::ui::Notice;
 
 constexpr std::int64_t started = 1700000000;
 
@@ -90,12 +90,12 @@ int main() try {
     values(folder, 0b001, {started - 50});
 
     AchievementBook book{{folder}};
-    std::vector<Unlock> shown;
+    std::vector<Notice> shown;
     bool coming = true;
     AchievementWatch watch{book,
                            {.show =
-                                [&shown](Unlock unlock) {
-                                    shown.push_back(std::move(unlock));
+                                [&shown](Notice notice) {
+                                    shown.push_back(std::move(notice));
                                 },
                             .picture =
                                 [&coming](const std::string&) {
@@ -115,7 +115,7 @@ int main() try {
     coming = false;
     watch.service(AchievementSource{.app = 5}, started + 32);
     watch.service(AchievementSource{.app = 5}, started + 33);
-    expect(shown == std::vector{Unlock{.title = "Now", .text = {}, .picture = "here.jpg"}},
+    expect(shown.size() == 1 && shown.front().title == "Now" && shown.front().picture == "here.jpg",
            "the one unlocked now is told once, the one from elsewhere is not");
 
     watch.service({}, started + 40);

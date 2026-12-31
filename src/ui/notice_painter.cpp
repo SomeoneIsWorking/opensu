@@ -1,9 +1,10 @@
-#include "unlock_notice_painter.hpp"
+#include "notice_painter.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <string>
-#include <string_view>
+#include <vector>
 
 #include "gpu2d/ui/text_fit.hpp"
 
@@ -24,18 +25,34 @@ constexpr float titleSp = 18.0f;
 constexpr float textSp = 14.0f;
 /// The stand-in icon's side against the picture's.
 constexpr float iconShare = 0.6f;
-constexpr std::string_view heading = "Achievement unlocked";
+constexpr std::size_t textLines = 2;
 
 } // namespace
 
-void UnlockNoticePainter::paint(Canvas& canvas, const Unlock& unlock, Point size, float dp,
-                                const gpu2d::ui::Insets& safe, const PanelLook& look) const {
+void NoticePainter::paint(Canvas& canvas, const Notice& notice, Point size, float dp,
+                          const gpu2d::ui::Insets& safe, const PanelLook& look) const {
     const float unit = dp * look.scale;
     const float margin = marginDp * dp;
     const float padding = paddingDp * unit;
     const float picture = pictureDp * unit;
     const float width = std::min(widthDp * unit, size.x - safe.left - safe.right - margin * 2.0f);
-    const float height = picture + padding * 2.0f;
+    const float inset = padding + picture + gapDp * unit;
+    const float room = width - inset - padding;
+    const float head = headSp * unit;
+    const float title = titleSp * unit;
+    const float text = textSp * unit;
+    std::vector<std::string> lines = gpu2d::ui::wrapped(text_, notice.text, room, text);
+    if (lines.size() > textLines) {
+        // What is left goes in the last line, which is cut.
+        for (std::size_t i = textLines; i < lines.size(); ++i) {
+            lines[textLines - 1] += " " + lines[i];
+        }
+        lines.resize(textLines);
+        lines.back() = gpu2d::ui::fitted(text_, lines.back(), room, text);
+    }
+    const float tall = text_.lineHeight(head) + text_.lineHeight(title) +
+                       text_.lineHeight(text) * static_cast<float>(lines.size());
+    const float height = std::max(picture, tall) + padding * 2.0f;
     const Rect card{size.x - safe.right - margin - width, size.y - safe.bottom - margin - height,
                     width, height};
 
@@ -48,34 +65,28 @@ void UnlockNoticePainter::paint(Canvas& canvas, const Unlock& unlock, Point size
              [rim = withAlpha(inks_.rim, look.alpha)](Point, float) {
                  return rim;
              });
-    paintPicture(canvas, unlock,
-                 RoundRect{Rect{card.x + padding, card.y + padding, picture, picture},
-                           pictureCornerDp * unit},
-                 look.alpha);
+    paintPicture(
+        canvas, notice,
+        RoundRect{Rect{card.x + padding, card.centreY() - picture * 0.5f, picture, picture},
+                  pictureCornerDp * unit},
+        look.alpha);
 
-    const float left = card.x + padding + picture + gapDp * unit;
-    const float room = card.right() - padding - left;
-    const float head = headSp * unit;
-    const float title = titleSp * unit;
-    const float text = textSp * unit;
-    const bool told = !unlock.text.empty();
-    const float tall =
-        text_.lineHeight(head) + text_.lineHeight(title) + (told ? text_.lineHeight(text) : 0.0f);
+    const float left = card.x + inset;
     float top = card.centreY() - tall * 0.5f;
-    text_.draw(canvas, heading, Point{left, top}, head, withAlpha(inks_.accent, look.alpha));
+    text_.draw(canvas, notice.heading, Point{left, top}, head, withAlpha(inks_.accent, look.alpha));
     top += text_.lineHeight(head);
-    text_.draw(canvas, gpu2d::ui::fitted(text_, unlock.title, room, title), Point{left, top}, title,
+    text_.draw(canvas, gpu2d::ui::fitted(text_, notice.title, room, title), Point{left, top}, title,
                withAlpha(inks_.ink, look.alpha));
-    if (told) {
-        top += text_.lineHeight(title);
-        text_.draw(canvas, gpu2d::ui::fitted(text_, unlock.text, room, text), Point{left, top},
-                   text, withAlpha(inks_.inkSoft, look.alpha));
+    top += text_.lineHeight(title);
+    for (const std::string& line : lines) {
+        text_.draw(canvas, line, Point{left, top}, text, withAlpha(inks_.inkSoft, look.alpha));
+        top += text_.lineHeight(text);
     }
 }
 
-void UnlockNoticePainter::paintPicture(Canvas& canvas, const Unlock& unlock, const RoundRect& shape,
-                                       float alpha) const {
-    if (const gpu2d::Texture* texture = images_.find(unlock.picture)) {
+void NoticePainter::paintPicture(Canvas& canvas, const Notice& notice, const RoundRect& shape,
+                                 float alpha) const {
+    if (const gpu2d::Texture* texture = images_.find(notice.picture)) {
         drawTextureRound(canvas, shape, texture->view(),
                          coverSource(static_cast<float>(texture->width()),
                                      static_cast<float>(texture->height()), shape.rect),
@@ -87,7 +98,7 @@ void UnlockNoticePainter::paintPicture(Canvas& canvas, const Unlock& unlock, con
     });
     const float side = shape.rect.width * iconShare;
     if (const gpu2d::Texture* icon =
-            images_.icon(Icon::FolderTrophy, static_cast<int>(std::lround(side)))) {
+            images_.icon(notice.icon, static_cast<int>(std::lround(side)))) {
         canvas.image(icon->view(),
                      gpu2d::Rect{0.0f, 0.0f, static_cast<float>(icon->width()),
                                  static_cast<float>(icon->height())},

@@ -1,5 +1,7 @@
 // The friends session's owner, with a shell script for fumarole that answers as it does.
 #include "app/friends_service.hpp"
+#include "app/message_notices.hpp"
+#include "app/preferences.hpp"
 
 #include <chrono>
 #include <cstdio>
@@ -18,6 +20,7 @@ namespace {
 
 namespace fs = std::filesystem;
 using opensu::app::FriendsService;
+using Choice = opensu::settings::MessageNoticesChoice;
 
 int failures = 0;
 
@@ -42,6 +45,9 @@ while IFS= read -r line; do
     '["messages"'*) echo '{"event":"error","message":"Steam gave no messages"}';;
     '["send","3"'*) echo '{"event":"error","message":"no"}';;
     '["send"'*) echo '{"event":"sent","id":"2","mine":true,"time":9,"ordinal":0,"text":"hi"}';;
+    '["unread"]') echo '{"event":"unread","friends":[{"id":"3","count":2},{"id":"9","count":1}]}';;
+    '["read"'*) echo '{"event":"read"}'
+      [ -e "$here/lose" ] && rm "$here/lose" && exit 1;;
     '["show"'*) echo '{"event":"shown","as":"away"}';;
   esac
 done
@@ -50,6 +56,8 @@ done
 struct World {
     fs::path dir;
     std::vector<std::string> came;
+    /// Hears each message too.
+    std::function<void(const FriendsService::Friend&, const std::string&)> also;
     FriendsService service;
     FriendsService::Clock::time_point now{FriendsService::Clock::now()};
 
@@ -58,6 +66,9 @@ struct World {
           service{(dir / "fumarole").string(),
                   [this](const FriendsService::Friend& from, const std::string& text) {
                       came.push_back(from.name + ": " + text);
+                      if (also) {
+                          also(from, text);
+                      }
                   }} {
         fs::create_directories(dir);
         std::ofstream{dir / "fumarole"} << fumarole;
@@ -129,6 +140,11 @@ void aConversation(const fs::path& root) {
            "a failure is said where it belongs");
     world.service.read("2");
     expect(world.state().conversations.at("2").unread == 0, "read");
+    world.until(
+        [&world] {
+            return world.asked().back() == R"(["read","2","9"])";
+        },
+        "and the account's other devices are told up to which message");
 }
 
 void aMessageSteamDidNotTake(const fs::path& root) {
@@ -178,6 +194,144 @@ void theSessionStaysAWhile(const fs::path& root) {
     expect(starts == 1, "one sign-in");
 }
 
+void whatWaitsIsAskedOfSteam(const fs::path& root) {
+    World world{root, "unread"};
+    world.service.keep("");
+    world.until(
+        [&world] {
+            return world.state().conversations.contains("3");
+        },
+        "what was sent before is known");
+    expect(world.state().conversations.at("3").unread == 2 &&
+               !world.state().conversations.contains("9"),
+           "a friend's, and nobody else's");
+    world.service.read("3");
+    expect(world.state().conversations.at("3").unread == 2,
+           "messages that are not here yet are not read");
+}
+
+void aNotifyingSessionComesBack(const fs::path& root) {
+    World world{root, "again"};
+    std::ofstream{world.dir / "lose"} << "";
+    world.service.stay(true, "", world.now);
+    world.until(
+        [&world] {
+            return !world.came.empty();
+        },
+        "messages come with no screen open");
+    world.service.leave(world.now);
+    world.service.service(world.now + FriendsService::lingers);
+    expect(world.state().live, "closing the screens ends nothing");
+    world.service.read("2");
+    world.until(
+        [&world] {
+            return !world.state().live;
+        },
+        "the connection is lost");
+    world.service.stay(true, "", world.now);
+    expect(!world.state().asking, "it is not hammered");
+    world.service.stay(true, "", world.now + FriendsService::retryFirst);
+    world.until(
+        [&world] {
+            return world.state().live;
+        },
+        "and comes back by itself");
+    world.service.stay(false, "", world.now);
+    expect(!world.state().live && world.state().error.empty(), "turned off, it ends at once");
+}
+
+/// A friend's message as a card says it, read and told with `settings`; empty for no card.
+struct Told {
+    World world;
+    opensu::app::Preferences preferences;
+    bool watched{false};
+    std::vector<std::string> cards;
+    std::vector<std::string> dropped;
+    opensu::app::MessageNotices notices;
+
+    Told(const fs::path& root, const std::string& name, Choice choice)
+        : world{root, name}, preferences{opensu::settings::Store{root / name / "settings.json"},
+                                         [](const std::string&) {
+                                         }},
+          notices{preferences,
+                  world.service,
+                  {.show =
+                       [this](const opensu::ui::Notice& notice) {
+                           cards.push_back(notice.title + "|" + notice.text);
+                       },
+                   .drop =
+                       [this](const std::string& subject) {
+                           dropped.push_back(subject);
+                       },
+                   .reads =
+                       [](const std::string&) {
+                           return false;
+                       },
+                   .watched =
+                       [this] {
+                           return watched;
+                       },
+                   .picture =
+                       [](const std::string&) {
+                           return fs::path{};
+                       },
+                   .loading =
+                       [](const std::string&) {
+                           return false;
+                       }}} {
+        preferences.values().messageNotices = choice;
+        world.also = [this](const FriendsService::Friend& from, const std::string& text) {
+            notices.came(from, text);
+        };
+    }
+    void hear() {
+        world.service.stay(true, "", world.now);
+        world.until(
+            [this] {
+                return !world.came.empty();
+            },
+            "a message came");
+        notices.service();
+    }
+};
+
+void aMessageIsTold(const fs::path& root) {
+    Told text{root, "text", Choice::Text};
+    text.hear();
+    expect(text.cards == std::vector<std::string>{"Bo|hello"}, "who wrote, and what");
+    expect(text.notices.newest().has_value(), "it waits for the player");
+    text.world.service.read("2");
+    text.notices.service();
+    expect(!text.notices.newest() && text.dropped == std::vector<std::string>{"message/2"},
+           "once read, wherever, nothing waits");
+
+    Told name{root, "name", Choice::Name};
+    name.hear();
+    expect(name.cards == std::vector<std::string>{"Bo|"}, "a name alone when only that is wanted");
+
+    Told off{root, "off", Choice::Off};
+    off.hear();
+    expect(off.cards.empty() && !off.notices.newest(), "nothing when it is off");
+
+    Told quiet{root, "quiet", Choice::Text};
+    quiet.preferences.values().doNotDisturb = true;
+    quiet.hear();
+    expect(quiet.cards.empty() && quiet.notices.newest().has_value(),
+           "do not disturb shows nothing, and the message waits");
+
+    Told watched{root, "watched", Choice::Text};
+    watched.watched = true;
+    watched.hear();
+    expect(watched.cards.empty() && watched.notices.newest() &&
+               watched.notices.newest()->text.empty(),
+           "a guest watching sees neither card nor words");
+
+    Told silenced{root, "silenced", Choice::Text};
+    silenced.notices.silence("2", true);
+    silenced.hear();
+    expect(silenced.cards.empty() && !silenced.notices.newest(), "a silenced friend is not heard");
+}
+
 void aRefusalIsInThePlayersWords(const fs::path& root) {
     World world{root, "refused"};
     std::ofstream{world.dir / "refuse"} << "";
@@ -200,6 +354,9 @@ int main() try {
     aConversation(scratch.path());
     aMessageSteamDidNotTake(scratch.path());
     theSessionStaysAWhile(scratch.path());
+    whatWaitsIsAskedOfSteam(scratch.path());
+    aNotifyingSessionComesBack(scratch.path());
+    aMessageIsTold(scratch.path());
     aRefusalIsInThePlayersWords(scratch.path());
     return failures == 0 ? 0 : 1;
 } catch (...) {

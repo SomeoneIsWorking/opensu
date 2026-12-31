@@ -44,6 +44,9 @@ constexpr const char* interfaceVolumeKey = "interfaceVolume";
 /// The switch that was before the volume: off is read as 0.
 constexpr const char* uiSoundsKey = "uiSounds";
 constexpr const char* friendsShownAsKey = "friendsShownAs";
+constexpr const char* messageNoticesKey = "messageNotices";
+constexpr const char* doNotDisturbKey = "doNotDisturb";
+constexpr const char* silencedFriendsKey = "silencedFriends";
 constexpr const char* romFoldersKey = "romFolders";
 constexpr const char* findRomFoldersKey = "findRomFolders";
 constexpr const char* gameFoldersKey = "gameFolders";
@@ -796,6 +799,12 @@ Settings readDocument(const json& document, const std::string& file,
     read.integer(interfaceVolumeKey, 0, maxInterfaceVolume, settings.interfaceVolume,
                  "the interface sounds play in full");
     read.text(friendsShownAsKey, settings.friendsShownAs, "invisible to friends");
+    std::string messageNotices;
+    read.text(messageNoticesKey, messageNotices, "messages are not notified");
+    settings.messageNotices =
+        messageNoticesChoiceOf(messageNotices).value_or(MessageNoticesChoice::Off);
+    read.boolean(doNotDisturbKey, settings.doNotDisturb, "messages are notified");
+    read.texts(silencedFriendsKey, settings.silencedFriends, "no friend is silenced");
     read.boolean(embeddedRunnerKey, settings.embeddedRunner, "games keep their own window");
     read.texts(declinedLookPartsKey, settings.declinedLookParts,
                "a launch asks for a look's missing parts");
@@ -1074,6 +1083,9 @@ json documentOf(const Settings& settings) {
         {wifiPercentKey, settings.wifiPercent},
         {interfaceVolumeKey, settings.interfaceVolume},
         {friendsShownAsKey, settings.friendsShownAs},
+        {messageNoticesKey, std::string{key(settings.messageNotices)}},
+        {doNotDisturbKey, settings.doNotDisturb},
+        {silencedFriendsKey, settings.silencedFriends},
         {romFoldersKey, listOf(settings.romFolders)},
         {findRomFoldersKey, settings.findRomFolders},
         {gameFoldersKey, listOf(settings.gameFolders)},

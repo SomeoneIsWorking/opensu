@@ -12,7 +12,7 @@
 #include <vector>
 
 #include "achievement_book.hpp"
-#include "ui/unlock_notice.hpp"
+#include "ui/notice.hpp"
 
 namespace opensu::app {
 
@@ -20,7 +20,7 @@ class AchievementWatch {
   public:
     struct Hooks {
         /// Shows one over the game.
-        std::function<void(ui::Unlock unlock)> show;
+        std::function<void(ui::Notice notice)> show;
         /// The picture at an address as a file, empty until it is here; and whether it still comes.
         std::function<std::filesystem::path(const std::string& url)> picture;
         std::function<bool(const std::string& url)> loading;

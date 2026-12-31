@@ -60,6 +60,10 @@ class IconButton final : public gpu2d::ui::Button {
 /// mark's identity.
 [[nodiscard]] gpu2d::ui::Mark iconMark(ScreenImages& images, Icon icon);
 
+/// The picture `file` cut to a square, or `standIn` while there is none.
+[[nodiscard]] gpu2d::ui::Mark pictureMark(ScreenImages& images, std::filesystem::path file,
+                                          Icon standIn);
+
 /// The glyph of the console `system` the same way, or a gamepad where it has none.
 [[nodiscard]] gpu2d::ui::Mark consoleMark(ScreenImages& images, std::string system);
 

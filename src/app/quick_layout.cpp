@@ -6,6 +6,7 @@
 
 #include "device_pages.hpp"
 #include "filter_rows.hpp"
+#include "notification_settings.hpp"
 #include "shelf_options.hpp"
 
 namespace opensu::app {
@@ -105,6 +106,9 @@ QuickLayout QuickLayoutEditor::defaults() {
              QuickCategory{"Performance",
                            {{"power", "system.powerProfile", "Power profile"},
                             {"power", "system.keepAwake", "Keep awake"}}},
+             QuickCategory{"Notifications",
+                           {{std::string{NotificationSettings::pageId},
+                             std::string{NotificationSettings::quietId}, "Do not disturb"}}},
              QuickCategory{"Agents", {{"agents", "agents.access", "Agent access"}}},
              QuickCategory{"Wi-Fi", {wifiPin()}}, QuickCategory{"Bluetooth", {bluetoothPin()}},
              QuickCategory{"Player", {{"profiles", "profiles.playing", "Playing as"}}}}),

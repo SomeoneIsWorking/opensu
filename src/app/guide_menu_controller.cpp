@@ -20,6 +20,9 @@ using ui::RowKind;
 using ui::SettingsRow;
 
 constexpr const char* resumeId = "guide.resume";
+constexpr const char* messageId = "guide.message";
+constexpr const char* answerId = "guide.answer";
+constexpr const char* markReadId = "guide.markRead";
 constexpr const char* keyboardId = "guide.keyboard";
 constexpr const char* closeGameId = "guide.closeGame";
 constexpr const char* suspendGameId = "guide.suspendGame";
@@ -164,6 +167,19 @@ std::string GuideMenuController::title() const {
 
 std::vector<SettingsRow> GuideMenuController::places() const {
     std::vector<SettingsRow> rows;
+    if (context_.message) {
+        rows.push_back(ui::makeHeading("New message"));
+        SettingsRow said = ui::makeRow(messageId, RowKind::Info, context_.message->name,
+                                       context_.message->text, {});
+        said.icon = ui::Icon::Person;
+        said.picture = context_.messagePicture;
+        rows.push_back(std::move(said));
+        rows.push_back(ui::withIcon(ui::makePage(answerId, "Answer", {}, {}), ui::Icon::Pencil));
+        rows.push_back(ui::withIcon(action(markReadId, "Mark as read"), ui::Icon::Eye));
+        if (context_.inGame) {
+            rows.push_back(ui::makeHeading("Game"));
+        }
+    }
     if (context_.inGame) {
         rows.push_back(ui::withIcon(action(resumeId, "Resume"), ui::Icon::QuickPlay));
         if (context_.typesIntoGame) {
@@ -332,6 +348,9 @@ const ui::HomePlace* GuideMenuController::placeShown() const {
 }
 
 std::string GuideMenuController::firstFocus() const {
+    if (context_.message) {
+        return answerId;
+    }
     const ui::HomePlace* place = context_.inGame ? nullptr : placeShown();
     return place == nullptr ? std::string{} : rowOf(*place);
 }
@@ -465,7 +484,10 @@ void GuideMenuController::run(const std::string& id, int step) {
     if (step != 0) {
         return;
     }
-    if (id == resumeId) {
+    if (id == markReadId && context_.message) {
+        hooks_.markRead(context_.message->friendId);
+        context_.message.reset();
+    } else if (id == resumeId) {
         leave(hooks_.resume);
     } else if (id == keyboardId) {
         leave(hooks_.openKeyboard);
@@ -619,6 +641,8 @@ void GuideMenuController::openPage(const std::string& id) {
             std::make_unique<GuideListScreen>(*this, id, group->label, [this, under = group->id] {
                 return placesUnder(under);
             }));
+    } else if (id == answerId) {
+        show(hooks_.conversation);
     } else if (id == onlineId) {
         show(hooks_.online);
     } else if (id == modsId) {

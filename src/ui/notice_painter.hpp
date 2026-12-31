@@ -1,21 +1,21 @@
-// unlock_notice_painter — draws an unlocked achievement: a solid card at the bottom right with its
-// picture, "Achievement unlocked", its name and its text.
+// notice_painter — draws a notice: a solid card at the bottom right with its picture, what kind of
+// news it is, its title and up to two lines of its text.
 #pragma once
 
 #include "gpu2d/ui/layout.hpp"
 #include "gpu2d/ui/typesetter.hpp"
+#include "notice.hpp"
 #include "paint.hpp"
 #include "panel_fade.hpp"
 #include "panel_inks.hpp"
 #include "round_shape.hpp"
 #include "screen_images.hpp"
-#include "unlock_notice.hpp"
 
 namespace opensu::ui {
 
-class UnlockNoticePainter {
+class NoticePainter {
   public:
-    UnlockNoticePainter(ScreenImages& images, gpu2d::ui::Typesetter& text) noexcept
+    NoticePainter(ScreenImages& images, gpu2d::ui::Typesetter& text) noexcept
         : images_{images}, text_{text} {
     }
 
@@ -23,12 +23,12 @@ class UnlockNoticePainter {
     void setPalette(const theme::Palette& palette) noexcept {
         inks_ = panelInksOf(palette);
     }
-    /// Draws `unlock` in a frame of `size` at `dp` pixels per dp, off the device's `safe` edges.
-    void paint(Canvas& canvas, const Unlock& unlock, Point size, float dp,
+    /// Draws `notice` in a frame of `size` at `dp` pixels per dp, off the device's `safe` edges.
+    void paint(Canvas& canvas, const Notice& notice, Point size, float dp,
                const gpu2d::ui::Insets& safe, const PanelLook& look) const;
 
   private:
-    void paintPicture(Canvas& canvas, const Unlock& unlock, const RoundRect& shape,
+    void paintPicture(Canvas& canvas, const Notice& notice, const RoundRect& shape,
                       float alpha) const;
 
     ScreenImages& images_;

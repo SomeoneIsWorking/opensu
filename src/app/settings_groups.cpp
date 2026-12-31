@@ -12,6 +12,7 @@
 #include "emulator_settings.hpp"
 #include "lan_settings.hpp"
 #include "layer_settings.hpp"
+#include "notification_settings.hpp"
 #include "online_play.hpp"
 #include "plugin_settings.hpp"
 #include "profile_settings.hpp"
@@ -43,6 +44,7 @@ constexpr std::array runnerPages{
     GroupedPage{EmulatorSettings::categoryId, "What plays each console's games"}};
 constexpr std::array systemPages{
     GroupedPage{ProfileSettings::categoryId, "Who plays, and where saves are shared"},
+    GroupedPage{NotificationSettings::pageId, "Friends' new messages"},
     GroupedPage{PluginSettings::categoryId, "What is added to " OPENSU_DISPLAY_NAME},
     GroupedPage{BrowserShortcuts::categoryId, "Pages to open while playing"},
     GroupedPage{AgentAccess::pageId, "Whether agents may use this device"},

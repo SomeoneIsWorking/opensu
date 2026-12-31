@@ -67,6 +67,13 @@ void changesAndMessagesAreRead() {
     expect(read<friends::Sent>(R"({"event":"sent","id":"1","mine":true,"text":"x"})").has_value() &&
                read<friends::Shown>(R"({"event":"shown","as":"away"})").has_value(),
            "answers");
+    const auto unread =
+        read<friends::Unread>(R"({"event":"unread","friends":[{"id":"1","count":3}]})");
+    expect(unread && unread->friends == std::vector<friends::Unread::From>{{"1", 3}},
+           "what waits to be read");
+    const auto seen = read<friends::Seen>(R"({"event":"seen","id":"1"})");
+    expect(seen && seen->id == "1" && read<friends::Read>(R"({"event":"read"})").has_value(),
+           "what was read, here and elsewhere");
     expect(!friends::parseEvent("garbage") && !friends::parseEvent(R"({"event":"other"})"),
            "anything else is nothing");
 }

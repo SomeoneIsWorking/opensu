@@ -4,6 +4,7 @@
 #pragma once
 
 #include <array>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -76,12 +77,29 @@ struct Sent {
 struct Arrived {
     Message message;
 };
+/// The friends with messages the account read on no device.
+struct Unread {
+    struct From {
+        std::string id;
+        std::size_t count{0};
+
+        bool operator==(const From&) const = default;
+    };
+    std::vector<From> friends;
+};
+/// Steam and the account's other devices know what was read here.
+struct Read {};
+/// A friend's messages were read on another device.
+struct Seen {
+    std::string id;
+};
 /// A command failed.
 struct Error {
     std::string message;
 };
 
-using Event = std::variant<Listed, Changed, Gone, Shown, Recent, Sent, Arrived, Error>;
+using Event =
+    std::variant<Listed, Changed, Gone, Shown, Recent, Sent, Arrived, Unread, Read, Seen, Error>;
 
 /// What one line of the session says; nothing for a line that is none of its events.
 [[nodiscard]] std::optional<Event> parseEvent(std::string_view line);

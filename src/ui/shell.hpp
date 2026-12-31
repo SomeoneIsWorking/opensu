@@ -45,6 +45,8 @@
 #include "library/sections.hpp"
 #include "mapping_chrome.hpp"
 #include "mapping_page.hpp"
+#include "notice.hpp"
+#include "notice_painter.hpp"
 #include "observe/observable.hpp"
 #include "on_screen_keyboard.hpp"
 #include "paint.hpp"
@@ -56,8 +58,6 @@
 #include "theme/interface_theme.hpp"
 #include "top_bar_chrome.hpp"
 #include "touch_keyboard.hpp"
-#include "unlock_notice.hpp"
-#include "unlock_notice_painter.hpp"
 #include "vector_icon.hpp"
 #include "volume_osd.hpp"
 #include "volume_osd_painter.hpp"
@@ -155,13 +155,17 @@ class Shell {
     void showVolume(const VolumeLevel& level) {
         volumeOsd_.show(level, now_);
     }
-    /// Shows an unlocked achievement after those already up.
-    void showUnlock(Unlock unlock) {
-        unlocks_.add(std::move(unlock));
+    /// Shows `notice` after those already up.
+    void showNotice(Notice notice) {
+        notices_.add(std::move(notice));
     }
-    /// Whether an unlocked achievement is drawn or waits to be.
-    [[nodiscard]] bool unlockVisible() const noexcept {
-        return unlocks_.visible(now_);
+    /// Takes away what is shown or waiting about `subject`.
+    void dropNotice(std::string_view subject) {
+        notices_.drop(subject);
+    }
+    /// Whether a notice is drawn or waits to be.
+    [[nodiscard]] bool noticeVisible() const noexcept {
+        return notices_.visible(now_);
     }
     [[nodiscard]] const VolumeOsd& volumeOsd() const noexcept {
         return volumeOsd_;
@@ -447,8 +451,8 @@ class Shell {
     void frameGrid();
     /// The volume display, while shown or fading out, over the shell or a game.
     void drawVolume(Canvas& canvas, Point size);
-    /// The unlocked achievement.
-    void drawUnlock(Canvas& canvas, Point size);
+    /// The notice up.
+    void drawNotice(Canvas& canvas, Point size);
     /// The held modifier's chords, while shown or fading out.
     void drawChordHint(Canvas& canvas, Point size);
     /// A remote game's picture over black, whole and centred, and the pad's pointer over it.
@@ -480,15 +484,15 @@ class Shell {
     float displayDp_{1.0f};
     gpu2d::ui::Insets safe_;
     VolumeOsd volumeOsd_;
-    UnlockNotice unlocks_;
+    Notices notices_;
     ChordHint chordHint_;
     /// Before the screens, whose prompts give way to it.
     OnScreenKeyboard keyboard_;
     ConsoleArt consoleArt_{icons_, images_};
     TouchKeyboard touchKeyboard_;
     ScreenStack screens_{prompts_, text_, keyboard_, images_, icons_, consoleArt_};
-    /// The unlock notice's picture, which outlives the screens' over a game.
-    ScreenImages unlockImages_{images_, icons_};
+    /// The notice's picture, which outlives the screens' over a game.
+    ScreenImages noticeImages_{images_, icons_};
     MappingPage mapping_;
     ScriptArt scriptArt_;
     Hud hud_{prompts_, text_, icons_, scriptArt_};
@@ -513,7 +517,7 @@ class Shell {
 
     VolumeOsdPainter volumeOsdPainter_{text_};
     ChordHintPainter chordHintPainter_{prompts_, text_};
-    UnlockNoticePainter unlockPainter_{unlockImages_, text_};
+    NoticePainter noticePainter_{noticeImages_, text_};
     StreamMeterPainter streamMeterPainter_{text_};
     /// What the game's picture and what lies over it are drawn from.
     void printPicture(gpu2d::Fingerprint& out) const;

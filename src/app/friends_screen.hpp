@@ -58,6 +58,8 @@ class FriendScreen final : public gpu2d::ui::Screen {
     /// Who they are, what they play and the way in; `slim` over the conversation, not beside it.
     void addPerson(gpu2d::ui::Column& column, const gpu2d::ui::Theme& theme,
                    const FriendsController::Friend& who, bool slim);
+    /// Whether their messages are notified, where messages are at all.
+    void addSilence(gpu2d::ui::Column& column);
     void addChat(gpu2d::ui::Column& column, const gpu2d::ui::Theme& theme,
                  const FriendsController::Friend& who);
     void addMessages(gpu2d::ui::Column& content, const gpu2d::ui::Theme& theme,

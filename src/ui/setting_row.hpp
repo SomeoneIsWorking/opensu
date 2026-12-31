@@ -107,6 +107,8 @@ struct SettingsRow {
     std::optional<Icon> icon{};
     /// A console whose glyph is drawn there instead, by its system.
     std::string console{};
+    /// A picture drawn there instead, over the icon until it is loaded.
+    std::filesystem::path picture{};
     /// For an action that goes to a place: whether the player is there, which marks it. Its value
     /// is a fact about the place and no button.
     std::optional<bool> here{};

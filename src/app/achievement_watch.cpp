@@ -48,8 +48,10 @@ void AchievementWatch::service(std::optional<AchievementSource> playing, std::in
         if (picture.empty() && hooks_.loading(one.picture)) {
             return false;
         }
-        hooks_.show(
-            ui::Unlock{.title = one.title, .text = one.text, .picture = std::move(picture)});
+        hooks_.show(ui::Notice{.heading = "Achievement unlocked",
+                               .title = one.title,
+                               .text = one.text,
+                               .picture = std::move(picture)});
         return true;
     });
 }

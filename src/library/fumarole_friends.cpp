@@ -85,6 +85,18 @@ std::optional<Event> parseEvent(std::string_view text) {
     if (event == "message") {
         return Arrived{messageOf(line)};
     }
+    if (event == "unread") {
+        return Unread{listOf<Unread::From>(line, "friends", [](const json& entry) {
+            return Unread::From{textOf(entry, "id"),
+                                static_cast<std::size_t>(countOf(entry, "count"))};
+        })};
+    }
+    if (event == "read") {
+        return Read{};
+    }
+    if (event == "seen") {
+        return Seen{textOf(line, "id")};
+    }
     if (event == "error") {
         return Error{textOf(line, "message")};
     }

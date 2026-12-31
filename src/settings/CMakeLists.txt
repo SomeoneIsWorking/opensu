@@ -39,7 +39,7 @@ opensu_warnings(opensu_sound_set)
 opensu_shell_part()
 
 add_library(opensu_settings STATIC settings.cpp install_folders.cpp integrations.cpp mapping_store.cpp
-    emulator_pick_migration.cpp night_light_choice.cpp save_share_kind.cpp)
+    emulator_pick_migration.cpp night_light_choice.cpp message_notices_choice.cpp save_share_kind.cpp)
 add_library(opensu::settings ALIAS opensu_settings)
 target_link_libraries(opensu_settings PRIVATE nlohmann_json::nlohmann_json)
 target_include_directories(opensu_settings PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/..")

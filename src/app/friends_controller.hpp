@@ -16,6 +16,7 @@
 #include "audio/sdl_sound_player.hpp"
 #include "friends_service.hpp"
 #include "library/game.hpp"
+#include "message_notices.hpp"
 #include "ui/screen_stack.hpp"
 
 namespace opensu::app {
@@ -44,6 +45,11 @@ class FriendsController {
         std::function<void(std::uint32_t app)> openGame;
         /// Starts a game with the words that join a friend.
         std::function<void(const library::Game& game, const std::vector<std::string>& join)> join;
+        /// Whether the player sees the interface: what is on its screens counts as read.
+        std::function<bool()> seen;
+        MessageNotices& notices;
+        /// Opens Settings › Notifications.
+        std::function<void()> openNotifications;
     };
 
     /// How the game a friend plays can be entered from here.
@@ -78,11 +84,20 @@ class FriendsController {
         return revision_ + parts_.pictures.arrivals();
     }
     [[nodiscard]] std::filesystem::path picture(const Friend& who) const;
+    [[nodiscard]] std::filesystem::path pictureOf(const std::string& id) const;
     [[nodiscard]] std::string showing() const;
     void showAs(const std::string& key);
     /// Asks Steam again after a failure.
     void retry();
     void openFriend(const std::string& id);
+    /// Opens a friend's page alone, over whatever is open.
+    void answer(const std::string& id);
+    void markRead(const std::string& id);
+    /// Whether messages are notified, and whether this friend's are.
+    [[nodiscard]] bool notifies() const;
+    [[nodiscard]] bool silenced(const std::string& id) const;
+    void silence(const std::string& id, bool silenced);
+    void openNotifications();
     [[nodiscard]] Way wayInto(const Friend& who) const;
     /// The library's game a friend plays; null for none.
     [[nodiscard]] const library::Game* gameOf(const Friend& who) const;

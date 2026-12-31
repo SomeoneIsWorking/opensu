@@ -13,7 +13,8 @@ namespace {
 namespace friends = library::fumarole::friends;
 
 bool ours(const gpu2d::ui::Screen* screen) {
-    return dynamic_cast<const FriendsScreen*>(screen) != nullptr;
+    return dynamic_cast<const FriendsScreen*>(screen) != nullptr ||
+           dynamic_cast<const FriendScreen*>(screen) != nullptr;
 }
 
 } // namespace
@@ -73,17 +74,24 @@ void FriendsController::service() {
     }
     const gpu2d::ui::Screen* top = parts_.navigator.top();
     if (const auto* page = dynamic_cast<const FriendScreen*>(top)) {
-        parts_.service.read(page->who());
+        if (parts_.seen()) {
+            parts_.service.read(page->who());
+        }
     }
     if (focusFirst_ && state().live) {
         focusFirst_ =
-            ours(top) && !state().friends.empty() &&
+            dynamic_cast<const FriendsScreen*>(top) != nullptr && !state().friends.empty() &&
             !parts_.navigator.focus(std::string{friendCardPrefix} + state().friends.front().id);
     }
 }
 
 std::filesystem::path FriendsController::picture(const Friend& who) const {
     return who.avatar.empty() ? std::filesystem::path{} : parts_.pictures.want(who.avatar);
+}
+
+std::filesystem::path FriendsController::pictureOf(const std::string& id) const {
+    const Friend* who = state().find(id);
+    return who == nullptr ? std::filesystem::path{} : picture(*who);
 }
 
 std::string FriendsController::showing() const {
@@ -114,6 +122,37 @@ void FriendsController::openFriend(const std::string& id) {
         parts_.service.load(id);
     }
     parts_.navigator.push(std::make_unique<FriendScreen>(*this, parts_.chrome, parts_.images, id));
+}
+
+void FriendsController::answer(const std::string& id) {
+    if (state().find(id) == nullptr) {
+        return;
+    }
+    parts_.sounds.play(audio::Effect::Open);
+    open_ = true;
+    parts_.service.keep(showing());
+    openFriend(id);
+}
+
+void FriendsController::markRead(const std::string& id) {
+    parts_.service.read(id);
+}
+
+bool FriendsController::notifies() const {
+    return parts_.notices.on();
+}
+
+bool FriendsController::silenced(const std::string& id) const {
+    return parts_.notices.silenced(id);
+}
+
+void FriendsController::silence(const std::string& id, bool silenced) {
+    parts_.notices.silence(id, silenced);
+    ++revision_;
+}
+
+void FriendsController::openNotifications() {
+    parts_.openNotifications();
 }
 
 const library::Game* FriendsController::gameOf(const Friend& who) const {

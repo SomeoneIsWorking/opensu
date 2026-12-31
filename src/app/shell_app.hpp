@@ -148,10 +148,12 @@
 #include "machine_status.hpp"
 #include "mapping_editor.hpp"
 #include "menu_music.hpp"
+#include "message_notices.hpp"
 #include "mods_controller.hpp"
 #include "mouse_mode.hpp"
 #include "netplay_run.hpp"
 #include "night_light.hpp"
+#include "notification_settings.hpp"
 #include "now_playing_controller.hpp"
 #include "observe/observable.hpp"
 #include "offer_claim.hpp"
@@ -442,6 +444,10 @@ class ShellApp final {
     bool launchWithSaves(const library::Game& game, LaunchRequest request);
     /// The Steam apps installed here through fumarole.
     [[nodiscard]] std::vector<std::uint32_t> fumaroleApps() const;
+    /// Whether Steam is used through fumarole, which has the player's friends.
+    [[nodiscard]] bool throughFumarole() const;
+    /// Whether somebody can see what the interface shows.
+    [[nodiscard]] bool seesInterface() const;
     /// The installed game here with this id.
     [[nodiscard]] std::optional<library::Game> localGame(const std::string& id) const;
     /// Starts `game` now as `request` asks with `saves` as its save folder; false when it was
@@ -2815,6 +2821,7 @@ class ShellApp final {
                                      wiiRemoteSettings_,
                                      systemControls_,
                                      settings_.controlChannel ? &agentAccess_ : nullptr,
+                                     notificationSettings_,
                                      quickLayout_,
                                      integrations_,
                                      shell_.screens().images()},
@@ -3026,6 +3033,9 @@ class ShellApp final {
                         rootHelperInstall_->begin();
                     }
                 }}};
+    NotificationSettings notificationSettings_{preferences_, [this] {
+                                                   return throughFumarole();
+                                               }};
     /// Whether agents may use this device.
     AgentAccess agentAccess_{
         preferences_, host_.rootHelper.get(),
@@ -3361,6 +3371,11 @@ class ShellApp final {
                     std::vector<ui::HomePlace> places =
                         ui::homePlaces(homeShelf_.tabs(), folders, shell_.home().listsFolders());
                     std::string place = ui::homePlaceShown(places, browser_.tab(), folders);
+                    std::optional<MessageNotices::Newest> message = messageNotices_.newest();
+                    std::filesystem::path messagePicture;
+                    if (message) {
+                        messagePicture = friends_.pictureOf(message->friendId);
+                    }
                     return GuideContext{
                         .inGame = inGame,
                         .backLeaves = window_->television() &&
@@ -3382,6 +3397,8 @@ class ShellApp final {
                         .invitable = here ? remotePlay_.notGuests(lan_.announced())
                                           : std::vector<lan::Peer>{},
                         .guests = here ? remotePlay_.guests() : std::vector<lan::Peer>{},
+                        .message = std::move(message),
+                        .messagePicture = std::move(messagePicture),
                         .closesWithGuest = here && remotePlay_.closesWithGuest(),
                         .seatThere = here ? remotePlay_.seatThere() : std::nullopt,
                         .windows = here ? stageFront_->windows() : std::vector<StageWindow>{},
@@ -3464,6 +3481,24 @@ class ShellApp final {
                 [this] {
                     return shell_.inGame() && !remotePlay_.streaming() &&
                            ModsController::offers(gamePlaying());
+                },
+            .conversation = {.isOpen =
+                                 [this] {
+                                     return friends_.isOpen();
+                                 },
+                             .open =
+                                 [this] {
+                                     if (const auto waits = messageNotices_.newest()) {
+                                         friends_.answer(waits->friendId);
+                                     }
+                                 },
+                             .close =
+                                 [this] {
+                                     friends_.close();
+                                 }},
+            .markRead =
+                [this](const std::string& friendId) {
+                    friends_.markRead(friendId);
                 },
             .openSearch =
                 [this] {
@@ -3736,9 +3771,9 @@ class ShellApp final {
     AchievementWatch achievementWatch_{
         achievementBook_,
         AchievementWatch::Hooks{.show =
-                                    [this](ui::Unlock unlock) {
+                                    [this](ui::Notice unlock) {
                                         lucent::info("achievements", "unlocked: {}", unlock.title);
-                                        shell_.showUnlock(std::move(unlock));
+                                        shell_.showNotice(std::move(unlock));
                                     },
                                 .picture =
                                     [this](const std::string& url) {
@@ -3810,10 +3845,34 @@ class ShellApp final {
     FriendsService friendsService_{
         library::fumarole::Installs::find(environment_).program.string(),
         [this](const FriendsService::Friend& from, const std::string& text) {
-            if (!friends_.shows(from.id)) {
-                shell_.setToast(from.name + ": " + text, false);
-            }
+            messageNotices_.came(from, text);
         }};
+    MessageNotices messageNotices_{
+        preferences_, friendsService_,
+        MessageNotices::Hooks{.show =
+                                  [this](ui::Notice notice) {
+                                      shell_.showNotice(std::move(notice));
+                                  },
+                              .drop =
+                                  [this](const std::string& subject) {
+                                      shell_.dropNotice(subject);
+                                  },
+                              .reads =
+                                  [this](const std::string& id) {
+                                      return seesInterface() && friends_.shows(id);
+                                  },
+                              .watched =
+                                  [this] {
+                                      return !remotePlay_.guests().empty();
+                                  },
+                              .picture =
+                                  [this](const std::string& url) {
+                                      return webPictures_.want(url);
+                                  },
+                              .loading =
+                                  [this](const std::string& url) {
+                                      return webPictures_.loading(url);
+                                  }}};
     FriendsController friends_{FriendsController::Parts{
         .navigator = shell_.screens().navigator(),
         .chrome = shell_.screens().chrome(),
@@ -3847,6 +3906,15 @@ class ShellApp final {
                 }
                 static_cast<void>(launch(
                     game, LaunchRequest{.profile = profiles_.book().active().id, .join = join}));
+            },
+        .seen =
+            [this] {
+                return seesInterface();
+            },
+        .notices = messageNotices_,
+        .openNotifications =
+            [this] {
+                settingsScreen_.openNotifications();
             }}};
     WorkshopRefresh workshopRefresh_{workshopService_, environment_.fumaroleDataDir, [this] {
                                          return fumaroleApps();

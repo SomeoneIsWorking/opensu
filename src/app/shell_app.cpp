@@ -1853,6 +1853,14 @@ bool ShellApp::launchWithSaves(const library::Game& game, LaunchRequest request)
     return startLaunch(game, std::move(request), saves);
 }
 
+bool ShellApp::throughFumarole() const {
+    return integrations_.current().steam == settings::SteamUse::Fumarole;
+}
+
+bool ShellApp::seesInterface() const {
+    return !window_->inBackground() && !screenOff_.off() && !rest_.resting();
+}
+
 std::vector<std::uint32_t> ShellApp::fumaroleApps() const {
     std::vector<std::uint32_t> apps;
     for (const library::Game& game : library_.games()) {
@@ -2648,7 +2656,7 @@ void ShellApp::syncOverlay() {
     const bool interactive = shell_.libraryOverGame() || shell_.screens().navigator().active() ||
                              (shell_.keyboard().isOpen() && !typing) ||
                              shell_.mappingPage().isOpen();
-    const bool passive = fingers || shell_.chordHintVisible() || shell_.unlockVisible() ||
+    const bool passive = fingers || shell_.chordHintVisible() || shell_.noticeVisible() ||
                          shell_.edgeGuide().visible() ||
                          shell_.volumeOsd().visible(std::chrono::steady_clock::now());
     const OverlayMode over = interactive ? OverlayMode::Interactive
@@ -3718,7 +3726,10 @@ void ShellApp::serviceRequests() {
     }
     playWait_.service();
     workshopService_.service();
+    friendsService_.stay(messageNotices_.on() && throughFumarole(),
+                         preferences_.values().friendsShownAs, FriendsService::Clock::now());
     friendsService_.service(FriendsService::Clock::now());
+    messageNotices_.service();
     routeAsk_.service();
     workshopLaunch_.service();
     workshopRefresh_.service(WorkshopRefresh::Clock::now(),

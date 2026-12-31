@@ -382,6 +382,10 @@ std::vector<ui::SettingsCategory> SettingsController::build() const {
     if (hasWebBrowser()) {
         pages.push_back(ui::withIcon(browser_.page(), ui::Icon::Bookmark));
     }
+    if (std::vector<ui::SettingsRow> rows = notifications_.rows(); !rows.empty()) {
+        pages.push_back({std::string{NotificationSettings::pageId}, "Notifications",
+                         std::move(rows), ui::Icon::Bell});
+    }
     if (agents_ != nullptr) {
         pages.push_back(
             {std::string{AgentAccess::pageId}, "Agent access", agents_->rows(), ui::Icon::Chip});
@@ -950,6 +954,10 @@ void SettingsController::configure(const library::Folder& folder) {
     }
 }
 
+void SettingsController::openNotifications() {
+    openAlone(std::string{NotificationSettings::pageId});
+}
+
 void SettingsController::openAlone(const std::string& id) {
     reread();
     if (isOpen()) {
@@ -1096,6 +1104,11 @@ void SettingsController::run(const std::string& id, int step) {
     if (SystemControls::owns(id)) {
         system_.run(id, step);
         markHolding(id);
+        return;
+    }
+    if (NotificationSettings::owns(id)) {
+        notifications_.run(id, step);
+        refresh();
         return;
     }
     if (agents_ != nullptr && AgentAccess::owns(id)) {
