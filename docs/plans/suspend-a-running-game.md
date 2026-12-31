@@ -8,10 +8,12 @@ updated: 2026-12-31
 
 # A running game set aside to disk and resumed later
 
-**Now (user, 2026-12-31):** suspending is part of the SDK, and only a game that supports it can be suspended. Such a game writes
-its state to disk, closes, and goes on from there at its next start, also after a restart of openSU or of the machine. Any
-other game shows no Suspend game and is never held in memory. Section "A game that suspends itself" is the design, without its
-fallback to holding in memory:
+**Now (user, 2026-12-31):** any game can be suspended, by one of two ways behind the same Suspend game. A game with the SDK's
+suspend takes the SDK's way: it writes its own state to disk, closes, and goes on from there at its next start. Every other game takes
+the global way: openSU writes the whole running game to disk (below, "A whole game on disk"). Either way it is on disk and outlives a
+restart of openSU; none is ever held in memory. A game the global way cannot save goes on running, and openSU says why. This replaces the
+decision of earlier the same day that only games with the SDK could be suspended. Until the global way is in openSU, only those with
+the SDK show Suspend game. The SDK's way, in section "A game that suspends itself", without its fallback to holding in memory:
 
 1. The contract's `suspend` and `resume`, the example port and `port_check` (96d5c63e0) again, without the freezer.
 2. Suspend game in the Guide for a port that says it can now, or its reason why not; the tile, the page and Now playing say
@@ -31,7 +33,7 @@ Written 2026-12-31: 1 to 3. The page says when it resumes from and offers Start 
 a moon where a game playing on its host has its triangle; the layouts with plain covers say Suspended under the title. Now playing
 lists it with Resume. Seen in a hidden openSU with the example port, openSU restarted in between. Left: a real port.
 
-**A whole game on disk is tried after all (user, 2026-12-31),** in steps, each shown before the next and none of it in the
+**A whole game on disk, the global way: tried after all (user, 2026-12-31),** in steps, each shown before the next and none of it in the
 product until a real game comes back. The findings below rule out CRIU as it is, not the idea:
 
 1. A small Vulkan program written to disk, closed, and going on in a new process with what it had in graphics memory. First why
