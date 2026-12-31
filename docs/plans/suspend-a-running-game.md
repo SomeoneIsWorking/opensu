@@ -35,9 +35,18 @@ product until a real game comes back. The findings below rule out CRIU as it is,
 
 Trials on a graphics card wait until nobody plays on that machine.
 
-First real port: X-Men Legends II's session says (2026-12-31, from reading its code) that it could, as a medium piece of work: it has
-no quick save, and a fight in progress would not come back. A port with an emulator core or a quick save anywhere is the
-better first one.
+**Ports that Android closes in the background are part of this plan (user, 2026-12-31, through the coordinator).** A port has one owner
+that writes and reads its state, and both openSU's `suspend` and `resume` and leaving the app on Android go through it:
+
+- The aim is the exact moment, as an emulator's save state gives, not the nearest checkpoint or save.
+- openSU asks: the port writes the state and closes. Android sends the app to the background: the port writes the same state and
+  stays, since Android may end it later without a word; its next start goes on from there.
+- The contract stays as it is (judged from its text, no real port has used it): writing and closing are separate steps in it already.
+  When openSU starts the port, what `start` says decides, not a state found on disk. A state the port can no longer read, for example
+  after an update, is refused with a reason and kept.
+- First real port: Zelda 3D. Its session says its core saves and loads its whole state already (its plan 0169); to be agreed with it.
+  X-Men Legends II (its plan 307) and Borderlands 2 (its plan 0061) plan for the exact moment too, and psxport for every PS1 title in its
+  framework. The trials below go on for games that are not ports.
 
 **Holding a game in memory was dropped 2026-12-31 (user):** a suspended game has to be on disk, and what was built only held it in memory, so a restart of
 openSU closed it. That was taken out whole (0ad5aab5a, 96d5c63e0 with the SDK's `suspend`, 442c577a6, e4b912c4c). An image on disk
