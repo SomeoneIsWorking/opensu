@@ -4012,6 +4012,15 @@ int ShellApp::run() {
         serviceUpdates(std::chrono::steady_clock::now());
         agentAccess_.service();
         linkKeeper_.service(std::chrono::steady_clock::now());
+        if (const auto wifi = machine_.wifi().get();
+            linkKeeper_.asksToHold(wifi && wifi->connected && remotePlay_.losesFrames())) {
+            shell_.showNotice({.heading = "Remote play",
+                               .title = "The Wi-Fi stalls",
+                               .text = "It looks for other networks during the game. "
+                                       "Settings › Devices › Wi-Fi can stop that",
+                               .icon = ui::Icon::WifiWeak,
+                               .subject = "stream:wifi"});
+        }
         if (sessionInstall_) {
             static_cast<void>(sessionInstall_->service());
         }

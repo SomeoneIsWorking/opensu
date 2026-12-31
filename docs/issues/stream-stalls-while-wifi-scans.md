@@ -6,7 +6,7 @@ symptom: The latency of a stream to the Ally jumps to about 170 ms for a few sec
 state_items: []
 tags: [remote-play, wifi, latency]
 created: 2026-12-29
-updated: 2026-12-29
+updated: 2026-12-31
 ---
 
 # Remote play jumps to 170 ms for a few seconds, now and then
@@ -57,4 +57,7 @@ The player found the stream lagging. Read from both logs, 18:47 to 19:40:
 
 Fix, written 2026-12-31: the first calm window after a burst asks for all frames again; a raise that held is no longer held against; the
 generator fills in only for a link that is really slow, one frame between two; Stream priority acts on a running stream.
-Left: asking the player to allow the Wi-Fi hold when a stream stalls, instead of a row they have to find; the output's size on the host.
+- **Nobody was asked to allow the hold.** A stream that loses frames over Wi-Fi now shows a card, once a run of openSU, that names the row
+  (`LinkKeeper::asksToHold`).
+
+Left: the output's size on the host. None of this has been built or seen running yet.

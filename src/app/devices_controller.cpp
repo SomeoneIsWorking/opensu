@@ -411,7 +411,7 @@ std::vector<SettingsRow> DevicesController::wifiPage() const {
             wifiSteadyId, blocker.empty() ? RowKind::Action : RowKind::Info,
             "Keep Wi-Fi steady during remote play",
             blocker.empty() ? "Stops it looking for other networks while a game streams, which "
-                              "makes the picture stall. Asks for your password once"
+                              "makes the picture stall. Asks for the password once"
                             : blocker,
             blocker.empty() ? "Allow" : ""));
     }

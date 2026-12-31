@@ -39,7 +39,7 @@ std::vector<ui::SettingsRow> AgentAccess::rows() const {
         rows.push_back(ui::makeRow(
             loginsId, blocker.empty() ? ui::RowKind::Action : ui::RowKind::Info,
             "Stop logins from elsewhere too",
-            blocker.empty() ? "Installs a small root helper; asks for your password once" : blocker,
+            blocker.empty() ? "Installs a small root helper; asks for the password once" : blocker,
             {}));
     }
     return rows;

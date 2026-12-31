@@ -31,6 +31,10 @@ class LinkKeeper {
     /// Holds the link or lets it go; each turn of the loop. Never blocks.
     void service(Clock::time_point now);
 
+    /// Whether the player is to be told that Wi-Fi scans can be stopped: `stalls` says that the
+    /// stream here lost frames over Wi-Fi, and the helper that stops them is not allowed yet. Once.
+    [[nodiscard]] bool asksToHold(bool stalls);
+
   private:
     [[nodiscard]] bool canHoldScans() const;
 
@@ -38,6 +42,7 @@ class LinkKeeper {
     std::function<bool()> streams_;
     Clock::time_point lookAt_;
     bool held_{false};
+    bool asked_{false};
     /// The scans as last asked for; nothing yet asked, an openSU that died may have left them off.
     std::optional<bool> scans_;
     Clock::time_point askedAt_;

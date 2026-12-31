@@ -34,6 +34,15 @@ bool LinkKeeper::canHoldScans() const {
     return helper_ != nullptr && helper_->installed();
 }
 
+bool LinkKeeper::asksToHold(bool stalls) {
+    if (asked_ || !stalls || helper_ == nullptr || helper_->installed() ||
+        !helper_->installBlocker().empty()) {
+        return false;
+    }
+    asked_ = true;
+    return true;
+}
+
 void LinkKeeper::service(Clock::time_point now) {
     if (now < lookAt_) {
         return;

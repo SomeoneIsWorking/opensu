@@ -118,6 +118,9 @@ void nothingIsAskedWithoutTheHelper() {
         keeper.service(now);
     }
     expect(helper.scans().empty(), "a helper that is not this openSU's is left alone");
+    expect(!keeper.asksToHold(false), "nothing is said of a stream without stalls");
+    expect(keeper.asksToHold(true) && !keeper.asksToHold(true),
+           "a stall says once that the scans can be stopped");
     helper.isInstalled = true;
     expect(asked(keeper, helper, now, 1) && !helper.scans().back(),
            "once installed it holds the scans of the stream that plays");
