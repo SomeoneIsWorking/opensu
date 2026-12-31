@@ -44,6 +44,28 @@ product until a real game comes back. The findings below rule out CRIU as it is,
 
 Trials on a graphics card wait until nobody plays on that machine.
 
+**The global way in openSU (design, 2026-12-31, read from the code, nothing of it built):** the stage (`session/game_stage`) is already
+what the trials used, a hidden Gamescope with its Xwayland whose picture openSU shows, that openSU starts again when it ends and whose
+names may change (`GameDisplaySource`). So the screen needs no letting go: the stage is saved with its game.
+
+- **Suspend:** the stage and the game are written to disk as one and end; the stage comes up empty for the next game. **Resume:** the
+  empty stage ends, the saved one comes back in its place under the same names, and `GameStage` takes its report as any other's.
+- **One family:** CRIU saves one tree of processes, and a game is started beside the stage today, in a scope of its own. The stage
+  gets a first process nobody leaves (`family` in the trials), and games are started below it.
+- **One game on the stage:** with two running, or openSU's browser open, Suspend game says why it cannot now.
+- **The stage keeper** holds openSU's process open to see it end, which cannot be saved: it has to look its owner up instead.
+- **Gamescope's PipeWire stream** (remote play, pictures) comes back cut off: the fork has to connect again.
+- **Sound:** a game's connection comes back closed, and not every game opens another. A small sound server per game, saved with it, whose link
+  to the real one connects again. Its cost and delay are measured first (`perf-units`), since it would run for every game.
+- **Pads:** open input devices are not saved yet; the plugin has to open the seat's pad again.
+- **Root:** `host/root_helper` runs CRIU. The images are root's own, written and read by the helper only, and it saves only the caller's
+  processes: a restore from files anyone could write would hand out root.
+- **Process numbers** have to be free at the resume, which after a restart of the computer they often are not: a PID namespace, or
+  numbers from a range nothing else uses.
+- **Games in Steam's container** (bubblewrap) hold mounts of their own, not tried; the first version refuses them.
+
+Order: a hidden openSU's own stage with a native game, saved and resumed through the helper on the Ally; then sound; then pads; then Wine.
+
 All three came back on the Ally, 2026-12-31, hidden, each written to disk, ended and restored on the same boot, its pictures looked at:
 the window (81 MB; the step before had left Xwayland out, and SELinux refuses Xwayland's own label), a native Super Metroid port with
 its sound (290 MB), and Cuphead FPS, a Unity game under GE-Proton11-20 with DXVK (609 MB), with its music and also on ntsync. Wine watches
