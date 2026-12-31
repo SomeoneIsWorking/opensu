@@ -51,3 +51,26 @@ openSU would rather not.
 2. The network between them, with the stand-in game, then one game without DRM that has LAN co-op.
 3. The offer on the page and the list.
 4. Steam's lobbies in fumarole, a plan of its own.
+
+## First real game: COGBox (Gears of War)
+
+Asked 2026-12-31: Gears of War in COGBox is the first real game after the stand-in one. One copy is played at the PC, a second on
+the same PC is streamed to the Ally. Only openSU changes; COGBox is shelved and stays as it is.
+
+- It has co-op over System Link and no copy protection.
+- It hosts on network port 1000, which Linux keeps from ordinary programs. In a network space of its own that is no obstacle: tried
+  2026-12-31 on the PC without root, `unshare -Urn` lets the lowest free port be set to 0 there and a program bound port 1000. A bridge and
+  a cable between two such spaces can be made there as well. The game itself has not been tried.
+- Its settings, saves and logs lie in its own folder. The second run writes into a layer of its own over that folder, so the player's
+  saves are never touched. Its launcher shows disc images as read-only folders (`Gears1/game/disc`, with a lock file beside it), which
+  the second run has to manage inside that layer.
+- openSU knows one entry for it, the launcher; the game starts from it, so the second run is the launcher as well.
+- Memory: not measured, since no run of it is recorded. The PC has 16 GB. To be read from the game's scope (`MemoryPeak`) in its
+  first run, then judged for two.
+
+## What works today (2026-12-31)
+
+- Step 1: several games run at once for the player at the computer ([concurrent-games](concurrent-games.md), done), and remote play
+  gives one guest's game a headless Gamescope, sound and pad of its own. A guest's game beside the host's own is refused: openSU says a
+  game is already running, and offers a guest a game only while it runs alone.
+- Step 2: nothing of it.
