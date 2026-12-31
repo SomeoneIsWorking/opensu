@@ -49,4 +49,7 @@ real port.
 
 2026-12-31, as its agent reports: X-Men Legends II 0.5.40 is public with the port's side of online play (`X-OpenSU-Online=2`, Linux). Host,
 join and leave work over the socket between two copies on the Ally, and `port_check --online` passes; `share` answers with nothing.
-Left: openSU's own screens with this port, host and friend, in a hidden run.
+
+The same day in a hidden run, version 0.5.43 between two openSUs on one PC: Play online hosts from a save, the invited friend says yes, and
+50 seconds later both stand in the host's level with a hero each; the Guide says "2 players", and the friend's leaving does not end the
+host's game. Most of the 50 seconds is the port going through the game's own menus. Left: two people playing it.
