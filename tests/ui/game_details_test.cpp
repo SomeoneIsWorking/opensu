@@ -426,8 +426,9 @@ void bothBuildsOnThePage() {
     expect(buttons(installed) == std::vector<std::string>{"Play " + system, "Play Windows"},
            "with both here, both play");
     expect(labelsOf(installed.more) ==
-               std::vector<std::string>{"Uninstall (" + system + ")", "Uninstall (Windows)"},
-           "and each is uninstalled on its own");
+               std::vector<std::string>{"Make default (Windows)", "Uninstall (" + system + ")",
+                                        "Uninstall (Windows)"},
+           "the other can be made the default, and each is uninstalled on its own");
     std::vector<Game> stores = buildsOf(both);
     stores.push_back(hades());
     expect(buttons(pageOf(stores)) == std::vector<std::string>{"Play (GOG \xC2\xB7 " + system + ")",
