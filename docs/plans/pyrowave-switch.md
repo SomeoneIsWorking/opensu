@@ -22,7 +22,7 @@ The player, 2026-12-07 (Fedora desktop):
   third-party prefix for them) and configures `OPENSU_BUILD_PYROWAVE=OFF`; that openSU
   neither offers nor asks for PyroWave, as a host or a guest, and remote play codes video with the
   hardware codecs alone. On by default, so packages keep it.
-- Turned off on the player's Fedora desktop; the ROG Ally keeps it.
+- Turned off on the player's Fedora desktop and, since the player said again on 2026-12-31 that PyroWave is not wanted, on the ROG Ally.
 
 ## State
 
