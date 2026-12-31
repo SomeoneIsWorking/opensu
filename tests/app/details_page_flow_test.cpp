@@ -412,7 +412,8 @@ void buttonsDoWhatTheyName(const fs::path& dir) {
     expect(rig.calls == std::vector<std::string>{"add home"} && rig.controller.isOpen(),
            "Add to Home puts the game on Home and the page stays");
     rig.calls.clear();
-    rig.press({Action::Down, Action::Accept});
+    rig.controller.openPage(std::string{ui::detailsMoreId});
+    rig.press({Action::Accept});
     expect(rig.calls == std::vector<std::string>{"hide"} && !rig.controller.isOpen(),
            "Hide hides the game and closes the page");
 }
