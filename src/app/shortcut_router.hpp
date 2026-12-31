@@ -74,8 +74,10 @@ class ShortcutRouter {
         std::vector<gamepad::Event> events;
         /// The other actions pressed, for `act` once the caller knows the keys are the shell's.
         std::vector<input::Action> actions;
-        /// Whether a shortcut key went down or up, whatever it does.
+        /// Whether a shortcut key went down or up, whatever it does; a volume one counts apart,
+        /// since a machine without a keyboard has those.
         bool any{false};
+        bool volume{false};
     };
 
     [[nodiscard]] Keys fromKeys(const input::KeySource& keys);

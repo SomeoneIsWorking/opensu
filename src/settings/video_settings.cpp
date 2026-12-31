@@ -229,6 +229,29 @@ std::string turnedValue(bool turned) {
     return std::string{turnedChoices[turned ? 1 : 0].key};
 }
 
+void declareTouch(Schema& schema) {
+    const std::string controls{controlsSection};
+    schema.add(choiceSetting(touchShowKey(),
+                             "Dynamic shows them after a touch and hides them once a "
+                             "controller or keyboard plays",
+                             controls));
+    schema.add(choiceSetting(touchLayoutKey,
+                             "Auto shows the game's console's own controls, the gamepad for a PC "
+                             "game; Racing and Platformer suit those games, and Shooter plays a "
+                             "remote PC game with keys and a mouse",
+                             controls));
+    Setting touchSize;
+    touchSize.key = std::string{touchSizeKey};
+    touchSize.label = "Touch controls size";
+    touchSize.help = "How big the on-screen stick, buttons, Coin and Start are, as far as they fit";
+    touchSize.section = controls;
+    touchSize.type = SettingType::Slider;
+    touchSize.range = {.low = touchSizeSmallest, .high = touchSizeLargest, .step = 5};
+    touchSize.unit = "%";
+    touchSize.fallback = std::to_string(touchSizeDefault);
+    schema.add(std::move(touchSize));
+}
+
 void declareVideo(Schema& schema) {
     const std::string section{videoSection};
     const auto withoutShader = [](const SettingLookup& applies) {
@@ -279,26 +302,7 @@ void declareVideo(Schema& schema) {
     bezel.section = section;
     bezel.type = SettingType::Path;
     schema.add(std::move(bezel));
-    const std::string controls{controlsSection};
-    schema.add(choiceSetting(touchShowKey(),
-                             "Dynamic hides them while a controller plays and shows them again at "
-                             "a touch",
-                             controls));
-    schema.add(choiceSetting(touchLayoutKey,
-                             "Auto shows the game's console's own controls, the gamepad for a PC "
-                             "game; Racing and Platformer suit those games, and Shooter plays a "
-                             "remote PC game with keys and a mouse",
-                             controls));
-    Setting touchSize;
-    touchSize.key = std::string{touchSizeKey};
-    touchSize.label = "Touch controls size";
-    touchSize.help = "How big the on-screen stick, buttons, Coin and Start are, as far as they fit";
-    touchSize.section = controls;
-    touchSize.type = SettingType::Slider;
-    touchSize.range = {.low = touchSizeSmallest, .high = touchSizeLargest, .step = 5};
-    touchSize.unit = "%";
-    touchSize.fallback = std::to_string(touchSizeDefault);
-    schema.add(std::move(touchSize));
+    declareTouch(schema);
     schema.add(choiceSetting(turnedKey(),
                              "Android plays this game in portrait; a desktop turns the picture a "
                              "quarter, for a rotated monitor or cabinet",
@@ -356,14 +360,14 @@ TouchShow resolveTouchShow(const SettingLayers& layers, const LayerKeys& keys) {
     return static_cast<TouchShow>(choiceIndexOrDefault(touchShowKey(), resolved.value, keys.game));
 }
 
-bool touchWanted(TouchShow show, bool padLatest) noexcept {
+bool touchWanted(TouchShow show, bool touching) noexcept {
     switch (show) {
     case TouchShow::Always:
         return true;
     case TouchShow::Never:
         return false;
     case TouchShow::Dynamic:
-        return !padLatest;
+        return touching;
     }
     return true;
 }

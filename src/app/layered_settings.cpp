@@ -172,6 +172,7 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
     if (context.streaming) {
         settings::declareRemoteStream(schema);
         settings::declareScaling(schema, std::nullopt, settings::Upscaler::Guest);
+        settings::declareTouch(schema);
         return schema;
     }
     const library::roms::EmulatorCatalog& catalog = found_().catalog();
@@ -187,6 +188,9 @@ settings::Schema LayeredSettings::schemaOf(const EditorContext& context) const {
         if (!shader.empty()) {
             settings::declareShaderParameters(schema, parametersOf(shader));
         }
+    }
+    if (!video && game && !game->hostId.empty()) {
+        settings::declareTouch(schema);
     }
     // A game on another openSU rumbles the pads there.
     if (!game || game->hostId.empty()) {

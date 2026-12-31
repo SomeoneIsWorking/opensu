@@ -1225,6 +1225,8 @@ void ShellApp::handleKeyboard() {
     }
     if (keys.any) {
         noteKeys();
+    } else if (keys.volume) {
+        shell_.inputDevice().noteVolume();
     }
     std::vector<gamepad::Event> guide;
     std::ranges::copy_if(keys.events, std::back_inserter(guide), [](const gamepad::Event& e) {
@@ -1418,7 +1420,7 @@ void ShellApp::handlePointer() {
     const bool controls =
         remote && window_->hasTouchscreen() &&
         settings::touchWanted(remoteTouchShow_.value_or(settings::TouchShow::Dynamic),
-                              shell_.inputDevice().current() == input::Device::Pad);
+                              shell_.inputDevice().touching());
     remoteTouch_->panel(remotePlay_.panel());
     const display::Placed placed = remotePlacement();
     const touch::Box picture{.x = static_cast<float>(placed.x),

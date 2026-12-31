@@ -569,6 +569,14 @@ void aGamesChangedSettingsAreNamed(const fs::path& root) {
            "the changed setting is named by its label");
 }
 
+/// A game streamed from another device shows the touch controls, so it has the setting that turns
+/// them off.
+void aStreamedGameCanTurnTheTouchControlsOff(const fs::path& root) {
+    const Rig rig{root};
+    expect(rig.layered.schemaOf(rig.layered.forStreaming()).find("touch.show") != nullptr,
+           "every streamed game has Touch controls");
+}
+
 /// On the sheet a game's settings open, the game's own value is added over the one for all games,
 /// removed with X and put back, and the one for all games stays.
 void aGamesSheetAddsAndRemovesAnOverride(const fs::path& root) {
@@ -655,6 +663,7 @@ int main() try {
         detailsCancels(root / "cancel");
         settingsUpdateRemoveAndDefault(root / "settings");
         aFailedCheckIsTriedAgainSoon(root / "retry");
+        aStreamedGameCanTurnTheTouchControlsOff(root / "streamed");
         aGamesChangedSettingsAreNamed(root / "changed");
         aGamesSheetAddsAndRemovesAnOverride(root / "sheet");
         aLooksPartsAreAskedForOnce(root / "look");

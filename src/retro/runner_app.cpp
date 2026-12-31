@@ -472,9 +472,9 @@ RunnerExit RunnerApp::run() {
                 joypad.sticks(source, axes.sticks);
             }
         }
-        const bool touchShown = touch && !covered && !waiting &&
-                                settings::touchWanted(presenter->video().touchShow,
-                                                      lastInput.current() == input::Device::Pad);
+        const bool touchShown =
+            touch && !covered && !waiting &&
+            settings::touchWanted(presenter->video().touchShow, lastInput.touching());
         if (touch) {
             touch->sized(presenter->video().touchSize);
             touch->wished(presenter->video().touchLayout, presenter->video().touchConsole);

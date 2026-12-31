@@ -240,6 +240,9 @@ inline constexpr std::string_view autoConsolePreset = "auto-console";
 /// size and Rotate screen. Aspect, Filter and the shader preset are hidden while a visual preset
 /// other than None applies, which sets them.
 void declareVideo(Schema& schema);
+/// Declares Touch controls, their layout and size: `declareVideo`'s own, and all a game streamed
+/// from another openSU has of them.
+void declareTouch(Schema& schema);
 
 /// `keys`' video settings, each from its winning layer; a kept value that is no choice is
 /// reported and the default used. The shader preset is found under `presets`, the shader pack.
@@ -263,9 +266,9 @@ struct TouchLayoutPick {
                                                  std::optional<TouchLayout> genre);
 /// When the touch controls show for `keys`.
 [[nodiscard]] TouchShow resolveTouchShow(const SettingLayers& layers, const LayerKeys& keys);
-/// Whether the touch controls show for `show` while `padLatest` (a controller gave the latest
-/// input): Dynamic shows them unless a controller did.
-[[nodiscard]] bool touchWanted(TouchShow show, bool padLatest) noexcept;
+/// Whether the touch controls show for `show`: Dynamic shows them while `touching`, a finger having
+/// given the latest input.
+[[nodiscard]] bool touchWanted(TouchShow show, bool touching) noexcept;
 /// The keys Aspect and Filter are kept under, with their choices.
 [[nodiscard]] const ChoiceKey& aspectKey();
 [[nodiscard]] const ChoiceKey& filterKey();

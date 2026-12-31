@@ -527,10 +527,10 @@ void shownByTheLatestInput() {
     using opensu::input::Device;
     using opensu::settings::TouchShow;
     using opensu::settings::touchWanted;
-    expect(!touchWanted(TouchShow::Dynamic, true), "a controller's press hides them");
-    expect(touchWanted(TouchShow::Dynamic, false), "a finger shows them again");
-    expect(touchWanted(TouchShow::Always, true), "Always keeps them over a controller");
-    expect(!touchWanted(TouchShow::Never, false), "Never keeps them hidden");
+    expect(!touchWanted(TouchShow::Dynamic, false), "a controller's press hides them");
+    expect(touchWanted(TouchShow::Dynamic, true), "a finger shows them again");
+    expect(touchWanted(TouchShow::Always, false), "Always keeps them over a controller");
+    expect(!touchWanted(TouchShow::Never, true), "Never keeps them hidden");
     opensu::input::LastDevice last{Device::Touch};
     opensu::gamepad::Event press;
     press.button = Button::A;

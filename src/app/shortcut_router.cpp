@@ -135,7 +135,10 @@ void ShortcutRouter::onGame(const std::function<void()>& act) {
 ShortcutRouter::Keys ShortcutRouter::fromKeys(const input::KeySource& keys) {
     Keys result;
     for (const input::ActionEdge& edge : shortcuts_.keyEdges(keys, heldKeys_)) {
-        result.any = true;
+        const bool volume = edge.action == input::Action::VolumeUp ||
+                            edge.action == input::Action::VolumeDown ||
+                            edge.action == input::Action::VolumeMute;
+        (volume ? result.volume : result.any) = true;
         if (input::buttonOf(edge.action)) {
             route(edge.action, edge.pressed, result.events);
         } else if (edge.pressed) {

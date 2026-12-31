@@ -189,6 +189,15 @@ void ctrlTabOpensTheQuickMenu() {
     expect(rig.quickMenus == 1, "acting on it opens the quick menu");
 }
 
+/// A handheld's volume buttons are keys, but its player holds a controller, not a keyboard.
+void volumeButtonsAreNoKeyboard() {
+    Rig rig;
+    input::KeyFrame keys;
+    keys.keyDown(input::keys::VolumeUp, false);
+    const app::ShortcutRouter::Keys heard = rig.router.fromKeys(keys);
+    expect(!heard.any && heard.volume, "a volume button is heard as one, not as a keyboard");
+}
+
 void guidePlusAOpensTheQuickMenu() {
     Rig rig;
     std::vector<gamepad::Event> out = rig.router.fromPad({pad(Button::Guide, true)});
@@ -361,6 +370,7 @@ void onlySwapScreensWorksFromTheDark() {
 
 int main() try {
     ctrlTabOpensTheQuickMenu();
+    volumeButtonsAreNoKeyboard();
     guidePlusAOpensTheQuickMenu();
     aLoneGuideTapIsGuide();
     gameActionsTakeChords();

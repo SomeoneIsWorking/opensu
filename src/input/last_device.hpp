@@ -62,6 +62,11 @@ class LastDevice {
         ++inputs_;
     }
 
+    /// A volume key: the player is there, but the machine's own volume buttons are no keyboard.
+    void noteVolume() noexcept {
+        ++inputs_;
+    }
+
     /// A TV remote's key.
     void noteRemote() noexcept {
         current_ = Device::Remote;

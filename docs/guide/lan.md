@@ -178,8 +178,9 @@ Fedora, RPM Fusion's `mesa-va-drivers-freeworld`).
   ([profiles.md](profiles.md#profiles-on-the-lan)), and keeps its saves; otherwise as that
   openSU's first profile.
 - On a touchscreen, the touch controls show over the game as the game's Touch controls setting
-  says, here in Game settings: Dynamic hides them at your controller's first press and brings them
-  back at a touch, Always keeps them, Never never shows them; Touch controls size sizes them. A
+  says, here in Game settings, or for every streamed game in Settings › Network › Streaming › Every
+  game: Dynamic hides them at a controller's or keyboard's first press and brings them back at a
+  touch, Always keeps them, Never never shows them; Touch controls size sizes them. A
   laptop's or a Mac's trackpad is no touchscreen. Touch layout picks them: Auto shows a full
   gamepad (two analog sticks, d-pad, A B X Y, bumpers, triggers, Back and Start), or for a Steam
   game whose store tags say so the Shooter (a first or third person shooter), Racing or
