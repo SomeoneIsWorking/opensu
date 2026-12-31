@@ -121,6 +121,15 @@ std::string lastPlayedText(const std::optional<std::chrono::system_clock::time_p
     return date;
 }
 
+std::string happenedText(std::string_view what, std::chrono::system_clock::time_point at,
+                         std::chrono::system_clock::time_point now) {
+    std::string when = lastPlayedText(at, now);
+    if (when.front() >= 'A' && when.front() <= 'Z') {
+        when.front() = static_cast<char>(when.front() - 'A' + 'a');
+    }
+    return std::string{what} + " " + when;
+}
+
 const library::EmulatorOption* emulatorToDownload(const library::Game& game) {
     if (game.source != library::Source::Rom || !game.launch.empty()) {
         return nullptr;

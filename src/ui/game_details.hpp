@@ -148,6 +148,10 @@ struct GameDetails {
 [[nodiscard]] std::string
 lastPlayedText(const std::optional<std::chrono::system_clock::time_point>& at,
                std::chrono::system_clock::time_point now);
+/// `what` with when it happened: "Played 3 days ago", "Suspended just now".
+[[nodiscard]] std::string happenedText(std::string_view what,
+                                       std::chrono::system_clock::time_point at,
+                                       std::chrono::system_clock::time_point now);
 
 /// The emulator a ROM that cannot start can download: its pick when that is missing and openSU
 /// can download it, else the first such emulator of its system; null for none.

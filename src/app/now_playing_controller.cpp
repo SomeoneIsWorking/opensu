@@ -12,7 +12,6 @@
 #include "now_playing_screen.hpp"
 #include "ui/game_details.hpp"
 #include "ui/message_text.hpp"
-#include "ui/moment_text.hpp"
 
 namespace opensu::app {
 namespace {
@@ -105,7 +104,7 @@ std::vector<NowPlayingEntry> nowPlayingEntries(const NowPlayingLook& look) {
                             .title = game.title,
                             .cover = coverOf(game),
                             .where = "Here",
-                            .running = "Suspended " + ui::momentText(suspended->second),
+                            .running = ui::happenedText("Suspended", suspended->second, look.now),
                             .actions = {NowPlayingAction::Resume}});
     }
     for (const library::Game& game : look.games) {

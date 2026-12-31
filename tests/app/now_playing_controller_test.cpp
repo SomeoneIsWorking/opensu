@@ -102,7 +102,7 @@ void aSuspendedGameWaitsThereToBeResumed() {
     const std::vector<app::NowPlayingEntry> entries = app::nowPlayingEntries(app::NowPlayingLook{
         .here = {}, .suspended = {{waits.id, now}}, .games = games, .now = now});
     expect(entries.size() == 1 && entries[0].key == waits.id &&
-               entries[0].running.starts_with("Suspended") &&
+               entries[0].running == "Suspended just now" &&
                entries[0].actions == std::vector<NowPlayingAction>{NowPlayingAction::Resume},
            "a suspended game is listed and can only be resumed, since it is closed");
 }

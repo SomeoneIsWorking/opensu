@@ -13,14 +13,8 @@ using Kind = HomeStyle::Press::Kind;
 
 /// "2 days ago" as "Played 2 days ago"; "Never played" as it is.
 std::string playedText(const library::Game& game, std::chrono::system_clock::time_point now) {
-    std::string when = lastPlayedText(game.lastPlayed, now);
-    if (!game.lastPlayed) {
-        return when;
-    }
-    if (when.front() >= 'A' && when.front() <= 'Z') {
-        when.front() = static_cast<char>(when.front() - 'A' + 'a');
-    }
-    return "Played " + when;
+    return game.lastPlayed ? happenedText("Played", *game.lastPlayed, now)
+                           : lastPlayedText(game.lastPlayed, now);
 }
 
 } // namespace
