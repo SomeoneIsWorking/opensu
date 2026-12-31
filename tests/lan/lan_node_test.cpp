@@ -271,6 +271,7 @@ struct Node {
                       invitedTo = peer.name + " " + invitation.title + " " + invitation.port + " " +
                                   invitation.code;
                   },
+              .batteryLow = {},
               .joinAsked = [this](const lan::Peer& peer,
                                   const lan::wire::JoinAsk& ask) -> std::optional<std::string> {
                   const std::lock_guard lock{mutex};
