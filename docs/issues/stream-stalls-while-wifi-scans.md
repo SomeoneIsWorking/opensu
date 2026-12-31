@@ -60,4 +60,8 @@ generator fills in only for a link that is really slow, one frame between two; S
 - **Nobody was asked to allow the hold.** A stream that loses frames over Wi-Fi now shows a card, once a run of openSU, that names the row
   (`LinkKeeper::asksToHold`).
 
-Left: the output's size on the host. None of this has been built or seen running yet.
+- **The host's hidden screen stays at 3840x2160, which costs no drawing.** Gamescope's `HeadlessBackend` presents nothing (`Present` returns
+  at once), so a frame is composed only for the stream, at the guest's 1920x1080, which is also the size the game sees. Read from the code
+  and the logs, not measured.
+
+Left: none of this has been built or seen running yet.
