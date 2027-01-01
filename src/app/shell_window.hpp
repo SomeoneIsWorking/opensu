@@ -32,6 +32,7 @@
 #include "input/key_names.hpp"
 #include "input/keyboard_bindings.hpp"
 #include "input/remote_ok.hpp"
+#include "pointer_lead.hpp"
 #include "touch/touch_surface.hpp"
 #include "ui/paint.hpp"
 
@@ -356,8 +357,8 @@ class ShellWindow {
     bool pointerShown_{true};
     /// The mouse's buttons held, as `PointerFrame::held`; kept across frames.
     std::uint8_t pointerHeld_{0};
-    /// The pointer's latest event came from a finger, as `PointerFrame::touch`; kept across frames.
-    bool pointerTouch_{false};
+    /// Whether a finger leads the pointer, as `PointerFrame::touch`; kept across frames.
+    PointerLead lead_;
     /// Where a posted mouse or a finger last put the pointer, which SDL's mouse does not follow,
     /// until `leavePointer` or the mouse moves: the pointer's place in frames that post nothing.
     std::optional<ui::Point> posted_;

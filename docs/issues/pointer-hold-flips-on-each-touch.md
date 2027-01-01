@@ -42,3 +42,6 @@ at all), so the flip did not show.
 
 Reproduce where the hold engages, logging `which`, `xrel` and `yrel` for each motion. If the motion
 that flips it has zero movement, a non-touch motion that does not move leaves `pointerTouch_` as it is.
+
+2027-01-01: issue 681 passes touches on to the window in the login session, and `PointerLead` ignores a mouse motion of
+nothing, which covers the cause suspected here.

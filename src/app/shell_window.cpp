@@ -358,7 +358,12 @@ bool ShellWindow::pollEvents(Behind behind) {
     }
     postStroke();
     pointer_.held = pointerHeld_;
-    pointer_.touch = pointerTouch_;
+    pointer_.touch = lead_.finger();
+    // SDL moves a held pointer by distances, so its mouse of a finger is not where the finger is.
+    if (pointerLocked_ && pointer_.touch && !fingers_.empty()) {
+        posted_ = ui::Point{fingers_.front().x, fingers_.front().y};
+        pointer_.point = posted_;
+    }
     // A posted pointer stays where it was put, as it never moves SDL's mouse; the mouse's own
     // place stands once the mouse moves.
     if (!pointer_.point) {
@@ -501,7 +506,8 @@ void ShellWindow::handle(const SDL_Event& event) {
         pointer_.delta.y += event.motion.yrel * density;
         pointer_.counts.x += event.motion.xrel;
         pointer_.counts.y += event.motion.yrel;
-        pointerTouch_ = event.motion.which == SDL_TOUCH_MOUSEID && hasTouchscreen();
+        lead_.moved(event.motion.which == SDL_TOUCH_MOUSEID && hasTouchscreen(), event.motion.xrel,
+                    event.motion.yrel);
         break;
     case SDL_EVENT_MOUSE_BUTTON_UP:
         pointer_.point = ui::Point{event.button.x * density, event.button.y * density};
@@ -512,7 +518,7 @@ void ShellWindow::handle(const SDL_Event& event) {
             pointer_.primary.push_back(false);
         }
         pointerHeld_ = static_cast<std::uint8_t>(pointerHeld_ & ~heldBit(event.button.button));
-        pointerTouch_ = event.button.which == SDL_TOUCH_MOUSEID && hasTouchscreen();
+        lead_.pressed(event.button.which == SDL_TOUCH_MOUSEID && hasTouchscreen());
         break;
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
         pointer_.point = ui::Point{event.button.x * density, event.button.y * density};
@@ -523,7 +529,7 @@ void ShellWindow::handle(const SDL_Event& event) {
             pointer_.primary.push_back(true);
         }
         pointerHeld_ = static_cast<std::uint8_t>(pointerHeld_ | heldBit(event.button.button));
-        pointerTouch_ = event.button.which == SDL_TOUCH_MOUSEID && hasTouchscreen();
+        lead_.pressed(event.button.which == SDL_TOUCH_MOUSEID && hasTouchscreen());
         pointer_.left = pointer_.left || event.button.button == SDL_BUTTON_LEFT;
         pointer_.right = pointer_.right || event.button.button == SDL_BUTTON_RIGHT;
         pointer_.middle = pointer_.middle || event.button.button == SDL_BUTTON_MIDDLE;

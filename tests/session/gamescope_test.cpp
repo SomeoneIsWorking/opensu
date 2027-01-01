@@ -25,9 +25,10 @@ using Args = std::vector<std::string>;
 
 int main() try {
     const auto native = gamescopeArgs("/usr/bin/opensu", {"--session"});
-    expect(native == Args{"--backend", "drm", "--expose-wayland", "--screen-follows-output", "--",
-                          "/usr/bin/opensu", "--session"},
-           "a top-level DRM Gamescope of the screen's own size, whichever screen that is");
+    expect(native == Args{"--backend", "drm", "--expose-wayland", "--screen-follows-output",
+                          "--default-touch-mode", "4", "--", "/usr/bin/opensu", "--session"},
+           "a top-level DRM Gamescope of the screen's own size, whichever screen that is, with "
+           "touches passed on");
 
     std::printf("gamescope: all checks passed\n");
     return 0;
