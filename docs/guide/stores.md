@@ -332,7 +332,7 @@ A game listed another way already, by its command or its name, is not listed aga
 On Linux the installed Flatpaks that are games are listed the same way, each as a game of its own,
 started with `flatpak run` as its menu entry says: an app in the Game category, not an emulator
 (Emulator category) and not a store client or launcher such as Steam, Lutris, Heroic or Prism Launcher
-(whose controller mode, "Prism Launcher (Controller)", is listed). Uninstall
+(whose controller mode is listed, as Prism Launcher). Uninstall
 it and its game goes.
 
 What is left out: installers and uninstallers, redistributables, DirectX and .NET setups, updaters

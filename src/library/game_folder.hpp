@@ -74,9 +74,9 @@ inline constexpr std::string_view formerBoxArtKey = "X-PaintedWall-BoxArt";
 flatpakExports(const std::filesystem::path& xdgDataHome);
 
 /// The installed Flatpaks that are games, from the `applications` of `exports`: an entry in the
-/// Game category and not the Emulator one that is no store client or launcher (`notAGame`), each
-/// with origin `Folder` and started as its entry says; an app installed twice, as the first export
-/// lists it.
+/// Game category and not the Emulator one that is no store client or launcher (`notAGame`) or has a
+/// `Gamepad` action, which then starts it, each with origin `Folder` and started as its entry says;
+/// an app installed twice, as the first export lists it.
 [[nodiscard]] std::vector<own::Entry>
 flatpakGames(const std::vector<std::filesystem::path>& exports);
 

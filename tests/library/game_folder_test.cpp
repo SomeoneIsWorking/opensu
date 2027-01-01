@@ -487,6 +487,8 @@ void flatpakGamesAreTheirOwn(const fs::path& root) {
     app(system, "org.example.Cave", "Cave Story (system)", "Game;");
     app(system, "org.example.Tux", "SuperTux", "Game;");
     app(user, "org.prismlauncher.PrismLauncher", "Prism Launcher", "Game;ActionGame;");
+    const fs::path prism =
+        user / "applications" / "org.prismlauncher.PrismLauncher.Gamepad.desktop";
     app(user, "org.prismlauncher.PrismLauncher.Gamepad", "Prism Launcher (Controller)", "Game;");
 
     const std::vector<own::Entry> found = folder::flatpakGames({user, root / "none", system});
@@ -495,6 +497,20 @@ void flatpakGamesAreTheirOwn(const fs::path& root) {
            "an app installed twice is listed once, from the first export");
     expect(found[1].title == "Prism Launcher (Controller)",
            "Prism's controller mode is a game; its desktop launcher is not");
+    const std::string before = found[1].id;
+    fs::remove(prism);
+    write(user / "applications" / "org.prismlauncher.PrismLauncher.desktop",
+          "[Desktop Entry]\nType=Application\nName=Prism Launcher\nExec=/usr/bin/flatpak run prism "
+          "@@u "
+          "%U @@\nCategories=Game;\nActions=Gamepad;\n\n[Desktop Action Gamepad]\nName=Controller "
+          "Mode\nExec=/usr/bin/flatpak run prism --gamepad\n");
+    const std::vector<own::Entry> one = folder::flatpakGames({user});
+    const auto launcher = std::ranges::find(one, "Prism Launcher", &own::Entry::title);
+    expect(
+        launcher != one.end() && launcher->id == before &&
+            launcher->command ==
+                std::vector<std::string>{"/usr/bin/flatpak", "run", "prism", "--gamepad"},
+        "one Prism Launcher, started in controller mode, keeps what was set for the former entry");
     expect((found[0].command ==
             std::vector<std::string>{"/usr/bin/flatpak", "run", "org.example.Cave"}),
            "started as its entry says, without field codes");

@@ -625,6 +625,28 @@ std::vector<Entry> applicationEntries(const fs::path& applications) {
     return entries;
 }
 
+namespace {
+
+/// A Flatpak's entry as a game. One with a `Gamepad` action is started by it, under the entry's own
+/// name: a launcher's controller mode is a game where its desktop one is not. Its id is that
+/// action's, `<entry>.Gamepad.desktop`, as when Prism Launcher had the mode as an entry of its own.
+std::optional<Entry> flatpakGame(const fs::path& file) {
+    std::optional<Entry> game = desktopEntry(file);
+    if (!game) {
+        return std::nullopt;
+    }
+    const std::string exec = iniValue(file, "Desktop Action Gamepad", "Exec").value_or("");
+    std::vector<std::string> command = execCommand(file, exec, game->title);
+    if (command.empty()) {
+        return notAGame(game->title) ? std::nullopt : game;
+    }
+    game->command = std::move(command);
+    game->id = idOf(file.parent_path() / (file.stem().string() + ".Gamepad.desktop"));
+    return game;
+}
+
+} // namespace
+
 std::vector<fs::path> flatpakExports(const fs::path& xdgDataHome) {
     return {xdgDataHome / "flatpak" / "exports" / "share", "/var/lib/flatpak/exports/share"};
 }
@@ -644,7 +666,7 @@ std::vector<Entry> flatpakGames(const std::vector<fs::path>& exports) {
                 !listsAsGame(file)) {
                 continue;
             }
-            if (std::optional<Entry> game = desktopEntry(file); game && !notAGame(game->title)) {
+            if (std::optional<Entry> game = flatpakGame(file)) {
                 apps.insert(file.filename());
                 games.push_back(*std::move(game));
             }
