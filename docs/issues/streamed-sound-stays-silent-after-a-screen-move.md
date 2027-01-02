@@ -31,6 +31,18 @@ back, and the default one while there is none.
 Seen beside it: Settings' "Volume of each device" gave the Ally's speakers and its microphone the same name ("Ryzen HD Audio Controller Analog Stereo" twice).
 The microphone is marked now.
 
-Still silent at 15:51 with this fix installed, openSU's own sounds too: the game's sound reached the HDMI sink (RMS 0.03), the ALSA device ran, the TV's ELD
-was valid and no switch was off. So a second fault lies between the graphics chip and the TV. At 15:52 the card's profile was put off and on and the
-screen turned off and on (`/screen/off`, `/screen/on`); whether that brought the sound back is not known yet.
+Picking ROG Ally was seen to work on the Ally at 15:54 with a game streaming. The volume slider then still showed the system default's 100 % while the
+speakers were at 55 %: `SystemVolume::follow` makes it the volume of the output sound plays on (seen at 16:00: 55 on ROG Ally, 100 on the TV).
+
+## Open: the TV itself is silent
+
+At 15:51, with this fix, the TV was silent for openSU's own sounds too. What was measured on the Ally (kernel 7.3.8-ogc4.1.opensu5, DCN 3.1.4):
+
+- The HDMI sink had the game's sound (RMS 0.03), the ALSA device ran, the TV's ELD was valid, no switch was off.
+- `DP2_DP_SEC_CNTL` 00101111 and `AFMT2` sample send on: the chip sends sound packets, and the measured M (1000 against N 32768) is there while the device runs.
+  The DTN log's `SEC_STREAM_ENABLE` reads 0 all the same and says nothing.
+- The dock's converter is a Realtek one (DPCD branch 00:e0:4c, "Dp1.4"). The dock came back at 15:09 and at 15:38:13, each time shortly before the user
+  said the sound was gone. So the converter losing the sound on a reconnect is suspected, not shown.
+
+Tried: the card's profile off and on with the screen off and on (15:52); a replug in software (`DP-2/trigger_hotplug`) and the device opened at 44100 and
+then 48000 Hz (15:59). Only a listener can tell whether either brought it back.
