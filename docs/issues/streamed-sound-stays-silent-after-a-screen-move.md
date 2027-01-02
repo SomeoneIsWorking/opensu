@@ -46,3 +46,11 @@ At 15:51, with this fix, the TV was silent for openSU's own sounds too. What was
 
 Tried: the card's profile off and on with the screen off and on (15:52); a replug in software (`DP-2/trigger_hotplug`) and the device opened at 44100 and
 then 48000 Hz (15:59). Only a listener can tell whether either brought it back.
+
+16:10 to 16:40: the user said the TV's sound "keeps coming and going". The sink had no gap and M was steady (996 to 1000), but the DisplayPort link to the dock had
+symbol errors on lane 0 (DPCD 0x210): 4 in a minute, then in 11 of 170 seconds. It ran at HBR3, 2 lanes, for 3840x2160. The user calls the Ally "pretty
+roughen up", and replugging the dock and HDMI had not helped. A stronger drive setting was not measured long enough to say.
+
+At 1920x1080 the driver takes HBR2 by itself: no error in 65 s. Set for this TV in openSU (`screenModes`), at the user's wish; the TV offers no 1440p. 4K at 60 over HBR2 also
+came up, with an edited EDID (VIC 97 as the preferred mode) and `force_yuv_pixel_format` 1, but it was not measured long enough and nothing of it is kept. Whether the
+sound now stays is the user's to say.
