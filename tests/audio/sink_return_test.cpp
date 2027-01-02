@@ -59,6 +59,12 @@ std::optional<std::string> sinkId() {
     return std::nullopt;
 }
 
+/// Whether the test's PipeWire did what `arguments` ask.
+bool pwCli(const std::vector<std::string>& arguments) {
+    const auto asked = opensu::launch::runCaptured("pw-cli", arguments);
+    return asked && asked->status == 0;
+}
+
 /// Feeds `live` a steady level, as a game's stream does, and has the player follow its output, for
 /// `time`.
 void stream(SdlSoundPlayer& player, LiveSound& live, milliseconds time) {
@@ -121,16 +127,13 @@ int main() try {
     expect(live != nullptr, "live sound plays on it");
     expect(heard(player, *live, scratch.path() / "before.wav"), "the output gets the live sound");
 
-    expect(opensu::launch::runCaptured("pw-cli", {"destroy", *first})->status == 0,
-           "the output goes away");
+    expect(pwCli({"destroy", first.value_or("")}), "the output goes away");
     stream(player, *live, milliseconds{2500});
-    expect(opensu::launch::runCaptured(
-               "pw-cli", {"create-node", "adapter",
-                          std::string{"{ factory.name = support.null-audio-sink node.name = "} +
-                              sinkName + " node.description = " + sinkDescription +
-                              " media.class = Audio/Sink audio.position = [ FL FR ] "
-                              "object.linger = true }"})
-                   ->status == 0,
+    expect(pwCli({"create-node", "adapter",
+                  std::string{"{ factory.name = support.null-audio-sink node.name = "} + sinkName +
+                      " node.description = " + sinkDescription +
+                      " media.class = Audio/Sink audio.position = [ FL FR ] "
+                      "object.linger = true }"}),
            "and is made anew");
     expect(awaited(sinkId).has_value(), "under its name");
     stream(player, *live, milliseconds{2500});
