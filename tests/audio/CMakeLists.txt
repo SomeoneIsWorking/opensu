@@ -26,6 +26,15 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND OPENSU_BUILD_SDL_FORK)
     opensu_warnings(saved_mute_test)
     add_test(NAME saved_mute COMMAND saved_mute_test)
     set_tests_properties(saved_mute PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
+
+    add_executable(sink_return_test sink_return_test.cpp)
+    target_link_libraries(sink_return_test
+        PRIVATE opensu::audio opensu::command nlohmann_json::nlohmann_json lucent::lucent)
+    target_compile_definitions(sink_return_test
+        PRIVATE OPENSU_TEST_SCRATCH="${CMAKE_BINARY_DIR}/test-scratch")
+    opensu_warnings(sink_return_test)
+    add_test(NAME sink_return COMMAND sink_return_test)
+    set_tests_properties(sink_return PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
 endif()
 
 add_executable(shipped_sounds_test shipped_sounds_test.cpp)

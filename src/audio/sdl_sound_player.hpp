@@ -18,6 +18,7 @@
 #include <SDL3/SDL_audio.h>
 
 #include "debounce.hpp"
+#include "device_streams.hpp"
 #include "effect.hpp"
 #include "live_sound.hpp"
 #include "sound_clip.hpp"
@@ -42,9 +43,10 @@ class SdlSoundPlayer {
     void open();
 
     /// Plays on the device SDL names `name` (`ScreenSink::description`), or the default device for
-    /// an empty name or one SDL does not list. Moves there at once when nothing but the UI sounds
-    /// uses the device, else when the last live sound or loop ends. A refused device is tried again
-    /// on a new name, else after a wait that doubles up to five minutes.
+    /// an empty name or one SDL does not list. Moves there with every sound under way, at once on a
+    /// new name, and within `lookEvery` when the output under that name came, went or was made
+    /// anew: SDL plays nothing on one that went. A refused device is tried again on a new name,
+    /// else after a wait that doubles up to five minutes.
     void follow(std::string name, Clock::time_point now);
 
     /// Closes the device while `resting` and nothing but the UI sounds uses it (no live sound or
@@ -98,6 +100,7 @@ class SdlSoundPlayer {
     [[nodiscard]] std::unique_ptr<SoundLoop> loop(SoundClip clip);
 
   private:
+    static constexpr std::chrono::seconds lookEvery{1};
     static constexpr std::chrono::seconds firstRetry{5};
     static constexpr std::chrono::seconds longestRetry{300};
 
@@ -105,15 +108,17 @@ class SdlSoundPlayer {
     bool keep(Effect effect, std::optional<SoundClip> clip);
     /// Binds a stream for each loaded effect that has none.
     void bindStreams();
-    /// Closes the device and its effects' streams.
+    /// Closes the device and its effects' streams; the others' wait for the next.
     void close();
     /// The device `wanted_` names, or the default one.
     [[nodiscard]] SDL_AudioDeviceID wantedDevice() const;
 
     SDL_AudioDeviceID device_{0};
-    /// The device asked for by `follow`, and the one open.
+    /// The name asked for by `follow`, the output opened for it (the default one's id when SDL
+    /// lists none of that name), and when to look whether it is still that one.
     std::string wanted_;
-    std::string opened_;
+    SDL_AudioDeviceID openedFrom_{0};
+    std::optional<Clock::time_point> lookAt_;
     bool audioUp_{false};
     /// The last open was refused; when the next is tried (unset until `follow` sees the refusal),
     /// and the wait before the one after.
@@ -122,8 +127,8 @@ class SdlSoundPlayer {
     std::chrono::seconds retryWait_{firstRetry};
     /// The device is closed by `rest`.
     bool resting_{false};
-    /// Held by each live sound and loop, which need the device open.
-    std::shared_ptr<const bool> holds_{std::make_shared<const bool>(true)};
+    /// The live sounds' and loops' own.
+    std::shared_ptr<DeviceStreams> others_{std::make_shared<DeviceStreams>()};
     int volume_{100};
     /// Empty PCM for an effect with no file.
     std::array<SoundClip, allEffects.size()> clips_{};

@@ -46,7 +46,8 @@ void SdlSoundPlayer::open() {
         audioUp_ = SDL_InitSubSystem(SDL_INIT_AUDIO);
     }
     if (audioUp_) {
-        device_ = SDL_OpenAudioDevice(wantedDevice(), nullptr);
+        openedFrom_ = wantedDevice();
+        device_ = SDL_OpenAudioDevice(openedFrom_, nullptr);
     }
     refused_ = device_ == 0;
     if (refused_) {
@@ -55,9 +56,10 @@ void SdlSoundPlayer::open() {
     }
     retryAt_.reset();
     retryWait_ = firstRetry;
-    opened_ = wanted_;
-    lucent::info("audio", "sound plays on {}", opened_.empty() ? "the default device" : opened_);
+    lucent::info("audio", "sound plays on {}",
+                 openedFrom_ == SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK ? "the default device" : wanted_);
     bindStreams();
+    others_->bind(device_);
 }
 
 SDL_AudioDeviceID SdlSoundPlayer::wantedDevice() const {
@@ -91,11 +93,14 @@ void SdlSoundPlayer::follow(std::string name, Clock::time_point now) {
         }
         return;
     }
-    if (device_ == 0 || wanted_ == opened_ || holds_.use_count() > 1) {
+    if (device_ == 0 || (!renamed && lookAt_ && now < *lookAt_)) {
         return;
     }
-    close();
-    open();
+    lookAt_ = now + lookEvery;
+    if (wantedDevice() != openedFrom_) {
+        close();
+        open();
+    }
 }
 
 void SdlSoundPlayer::close() {
@@ -103,6 +108,7 @@ void SdlSoundPlayer::close() {
         SDL_DestroyAudioStream(stream);
         stream = nullptr;
     }
+    others_->bind(0);
     SDL_CloseAudioDevice(device_);
     device_ = 0;
 }
@@ -117,7 +123,7 @@ void SdlSoundPlayer::rest(bool resting) {
         lucent::info("audio", "the audio device is open again");
         return;
     }
-    if (device_ == 0 || holds_.use_count() > 1) {
+    if (device_ == 0 || !others_->empty()) {
         return;
     }
     close();
@@ -235,7 +241,7 @@ std::unique_ptr<LiveSound> SdlSoundPlayer::live(int rate, int channels) {
         return nullptr;
     }
     try {
-        return std::make_unique<LiveSound>(device_, rate, channels, holds_);
+        return std::make_unique<LiveSound>(others_, rate, channels);
     } catch (const std::runtime_error& failure) {
         lucent::warn("audio", "{}", failure.what());
         return nullptr;
@@ -247,7 +253,7 @@ std::unique_ptr<SoundLoop> SdlSoundPlayer::loop(SoundClip clip) {
         return nullptr;
     }
     try {
-        return std::make_unique<SoundLoop>(device_, std::move(clip), holds_);
+        return std::make_unique<SoundLoop>(others_, std::move(clip));
     } catch (const std::runtime_error& failure) {
         lucent::warn("audio", "{}", failure.what());
         return nullptr;

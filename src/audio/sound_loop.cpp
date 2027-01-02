@@ -9,14 +9,14 @@
 
 namespace opensu::audio {
 
-SoundLoop::SoundLoop(SDL_AudioDeviceID device, SoundClip clip, std::shared_ptr<const void> hold)
-    : hold_{std::move(hold)}, clip_{std::move(clip)} {
+SoundLoop::SoundLoop(std::shared_ptr<DeviceStreams> streams, SoundClip clip)
+    : streams_{std::move(streams)}, clip_{std::move(clip)} {
     if (clip_.pcm.empty()) {
         throw std::runtime_error{"cannot loop a sound that holds none"};
     }
     stream_ = SDL_CreateAudioStream(&clip_.spec, nullptr);
     if (stream_ == nullptr || !SDL_SetAudioStreamGetCallback(stream_, &SoundLoop::more, this) ||
-        !SDL_BindAudioStream(device, stream_)) {
+        !streams_->add(stream_)) {
         const std::string reason = SDL_GetError();
         SDL_DestroyAudioStream(stream_);
         throw std::runtime_error{"cannot loop a sound on the device: " + reason};
@@ -24,6 +24,7 @@ SoundLoop::SoundLoop(SDL_AudioDeviceID device, SoundClip clip, std::shared_ptr<c
 }
 
 SoundLoop::~SoundLoop() {
+    streams_->drop(stream_);
     // Holds the stream's lock, so no callback runs past it.
     SDL_DestroyAudioStream(stream_);
 }

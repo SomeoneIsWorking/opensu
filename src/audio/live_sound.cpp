@@ -10,19 +10,18 @@
 
 namespace opensu::audio {
 
-LiveSound::LiveSound(SDL_AudioDeviceID device, int rate, int channels,
-                     std::shared_ptr<const void> hold)
-    : hold_{std::move(hold)}, rate_{rate}, channels_{channels} {
+LiveSound::LiveSound(std::shared_ptr<DeviceStreams> streams, int rate, int channels)
+    : streams_{std::move(streams)}, rate_{rate}, channels_{channels} {
     const SDL_AudioSpec spec{.format = SDL_AUDIO_F32, .channels = channels, .freq = rate};
     stream_ = SDL_CreateAudioStream(&spec, nullptr);
-    if (stream_ == nullptr || !SDL_BindAudioStream(device, stream_)) {
+    if (stream_ == nullptr || !streams_->add(stream_)) {
         const std::string reason = SDL_GetError();
         SDL_DestroyAudioStream(stream_);
         throw std::runtime_error{"cannot play live sound: " + reason};
     }
     SDL_AudioSpec played{};
     int periodFrames = 0;
-    if (SDL_GetAudioDeviceFormat(device, &played, &periodFrames)) {
+    if (SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(stream_), &played, &periodFrames)) {
         lucent::info("sound", "live sound at {} Hz plays on a device taking {} frames at {} Hz",
                      rate, periodFrames, played.freq);
     }
@@ -30,6 +29,7 @@ LiveSound::LiveSound(SDL_AudioDeviceID device, int rate, int channels,
 
 LiveSound::~LiveSound() {
     lucent::info("sound", "live sound {}", pacing_.summary());
+    streams_->drop(stream_);
     SDL_DestroyAudioStream(stream_);
 }
 

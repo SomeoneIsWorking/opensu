@@ -12,6 +12,7 @@
 
 #include <SDL3/SDL_audio.h>
 
+#include "device_streams.hpp"
 #include "live_pacing.hpp"
 
 namespace opensu::audio {
@@ -21,10 +22,9 @@ class LiveSound {
     /// The shortest pause between packets that is logged.
     static constexpr std::chrono::milliseconds pauseLogged{30};
 
-    /// Interleaved float samples at `rate` with `channels` played on `device`, kept open while
-    /// `hold` lives; throws `std::runtime_error` when SDL cannot route them.
-    LiveSound(SDL_AudioDeviceID device, int rate, int channels,
-              std::shared_ptr<const void> hold = {});
+    /// Interleaved float samples at `rate` with `channels` played on the device of `streams`;
+    /// throws `std::runtime_error` when SDL cannot route them.
+    LiveSound(std::shared_ptr<DeviceStreams> streams, int rate, int channels);
     /// Logs the session's pacing: how often it ran dry or dropped sound, and the packets' gaps.
     ~LiveSound();
     LiveSound(const LiveSound&) = delete;
@@ -38,7 +38,7 @@ class LiveSound {
   private:
     [[nodiscard]] LivePacing::Ms lengthOf(std::size_t samples) const;
 
-    std::shared_ptr<const void> hold_;
+    std::shared_ptr<DeviceStreams> streams_;
     SDL_AudioStream* stream_{nullptr};
     int rate_{0};
     int channels_{0};

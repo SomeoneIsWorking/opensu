@@ -10,15 +10,16 @@
 
 #include <SDL3/SDL_audio.h>
 
+#include "device_streams.hpp"
 #include "sound_clip.hpp"
 
 namespace opensu::audio {
 
 class SoundLoop {
   public:
-    /// `clip`, which holds sound, looped on `device`, kept open while `hold` lives; throws
-    /// `std::runtime_error` when SDL cannot route it. Starts stopped.
-    SoundLoop(SDL_AudioDeviceID device, SoundClip clip, std::shared_ptr<const void> hold = {});
+    /// `clip`, which holds sound, looped on the device of `streams`; throws `std::runtime_error`
+    /// when SDL cannot route it. Starts stopped.
+    SoundLoop(std::shared_ptr<DeviceStreams> streams, SoundClip clip);
     ~SoundLoop();
     SoundLoop(const SoundLoop&) = delete;
     SoundLoop& operator=(const SoundLoop&) = delete;
@@ -38,7 +39,7 @@ class SoundLoop {
     static void SDLCALL more(void* loop, SDL_AudioStream* stream, int wanted, int total);
     void feed(SDL_AudioStream* stream, int wanted);
 
-    std::shared_ptr<const void> hold_;
+    std::shared_ptr<DeviceStreams> streams_;
     SoundClip clip_;
     SDL_AudioStream* stream_{nullptr};
     float gain_{1.0f};

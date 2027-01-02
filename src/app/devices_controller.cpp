@@ -652,18 +652,20 @@ void DevicesController::addInputsAndLevels(std::vector<SettingsRow>& rows) const
                                    {}, source.isDefault ? "In use" : "Use"));
     }
     std::vector<SettingsRow> levels;
-    const auto add = [&levels](const char* prefix, const audio::AudioDevice& device) {
-        levels.push_back(ui::makeSlider(
-            prefix + device.id, device.name, device.level.muted ? "Muted" : std::string{},
-            ui::SliderRange{device.level.percent, 0, 100, audio::volumeStep, "%"}));
+    const auto add = [&levels](const char* prefix, const audio::AudioDevice& device,
+                               const std::string& name) {
+        levels.push_back(
+            ui::makeSlider(prefix + device.id, name, device.level.muted ? "Muted" : std::string{},
+                           ui::SliderRange{device.level.percent, 0, 100, audio::volumeStep, "%"}));
     };
     for (const audio::AudioDevice& sink : outputs_.sinks()) {
         if (!sink.isDefault) {
-            add(sinkLevelPrefix, sink);
+            add(sinkLevelPrefix, sink, sink.name);
         }
     }
     for (const audio::AudioDevice& source : outputs_.sources()) {
-        add(sourceLevelPrefix, source);
+        // One chip's speakers and microphone have the same name.
+        add(sourceLevelPrefix, source, source.name + " (microphone)");
     }
     if (!levels.empty()) {
         rows.push_back(ui::makeHeading("Volume of each device"));
