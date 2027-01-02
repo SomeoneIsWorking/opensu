@@ -50,7 +50,11 @@ class VolumeBackend {
 
     /// The mixer's name for messages ("wpctl").
     [[nodiscard]] virtual std::string_view name() const = 0;
-    /// The default output now, or nothing when the mixer did not answer.
+    /// Has `read`, `setPercent` and `setMuted` be of the output PipeWire names `sink`; of the
+    /// default one with an empty name, as at first.
+    virtual void follow(const std::string& /*sink*/) {
+    }
+    /// The output's volume now, or nothing when the mixer did not answer.
     [[nodiscard]] virtual std::optional<VolumeState> read() = 0;
     /// Sets the volume (0 to 100); whether the mixer accepted it.
     virtual bool setPercent(int percent) = 0;

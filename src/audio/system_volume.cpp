@@ -19,6 +19,16 @@ void SystemVolume::adopt(const std::optional<VolumeState>& next) {
     }
 }
 
+void SystemVolume::follow(const std::string& sink) {
+    if (!backend_ || sink == followed_) {
+        return;
+    }
+    finishPoll();
+    followed_ = sink;
+    backend_->follow(sink);
+    adopt(backend_->read());
+}
+
 void SystemVolume::refresh() {
     if (backend_) {
         finishPoll();

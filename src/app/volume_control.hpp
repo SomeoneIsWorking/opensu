@@ -63,6 +63,9 @@ class VolumeControl {
     std::string setPercent(int percent);
     /// Mutes or unmutes from a switch the player flips, likewise.
     std::string toggleMute();
+    /// The volume is that of the output sound plays on, by its PipeWire name; empty for the system
+    /// default. Another output's volume is not a change to show.
+    void follow(const std::string& sink);
     /// Watches the mixer for changes made elsewhere.
     void poll(std::chrono::steady_clock::time_point now) {
         volume_.poll(now);

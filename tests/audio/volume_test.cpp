@@ -317,6 +317,35 @@ void switchingTheOutput() {
            "no mixer, no outputs and a refusal");
 }
 
+void volumeOfTheOutputPlaying() {
+    std::vector<std::string> ran;
+    const auto run = [&ran](const std::string& program, const std::vector<std::string>& args) {
+        ran.push_back(program + " " + args.front() + " " + args.back());
+        const std::string& verb = args.front();
+        return std::optional{CommandOutput{0, verb == "get-volume"        ? "Volume: 1.00\n"
+                                              : verb == "get-sink-volume" ? "Volume: / 55% /\n"
+                                              : verb == "get-sink-mute"   ? "Mute: no\n"
+                                                                          : ""}};
+    };
+    for (const bool wpctl : {true, false}) {
+        SystemVolume volume{wpctl ? makeWpctl(run) : makePactl(run)};
+        volume.refresh();
+        volume.follow("speakers");
+        expect(volume.state() == VolumeState{55, false}, "the chosen output's volume is shown");
+        expect(volume.setPercent(60).empty() && ran.back() == "pactl set-sink-volume 60%",
+               "and the slider moves it");
+        expect(volume.setMuted(true).empty() && ran.back() == "pactl set-sink-mute 1",
+               "as the mute does");
+        ran.clear();
+        volume.follow("speakers");
+        expect(ran.empty(), "the same output is not read again");
+        volume.follow("");
+        expect(ran.front() == (wpctl ? "wpctl get-volume @DEFAULT_AUDIO_SINK@"
+                                     : "pactl get-sink-volume @DEFAULT_SINK@"),
+               "with none chosen it is the default one's");
+    }
+}
+
 void readOnlyOutputs() {
     SinkMixer mixer;
     SystemVolume volume{makeReadOnly(makeWpctl(mixer.runner()))};
@@ -339,6 +368,7 @@ void readOnlyOutputs() {
 int main() try {
     sinkParsing();
     switchingTheOutput();
+    volumeOfTheOutputPlaying();
     readOnlyOutputs();
     parsing();
     backendsSpeakTheirMixer();

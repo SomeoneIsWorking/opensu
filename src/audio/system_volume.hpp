@@ -43,6 +43,9 @@ class SystemVolume {
         return state_;
     }
 
+    /// Has the volume be that of the output PipeWire names `sink`, the default one's with an empty
+    /// name, and reads it when that is another than before.
+    void follow(const std::string& sink);
     /// Reads the mixer now.
     void refresh();
     /// Moves the volume by `delta` percent, clamped to 0 to 100. Empty on success, else why not.
@@ -77,6 +80,7 @@ class SystemVolume {
     void adopt(const std::optional<VolumeState>& next);
 
     std::unique_ptr<VolumeBackend> backend_;
+    std::string followed_;
     observe::Observable<std::optional<VolumeState>> state_;
     // After everything its worker reads: an std::async future's destructor waits for it.
     std::future<std::optional<VolumeState>> reading_;

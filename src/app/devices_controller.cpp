@@ -658,8 +658,10 @@ void DevicesController::addInputsAndLevels(std::vector<SettingsRow>& rows) const
             ui::makeSlider(prefix + device.id, name, device.level.muted ? "Muted" : std::string{},
                            ui::SliderRange{device.level.percent, 0, 100, audio::volumeStep, "%"}));
     };
+    // The one sound plays on has the volume above.
+    const std::optional<audio::NamedSink> playing = screenSound_.target();
     for (const audio::AudioDevice& sink : outputs_.sinks()) {
-        if (!sink.isDefault) {
+        if (playing ? sink.name != playing->description : !sink.isDefault) {
             add(sinkLevelPrefix, sink, sink.name);
         }
     }

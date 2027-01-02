@@ -3995,6 +3995,7 @@ int ShellApp::run() {
         resolution_.tick(std::chrono::steady_clock::now());
         tv_.tick();
         sounds_.follow(screenSound_.deviceName(), std::chrono::steady_clock::now());
+        volume_.follow(screenSound_.target().value_or(audio::NamedSink{}).sink);
         paths_.poll();
         if (fileRequests_) {
             fileRequests_->service();

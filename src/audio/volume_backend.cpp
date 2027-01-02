@@ -23,55 +23,6 @@ std::string percentArgument(int percent) {
     return std::to_string(clampPercent(percent)) + "%";
 }
 
-class Wpctl final : public VolumeBackend {
-  public:
-    explicit Wpctl(Runner run) : run_{std::move(run)} {
-    }
-    [[nodiscard]] std::string_view name() const override {
-        return "wpctl";
-    }
-    std::optional<VolumeState> read() override {
-        const std::optional<CommandOutput> out = run_("wpctl", {"get-volume", wpctlSink});
-        return out && out->status == 0 ? parseWpctl(out->output) : std::nullopt;
-    }
-    bool setPercent(int percent) override {
-        return succeeded(run_("wpctl", {"set-volume", wpctlSink, percentArgument(percent)}));
-    }
-    bool setMuted(bool muted) override {
-        return succeeded(run_("wpctl", {"set-mute", wpctlSink, muted ? "1" : "0"}));
-    }
-    std::vector<AudioDevice> sinks() override {
-        return devices("Sinks");
-    }
-    bool setDefaultSink(const std::string& id) override {
-        return succeeded(run_("wpctl", {"set-default", id}));
-    }
-    std::vector<AudioDevice> sources() override {
-        return devices("Sources");
-    }
-    // A number names a device whichever it is.
-    bool setDefaultSource(const std::string& id) override {
-        return setDefaultSink(id);
-    }
-    bool setSinkPercent(const std::string& id, int percent) override {
-        return succeeded(run_("wpctl", {"set-volume", id, percentArgument(percent)}));
-    }
-    bool setSourcePercent(const std::string& id, int percent) override {
-        return setSinkPercent(id, percent);
-    }
-
-  private:
-    std::vector<AudioDevice> devices(std::string_view block) {
-        const std::optional<CommandOutput> out = run_("wpctl", {"status"});
-        return out && out->status == 0 ? parseWpctlDevices(out->output, block)
-                                       : std::vector<AudioDevice>{};
-    }
-    static bool succeeded(const std::optional<CommandOutput>& out) {
-        return out && out->status == 0;
-    }
-    Runner run_;
-};
-
 class Pactl final : public VolumeBackend {
   public:
     explicit Pactl(Runner run) : run_{std::move(run)} {
@@ -79,19 +30,22 @@ class Pactl final : public VolumeBackend {
     [[nodiscard]] std::string_view name() const override {
         return "pactl";
     }
+    void follow(const std::string& sink) override {
+        sink_ = sink.empty() ? pactlSink : sink;
+    }
     std::optional<VolumeState> read() override {
-        const std::optional<CommandOutput> volume = run_("pactl", {"get-sink-volume", pactlSink});
-        const std::optional<CommandOutput> mute = run_("pactl", {"get-sink-mute", pactlSink});
+        const std::optional<CommandOutput> volume = run_("pactl", {"get-sink-volume", sink_});
+        const std::optional<CommandOutput> mute = run_("pactl", {"get-sink-mute", sink_});
         if (!volume || volume->status != 0 || !mute || mute->status != 0) {
             return std::nullopt;
         }
         return parsePactl(volume->output, mute->output);
     }
     bool setPercent(int percent) override {
-        return succeeded(run_("pactl", {"set-sink-volume", pactlSink, percentArgument(percent)}));
+        return succeeded(run_("pactl", {"set-sink-volume", sink_, percentArgument(percent)}));
     }
     bool setMuted(bool muted) override {
-        return succeeded(run_("pactl", {"set-sink-mute", pactlSink, muted ? "1" : "0"}));
+        return succeeded(run_("pactl", {"set-sink-mute", sink_, muted ? "1" : "0"}));
     }
     std::vector<AudioDevice> sinks() override {
         return devices("sink");
@@ -131,6 +85,72 @@ class Pactl final : public VolumeBackend {
         return out && out->status == 0;
     }
     Runner run_;
+    std::string sink_{pactlSink};
+};
+
+class Wpctl final : public VolumeBackend {
+  public:
+    explicit Wpctl(Runner run) : run_{run}, named_{std::move(run)} {
+    }
+    [[nodiscard]] std::string_view name() const override {
+        return "wpctl";
+    }
+    // wpctl takes an output by a number, which changes each time it comes back; pactl by its name.
+    void follow(const std::string& sink) override {
+        follows_ = !sink.empty();
+        named_.follow(sink);
+    }
+    std::optional<VolumeState> read() override {
+        if (follows_) {
+            return named_.read();
+        }
+        const std::optional<CommandOutput> out = run_("wpctl", {"get-volume", wpctlSink});
+        return out && out->status == 0 ? parseWpctl(out->output) : std::nullopt;
+    }
+    bool setPercent(int percent) override {
+        if (follows_) {
+            return named_.setPercent(percent);
+        }
+        return succeeded(run_("wpctl", {"set-volume", wpctlSink, percentArgument(percent)}));
+    }
+    bool setMuted(bool muted) override {
+        if (follows_) {
+            return named_.setMuted(muted);
+        }
+        return succeeded(run_("wpctl", {"set-mute", wpctlSink, muted ? "1" : "0"}));
+    }
+    std::vector<AudioDevice> sinks() override {
+        return devices("Sinks");
+    }
+    bool setDefaultSink(const std::string& id) override {
+        return succeeded(run_("wpctl", {"set-default", id}));
+    }
+    std::vector<AudioDevice> sources() override {
+        return devices("Sources");
+    }
+    // A number names a device whichever it is.
+    bool setDefaultSource(const std::string& id) override {
+        return setDefaultSink(id);
+    }
+    bool setSinkPercent(const std::string& id, int percent) override {
+        return succeeded(run_("wpctl", {"set-volume", id, percentArgument(percent)}));
+    }
+    bool setSourcePercent(const std::string& id, int percent) override {
+        return setSinkPercent(id, percent);
+    }
+
+  private:
+    std::vector<AudioDevice> devices(std::string_view block) {
+        const std::optional<CommandOutput> out = run_("wpctl", {"status"});
+        return out && out->status == 0 ? parseWpctlDevices(out->output, block)
+                                       : std::vector<AudioDevice>{};
+    }
+    static bool succeeded(const std::optional<CommandOutput>& out) {
+        return out && out->status == 0;
+    }
+    Runner run_;
+    Pactl named_;
+    bool follows_{false};
 };
 
 class ReadOnly final : public VolumeBackend {
@@ -139,6 +159,10 @@ class ReadOnly final : public VolumeBackend {
     }
     [[nodiscard]] std::string_view name() const override {
         return inner_->name();
+    }
+    void follow(const std::string& sink) override {
+        inner_->follow(sink);
+        held_.reset();
     }
     std::optional<VolumeState> read() override {
         if (!held_) {

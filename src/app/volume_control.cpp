@@ -53,6 +53,12 @@ std::string VolumeControl::setPercent(int percent) {
     return refused;
 }
 
+void VolumeControl::follow(const std::string& sink) {
+    fromRow_ = true;
+    volume_.follow(sink);
+    fromRow_ = false;
+}
+
 std::string VolumeControl::toggleMute() {
     fromRow_ = true;
     std::string refused = volume_.toggleMute();
